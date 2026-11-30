@@ -1,5 +1,5 @@
 /**
- * Map mode controls: mode buttons (keys M/L/P/C/R/U), legend, a hover readout, and the World view
+ * Map mode controls: mode buttons (keys M/L/P/C/R/U/X), legend, a hover readout, and the World view
  * (key W) and Chronicle (key H) buttons. Plain DOM.
  */
 import { MAP_MODES, type LegendItem, type MapMode } from '../render/modes';
@@ -11,6 +11,7 @@ const LABELS: Record<MapMode, { label: string; key: string }> = {
   culture: { label: 'Culture', key: 'c' },
   religion: { label: 'Religion', key: 'r' },
   unrest: { label: 'Unrest', key: 'u' },
+  plague: { label: 'Plague', key: 'x' },
 };
 
 export interface ModeControls {

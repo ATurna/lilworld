@@ -21,6 +21,7 @@ import {
 import { buildPickIndex, pick } from './render/picking';
 import { dateOf, ERA_END_DAY, formatDate } from './sim/calendar';
 import { loadContent } from './sim/content';
+import { issueCommand } from './sim/commands';
 import { resetHistory } from './sim/history';
 import { resetLedger } from './sim/ledger';
 import { parseMap } from './sim/map';
@@ -34,6 +35,7 @@ import { godHarvestFactor } from './sim/systems/harvest';
 import { tick } from './sim/tick';
 import { createChronicleView } from './ui/chronicleView';
 import { createClock, runFrame } from './ui/clock';
+import { createGodTools } from './ui/godtools';
 import { eraIntro, topNations } from './ui/era';
 import { createModeControls } from './ui/modes';
 import { createPanel, provinceSummary } from './ui/panel';
@@ -46,7 +48,9 @@ const SEA = 0x1d3557;
 const MAX_ZOOM = 40; // × the whole-map scale
 const PAN_MARGIN = 80; // px of map that must stay on screen
 const CLICK_SLOP = 5; // px a pointer may move and still count as a click, not a drag
-const SEED = 3500; // fixed until world setup lets the player choose (M3+)
+const SEED = 3500;
+const FLASH_MS = 900; // how long a god tool's target stays highlighted
+const FLASH = 0xffffff; // fixed until world setup lets the player choose (M3+)
 
 async function start(root: HTMLElement): Promise<void> {
   const content = loadContent();
@@ -81,6 +85,7 @@ async function start(root: HTMLElement): Promise<void> {
   const index = buildPickIndex(asset.provinces);
   let hovered = -1;
   let selected = -1;
+  let flashed = -1; // province just hit by a god tool
   // Map mode colours per province; tints change only where a colour changed.
   let mode: MapMode = 'plain';
   const colors = new Uint32Array(asset.provinces.length).fill(TINT.land);
@@ -89,7 +94,9 @@ async function start(root: HTMLElement): Promise<void> {
     const g = map.provinceGraphics[id];
     if (!g) return;
     const base = colors[id] ?? TINT.land;
-    if (mode === 'plain') {
+    if (id === flashed) {
+      g.tint = FLASH;
+    } else if (mode === 'plain') {
       g.tint = id === selected ? TINT.selected : id === hovered ? TINT.hover : base;
     } else {
       g.tint = id === selected ? lighten(base, 0.55) : id === hovered ? lighten(base, 0.3) : base;
@@ -227,7 +234,11 @@ async function start(root: HTMLElement): Promise<void> {
   });
   canvas.addEventListener('pointerup', (e) => {
     dragging = false;
-    if (!moved) select(provinceAt(e)); // clicking the sea closes the panel
+    if (moved) return;
+    const id = provinceAt(e);
+    if (godTools.armed === undefined)
+      select(id); // clicking the sea closes the panel
+    else if (id >= 0) smite(id);
   });
   canvas.addEventListener('pointercancel', () => {
     dragging = false;
@@ -255,7 +266,7 @@ async function start(root: HTMLElement): Promise<void> {
 
   // Sim clock: ticks run from the frame loop but at a rate set by the clock, not the frame rate.
   const simMap = parseMap(asset);
-  const { systems, ledger, history, economy } = createSystems(content);
+  const { systems, ledger, history, economy, context } = createSystems(content);
   let state = createState(simMap, SEED);
   populate(state, simMap, content);
   foundPolities(state, simMap, content);
@@ -309,6 +320,26 @@ async function start(root: HTMLElement): Promise<void> {
     },
     fileName: () => `lilworld ${formatDate(state.day)}`.replaceAll(' ', '-'),
   });
+  // God tools (D39): while one is armed, a map click issues its command on that province.
+  const godTools = createGodTools(root, (tool) => {
+    canvas.style.cursor = tool === undefined ? '' : 'crosshair';
+  });
+  let flashTimer: ReturnType<typeof setTimeout> | undefined;
+  const smite = (id: number): void => {
+    const type = godTools.armed;
+    if (type === undefined) return;
+    issueCommand(state, simMap, context, { type, province: id });
+    const prev = flashed;
+    flashed = id;
+    setTint(prev);
+    setTint(id);
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(() => {
+      flashed = -1;
+      setTint(id);
+    }, FLASH_MS);
+    recolor();
+  };
   let eraReached = false;
   const step = (): void => {
     tick(state, simMap, systems);

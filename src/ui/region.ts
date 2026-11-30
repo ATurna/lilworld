@@ -14,6 +14,7 @@ import {
   type Cause,
   type Ledger,
 } from '../sim/ledger';
+import { formatDate } from '../sim/calendar';
 import { NO_OWNER, type SimState } from '../sim/state';
 import { techBonus } from '../sim/systems/tech';
 
@@ -106,6 +107,8 @@ export interface RegionSummary {
   techs?: ProvinceTechs;
   /** "Monuments 2 · irrigation 3" (D30); absent when the province has neither. */
   works?: string;
+  /** Active god acts (D39), e.g. "Famine until … · plague until …"; absent when none. */
+  god?: string;
   /** Sim day of each history sample. */
   days: readonly number[];
   total: RegionRow;
@@ -170,6 +173,7 @@ export function regionSummary(
     monuments + irrigation > 0
       ? `Monuments ${String(monuments)} · irrigation ${String(irrigation)}`
       : undefined;
+  const god = godStatus(state, province);
   const cultures = rows(Dim.Culture, content.cultures);
   for (const c of cultures)
     c.series = provinceCultureSeries(history, province, c.key - ledgerKey(Dim.Culture, 0));
@@ -178,6 +182,7 @@ export function regionSummary(
     ...(unrest ? { unrest } : {}),
     ...(techs ? { techs } : {}),
     ...(works ? { works } : {}),
+    ...(god ? { god } : {}),
     days: history.days,
     total: {
       ...row(TOTAL_KEY, 'Population', '', total),
@@ -187,6 +192,24 @@ export function regionSummary(
     religions: rows(Dim.Religion, content.religions),
     jobs: rows(Dim.Job, content.jobs),
   };
+}
+
+/** God acts still in effect on a province (D38): harvest change, plague, immunity; or undefined. */
+export function godStatus(state: SimState, province: number): string | undefined {
+  const pv = state.provinces;
+  const parts: string[] = [];
+  const harvestUntil = pv.godHarvestUntil[province] ?? 0;
+  if (state.day < harvestUntil) {
+    const kind = (pv.godHarvest[province] ?? 1) < 1 ? 'Famine' : 'Bumper harvest';
+    parts.push(`${kind} until ${formatDate(harvestUntil)}`);
+  }
+  const plague = pv.plagueUntil[province] ?? 0;
+  const immune = pv.immuneUntil[province] ?? 0;
+  if (state.day < plague) parts.push(`plague until ${formatDate(plague)}`);
+  else if (state.day < immune) parts.push(`immune to plague until ${formatDate(immune)}`);
+  if (parts.length === 0) return undefined;
+  const text = parts.join(' · ');
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /** A row from its yearly trend per cause; only causes with a visible effect are listed. */

@@ -2,6 +2,7 @@
  * Map modes (DESIGN §1): one colour per province from sim state, read only. Pure (no PixiJS),
  * so it is testable in Node; the caller applies the colours as tints.
  */
+import { formatDate } from '../sim/calendar';
 import type { Content } from '../sim/content';
 import type { MapData } from '../sim/map';
 import { NO_OWNER, POLITY_KIND_NAMES, type SimState } from '../sim/state';
@@ -13,6 +14,7 @@ export const MAP_MODES = [
   'culture',
   'religion',
   'unrest',
+  'plague',
 ] as const;
 export type MapMode = (typeof MAP_MODES)[number];
 
@@ -49,6 +51,15 @@ export function unrestColor(unrest: number): number {
   let i = 0;
   while (i < UNREST_BINS.length && unrest >= (UNREST_BINS[i] ?? Infinity)) i++;
   return UNREST_COLORS[i] ?? EMPTY;
+}
+
+/** Plague mode (D38, D39): raging outbreak, immune afterwards, untouched. */
+export const PLAGUE_COLORS = { raging: 0x8b1a1a, immune: 0x7fa37a } as const;
+
+export function plagueColor(state: SimState, province: number): number {
+  if (state.day < (state.provinces.plagueUntil[province] ?? 0)) return PLAGUE_COLORS.raging;
+  if (state.day < (state.provinces.immuneUntil[province] ?? 0)) return PLAGUE_COLORS.immune;
+  return PLAIN_LAND;
 }
 
 export interface ProvinceStats {
@@ -123,6 +134,10 @@ export function modeColors(
       out[p.id] = polityColor(state, content, state.provinces.ownerId[p.id] ?? NO_OWNER);
       continue;
     }
+    if (mode === 'plague') {
+      out[p.id] = plagueColor(state, p.id);
+      continue;
+    }
     if (mode === 'unrest') {
       const empty = (state.pops.byProvince[p.id]?.length ?? 0) === 0;
       const unowned = (state.provinces.ownerId[p.id] ?? NO_OWNER) === NO_OWNER;
@@ -156,6 +171,13 @@ export function polityColor(state: SimState, content: Content, polity: number): 
 /** Legend for a mode: density classes, culture groups (cultures share their group's hue), or religions. */
 export function modeLegend(mode: MapMode, content: Content): LegendItem[] {
   if (mode === 'political') return [{ color: PLAIN_LAND, label: 'Unowned land' }];
+  if (mode === 'plague') {
+    return [
+      { color: PLAGUE_COLORS.raging, label: 'Plague' },
+      { color: PLAGUE_COLORS.immune, label: 'Immune' },
+      { color: PLAIN_LAND, label: 'Untouched' },
+    ];
+  }
   if (mode === 'unrest') {
     const pct = (x: number | undefined): string => `${String(Math.round((x ?? 0) * 100))}%`;
     return [
@@ -204,6 +226,13 @@ export function modeReadout(
   const p = map.provinces[province];
   if (!p || mode === 'plain') return '';
   if (mode === 'political') return `${p.name}: ${ownerLabel(state, content, province)}`;
+  if (mode === 'plague') {
+    const plague = state.provinces.plagueUntil[province] ?? 0;
+    const immune = state.provinces.immuneUntil[province] ?? 0;
+    if (state.day < plague) return `${p.name}: plague until ${formatDate(plague)}`;
+    if (state.day < immune) return `${p.name}: immune until ${formatDate(immune)}`;
+    return `${p.name}: no plague`;
+  }
   if (mode === 'unrest') {
     if ((state.pops.byProvince[province]?.length ?? 0) === 0) return `${p.name}: uninhabited`;
     if ((state.provinces.ownerId[province] ?? NO_OWNER) === NO_OWNER) return `${p.name}: unowned`;

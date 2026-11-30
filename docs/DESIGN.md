@@ -37,7 +37,7 @@ A living world in the browser: pops are born, work, starve, migrate, convert and
 - Terrain includes desert: sparsely populated and slow to cross, never impassable.
 - Terrain is stored as measurements from the map build (D20): desert, mountain and steppe shares (0–1) and km of major rivers. Systems derive what they need from these (e.g. density, crossing cost) instead of a single terrain label.
 - Adjacency = shared land borders (`neighbours`) + sea crossings (`seaNeighbours`, kept separate so sea travel can cost more). Sea crossings are straits (coasts ≤ 50 km apart across open sea, found by the map build) plus named routes in `src/data/sea-routes.json`: Aegean islands, Crete, Cyprus, Gulf–Indus coast (Mesopotamia–Dilmun–Magan–Indus delta), English Channel, Irish Sea, Sicily–Tunisia. Islands beyond both stay isolated on purpose (Balearics, Gotland, Socotra).
-- Map modes: political, population, culture, religion, unrest. Population, culture and religion exist since M3 (D23): toolbar buttons and keys M/P/C/R, a legend, and a hover readout naming the value behind each colour (e.g. "Basra: Sumerian 100%").
+- Map modes: political, population, culture, religion, unrest, plague (D39). Population, culture and religion exist since M3 (D23): toolbar buttons and keys M/P/C/R, a legend, and a hover readout naming the value behind each colour (e.g. "Basra: Sumerian 100%").
 
 ### 2. Time
 
@@ -131,7 +131,8 @@ Polities spend their treasury on what early states did, in a fixed monthly prior
 
 ### 10. God tools
 
-- Target province or region → famine, plague, bumper harvest, migration wave, incite revolt.
+- Target a province → famine, plague, bumper harvest, migration wave, incite revolt.
+- Toolbar (D39): one button per tool (keys F/B/D/E/I). A tool stays armed until Esc or its button again; while armed, clicking a province uses it (the province flashes) instead of selecting it. Each act is a chronicle line (type "God acts"); the region panel shows effects still running; a Plague map mode (key X) shows outbreaks and immunity.
 - Each is a command (deterministic, replayable; D38): famine / bumper harvest scale a province's harvest for a year; plague kills monthly for months and spreads to neighbours, then leaves immunity; a migration wave sends 30% of free people to neighbours at once; incite revolt makes a province rise at once against its warriors.
 
 ### 11. Save/load

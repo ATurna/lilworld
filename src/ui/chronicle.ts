@@ -1,10 +1,12 @@
 /**
  * Chronicle data (DESIGN §9, D33): the sim's events as readable entries, newest first. Each war is
  * one entry (its captures and end as details); revolts, famines, mass migrations and inventions
- * (D34), monuments (D30), raids and large slave imports (D35) are one line each. Pure; reads sim state only.
+ * (D34), monuments (D30), raids, large slave imports (D35) and god acts (from the command log, D39)
+ * are one line each. Pure; reads sim state only.
  */
 import { formatDate } from '../sim/calendar';
 import type { MapData } from '../sim/map';
+import type { Command } from '../sim/commands';
 import { NO_OWNER, type SimState } from '../sim/state';
 
 export const CHRONICLE_TYPES = [
@@ -16,6 +18,7 @@ export const CHRONICLE_TYPES = [
   'monument',
   'raid',
   'slave-trade',
+  'god',
 ] as const;
 export type ChronicleType = (typeof CHRONICLE_TYPES)[number];
 export const CHRONICLE_TYPE_NAMES: Record<ChronicleType, string> = {
@@ -27,6 +30,16 @@ export const CHRONICLE_TYPE_NAMES: Record<ChronicleType, string> = {
   monument: 'Monuments',
   raid: 'Raids',
   'slave-trade': 'Slave trade',
+  god: 'God acts',
+};
+
+/** Chronicle text for each god tool (D39), before the province name. */
+const GOD_TEXT: Record<Command['type'], string> = {
+  famine: 'Famine sent upon ',
+  bumper: 'Bumper harvest granted to ',
+  plague: 'Plague sent upon ',
+  migrationWave: 'Migration wave driven from ',
+  inciteRevolt: 'Revolt incited in ',
 };
 
 /** Text, a province name (click → select it) or a polity name (click → filter by it). */
@@ -201,6 +214,16 @@ export function chronicleEntries(
         details: [],
       });
     }
+  }
+  // God acts come from the command log; they have no polity, so a nation filter hides them.
+  for (const c of state.commandLog) {
+    entries.push({
+      day: c.day,
+      type: 'god',
+      parts: [GOD_TEXT[c.command.type], place(c.command.province)],
+      polities: [],
+      details: [],
+    });
   }
   for (const w of wars) {
     const a = polity(w.attacker);
