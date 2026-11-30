@@ -16,14 +16,20 @@ import {
   type PopStore,
   type SimEvent,
   type SimState,
+  type War,
 } from './state';
 
-/** 2: polities (D28). 3: harvest (D29). 4: events (D31). */
-export const SAVE_VERSION = 4;
+/** 2: polities (D28). 3: harvest (D29). 4: events (D31). 5: wars (D32). */
+export const SAVE_VERSION = 5;
 
 /** JSON can't write -0, so float arrays store it as this marker (saves must round-trip exactly). */
 const NEG_ZERO = '-0';
 type SavedFloat = number | typeof NEG_ZERO;
+type SavedWar = Omit<War, 'attackerWarriors' | 'defenderWarriors'> & {
+  attackerWarriors: SavedFloat;
+  defenderWarriors: SavedFloat;
+};
+const saveFloat = (x: number): SavedFloat => (Object.is(x, -0) ? NEG_ZERO : x);
 
 interface SaveData {
   version: number;
@@ -55,6 +61,7 @@ interface SaveData {
     treasury: SavedFloat[];
   };
   events: SimEvent[];
+  wars: SavedWar[];
   commandLog: LoggedCommand[];
 }
 
@@ -94,6 +101,11 @@ export function serializeState(state: SimState): string {
       treasury: state.polities.treasury.map((x) => (Object.is(x, -0) ? NEG_ZERO : x)),
     },
     events: state.events.map((e) => ({ ...e })),
+    wars: state.wars.map((w) => ({
+      ...w,
+      attackerWarriors: saveFloat(w.attackerWarriors),
+      defenderWarriors: saveFloat(w.defenderWarriors),
+    })),
     commandLog: state.commandLog.map((c) => ({ day: c.day, command: { ...c.command } })),
   };
   return JSON.stringify(data);
@@ -140,6 +152,7 @@ export function deserializeState(json: string, map: MapData): SimState {
     pops: readPops(obj(d.pops, 'pops'), provinceCount),
     polities,
     events: readEvents(d.events, day, provinceCount, polities.name.length),
+    wars: readWars(d.wars, day, polities.name.length),
     commandLog: readCommandLog(d.commandLog, day),
   };
 }
@@ -208,9 +221,30 @@ function readEvents(
     return {
       day: lastDay,
       type: e.type as SimEvent['type'],
-      province: int(e.province, `${where}.province`, 0, provinceCount - 1),
+      province: int(e.province, `${where}.province`, NO_OWNER, provinceCount - 1),
       polity: int(e.polity, `${where}.polity`, 0, polityCount - 1),
-      rebels: int(e.rebels, `${where}.rebels`, NO_OWNER, polityCount - 1),
+      other: int(e.other, `${where}.other`, NO_OWNER, polityCount - 1),
+    };
+  });
+}
+
+function readWars(v: unknown, day: number, polityCount: number): War[] {
+  if (!Array.isArray(v)) throw new Error('wars must be an array');
+  return v.map((x: unknown, i) => {
+    const where = `wars[${String(i)}]`;
+    const w = obj(x, where);
+    const [attackerWarriors = 0, defenderWarriors = 0] = floatArray(
+      [w.attackerWarriors, w.defenderWarriors],
+      `${where} warriors`,
+      2,
+    );
+    return {
+      attacker: int(w.attacker, `${where}.attacker`, 0, polityCount - 1),
+      defender: int(w.defender, `${where}.defender`, 0, polityCount - 1),
+      startDay: int(w.startDay, `${where}.startDay`, 0, day),
+      captures: int(w.captures, `${where}.captures`, 0, 0x7fffffff),
+      attackerWarriors,
+      defenderWarriors,
     };
   });
 }

@@ -59,7 +59,7 @@ describe('revolts (D31)', () => {
     expect(s.polities.capital[rebels]).toBe(0);
     expect(s.polities.name[rebels]).not.toBe('Uruk');
     expect(s.polities.capital[0]).toBe(1);
-    expect(s.events).toEqual([{ day: 0, type: 'revolt', province: 0, polity: 0, rebels }]);
+    expect(s.events).toEqual([{ day: 0, type: 'revolt', province: 0, polity: 0, other: rebels }]);
     for (const id of s.pops.byProvince[0] ?? []) expect(s.pops.unrest[id]).toBe(0);
   });
 
@@ -71,7 +71,7 @@ describe('revolts (D31)', () => {
       const ctx = revolt(s, always);
       if ((s.provinces.ownerId[0] ?? NO_OWNER) !== 0) continue;
       crushed++;
-      expect(s.events[0]?.rebels).toBe(NO_OWNER);
+      expect(s.events[0]?.other).toBe(NO_OWNER);
       const lost = before - people(s);
       expect(lost).toBeGreaterThan(0);
       const recorded = ctx.ledger.provinces[0]?.get(TOTAL_KEY)?.current[Cause.Revolt] ?? 0;

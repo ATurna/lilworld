@@ -94,6 +94,22 @@
     "crushedDeaths": 0.05,
     "crushedUnrest": 0.5
   },
+  "war": {
+    "minRatio": 2,
+    "yearlyChance": 0.05,
+    "sameCultureBias": 0.3,
+    "sameGroupBias": 0.6,
+    "frontShare": 0.5,
+    "defenderReserve": 0.25,
+    "loserCasualties": 0.1,
+    "winnerCasualties": 0.05,
+    "sackDeaths": 0.03,
+    "enslaved": 0.05,
+    "conquestUnrest": 0.2,
+    "maxCaptures": 3,
+    "exhaustion": 0.5,
+    "maxYears": 5
+  },
   "limits": {
     "maxPopsPerProvince": 64
   }

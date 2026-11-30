@@ -16,6 +16,7 @@ import { createJobSystem } from './jobs';
 import { createMigrationSystem } from './migration';
 import { createRevoltSystem } from './revolt';
 import { createUnrestSystem } from './unrest';
+import { createWarSystems } from './war';
 
 export interface PopSystems {
   systems: System[];
@@ -29,6 +30,7 @@ export interface PopSystems {
 
 export function createSystems(content: Content): PopSystems {
   const ctx = createPopContext(content);
+  const war = createWarSystems(ctx);
   const ledger: System = {
     name: 'ledger',
     cadence: 'monthly',
@@ -57,6 +59,9 @@ export function createSystems(content: Content): PopSystems {
       // Unrest reads the month's needsMet; revolts read the new unrest.
       createUnrestSystem(ctx),
       createRevoltSystem(ctx),
+      // Wars are declared on 1 Jan and fought monthly, after revolts settle who owns what.
+      war.declare,
+      war.fight,
       ledger,
       historySystem,
     ],
