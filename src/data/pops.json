@@ -158,6 +158,17 @@
       "taken": 0.03
     }
   },
+  "god": {
+    "$comment": "God tools (M5). Famine and bumper harvest multiply a province's harvest (after river shielding) by famineHarvest / bumperHarvest for harvestDays. Plague kills plagueMonthlyDeaths of every pop each month for plagueDays and each month spreads to each land or sea neighbour with plagueSpread; a province is then immune for immuneDays. A migration wave sends waveShare of every non-slave pop to its best neighbour at once.",
+    "famineHarvest": 0.3,
+    "bumperHarvest": 1.4,
+    "harvestDays": 365,
+    "plagueDays": 180,
+    "plagueMonthlyDeaths": 0.04,
+    "plagueSpread": 0.05,
+    "immuneDays": 3650,
+    "waveShare": 0.3
+  },
   "limits": {
     "maxPopsPerProvince": 64
   }

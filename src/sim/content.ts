@@ -175,6 +175,8 @@ export interface PopParams {
   readonly war: WarParams;
   /** Slavery and the slave trade (D35): see `slavery` in pops.json and systems/slavery.ts. */
   readonly slavery: SlaveryParams;
+  /** God tools (M5): see `god` in pops.json and sim/commands. */
+  readonly god: GodParams;
   /**
    * Chronicle events (D33): provinces with at least `minPeople`. A famine begins when food falls
    * below `famineBelow` of need and ends at `famineEndsAt`; mass migration when net emigration in a
@@ -184,6 +186,17 @@ export interface PopParams {
   readonly famineBelow: number;
   readonly famineEndsAt: number;
   readonly massMigration: number;
+}
+
+export interface GodParams {
+  readonly famineHarvest: number;
+  readonly bumperHarvest: number;
+  readonly harvestDays: number;
+  readonly plagueDays: number;
+  readonly plagueMonthlyDeaths: number;
+  readonly plagueSpread: number;
+  readonly immuneDays: number;
+  readonly waveShare: number;
 }
 
 export interface BuildingParams {
@@ -597,6 +610,8 @@ function parsePops(s: Record<string, unknown>, jobKeys: readonly string[]): PopP
   const slavery = section('slavery');
   const raid = obj(slavery.raid, 'pops.json slavery.raid');
   const treasury = section('treasury');
+  const god = section('god');
+  const days = (field: string) => integer(god[field], `pops.json god.${field}`, 1, 100_000);
   return {
     foodJobs: jobKeys.map((k) => {
       if (!(k in foodJobs)) return undefined;
@@ -678,6 +693,16 @@ function parsePops(s: Record<string, unknown>, jobKeys: readonly string[]): PopP
       raidYearlyChance: rate(raid, 'yearlyChance', 'slavery.raid'),
       raidMinRatio: rate(raid, 'minRatio', 'slavery.raid', 100),
       raidTaken: rate(raid, 'taken', 'slavery.raid'),
+    },
+    god: {
+      famineHarvest: rate(god, 'famineHarvest', 'god'),
+      bumperHarvest: rate(god, 'bumperHarvest', 'god', 10),
+      harvestDays: days('harvestDays'),
+      plagueDays: days('plagueDays'),
+      plagueMonthlyDeaths: rate(god, 'plagueMonthlyDeaths', 'god'),
+      plagueSpread: rate(god, 'plagueSpread', 'god'),
+      immuneDays: days('immuneDays'),
+      waveShare: rate(god, 'waveShare', 'god'),
     },
     war: {
       minRatio: rate(war, 'minRatio', 'war', 100),

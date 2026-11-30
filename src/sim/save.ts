@@ -22,8 +22,9 @@ import {
 /**
  * 2: polities (D28). 3: harvest (D29). 4: events (D31). 5: wars (D32). 6: famine, emigrants (D33).
  * 7: polity techs and research (D34). 8: monuments and irrigation levels (D30). 9: slave imports (D35).
+ * 10: god harvest and plague (M5), province commands.
  */
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 
 /** JSON can't write -0, so float arrays store it as this marker (saves must round-trip exactly). */
 const NEG_ZERO = '-0';
@@ -47,6 +48,10 @@ interface SaveData {
   slaveImports: SavedFloat[];
   monuments: number[];
   irrigation: number[];
+  godHarvest: SavedFloat[];
+  godHarvestUntil: number[];
+  plagueUntil: number[];
+  immuneUntil: number[];
   pops: {
     length: number;
     free: number[];
@@ -94,6 +99,10 @@ export function serializeState(state: SimState): string {
     slaveImports: Array.from(state.provinces.slaveImports, saveFloat),
     monuments: Array.from(state.provinces.monuments),
     irrigation: Array.from(state.provinces.irrigation),
+    godHarvest: Array.from(state.provinces.godHarvest, saveFloat),
+    godHarvestUntil: Array.from(state.provinces.godHarvestUntil),
+    plagueUntil: Array.from(state.provinces.plagueUntil),
+    immuneUntil: Array.from(state.provinces.immuneUntil),
     pops: {
       length: p.length,
       free: [...p.free],
@@ -170,12 +179,22 @@ export function deserializeState(json: string, map: MapData): SimState {
       slaveImports: Float64Array.from(floatArray(d.slaveImports, 'slaveImports', provinceCount)),
       monuments: Uint8Array.from(intArray(d.monuments, 'monuments', 0, 0xff, provinceCount)),
       irrigation: Uint8Array.from(intArray(d.irrigation, 'irrigation', 0, 0xff, provinceCount)),
+      godHarvest: Float64Array.from(floatArray(d.godHarvest, 'godHarvest', provinceCount)),
+      godHarvestUntil: Int32Array.from(
+        intArray(d.godHarvestUntil, 'godHarvestUntil', 0, 0x7fffffff, provinceCount),
+      ),
+      plagueUntil: Int32Array.from(
+        intArray(d.plagueUntil, 'plagueUntil', 0, 0x7fffffff, provinceCount),
+      ),
+      immuneUntil: Int32Array.from(
+        intArray(d.immuneUntil, 'immuneUntil', 0, 0x7fffffff, provinceCount),
+      ),
     },
     pops: readPops(obj(d.pops, 'pops'), provinceCount),
     polities,
     events: readEvents(d.events, day, provinceCount, polities.name.length),
     wars: readWars(d.wars, day, polities.name.length),
-    commandLog: readCommandLog(d.commandLog, day),
+    commandLog: readCommandLog(d.commandLog, day, provinceCount),
   };
 }
 
@@ -279,18 +298,25 @@ function readWars(v: unknown, day: number, polityCount: number): War[] {
   });
 }
 
-function readCommandLog(v: unknown, day: number): LoggedCommand[] {
+function readCommandLog(v: unknown, day: number, provinceCount: number): LoggedCommand[] {
   if (!Array.isArray(v)) throw new Error('commandLog must be an array');
   const log: LoggedCommand[] = [];
   let lastDay = 0;
   for (let i = 0; i < v.length; i++) {
     const entry = obj(v[i], `commandLog[${String(i)}]`);
     const at = int(entry.day, `commandLog[${String(i)}].day`, lastDay, day);
-    const type = obj(entry.command, `commandLog[${String(i)}].command`).type;
+    const command = obj(entry.command, `commandLog[${String(i)}].command`);
+    const type = command.type;
     if (!COMMAND_TYPES.includes(type as Command['type'])) {
       throw new Error(`commandLog[${String(i)}]: unknown command ${String(type)}`);
     }
-    log.push({ day: at, command: { type: type as Command['type'] } });
+    const province = int(
+      command.province,
+      `commandLog[${String(i)}].command.province`,
+      0,
+      provinceCount - 1,
+    );
+    log.push({ day: at, command: { type: type as Command['type'], province } });
     lastDay = at;
   }
   return log;

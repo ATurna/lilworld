@@ -253,3 +253,14 @@ Trade-off: the nations table is a snapshot taken when the summary opens. Loading
 Choice: `issueCommand` in `src/sim/commands/` checks a command's type, applies it at once (on the current day, before that day's tick) and logs `{day, command}`. `replay` ticks a fresh state to a target day, issuing each logged command before the tick of its day, so seed + command log reproduces a run. Command effects live in a handler table keyed by command type, so a command without a handler fails the typecheck.
 Why: applying at once gives feedback while paused; replay applies at the same point, so the result is identical.
 Trade-off: commands issued mid-frame at high speed land on whichever day the clock has reached. Considered: queueing commands until the next tick (delays feedback while paused).
+
+**D38 — God tools** · Accepted (2026-11-30)
+Choice: five commands (D37), each `{type, province}`: famine, bumper, plague, migrationWave, inciteRevolt. Handlers also get the systems' shared context. Numbers in `pops.json` `god`. The four behaviours were chosen by the user.
+
+- Famine / bumper harvest: the province's harvest × 0.3 / × 1.4 for 365 days, applied after river and irrigation shielding (so rivers don't soften a god famine). Stored as a factor and an end day, so nothing counts down; the region panel shows the combined harvest.
+- Plague: an outbreak lasts 180 days and kills 4% of every pop a month (ledger cause "plague"); each month it spreads to each land or sea neighbour with a 5% chance; a province is then immune for 10 years. Newly infected provinces start after the month's deaths, so it moves one step a month. System `plague` runs monthly before growth.
+- Migration wave: 30% of every non-slave pop leaves at once for its best-prospect neighbour (as in migration, sea and desert weighted; first land neighbour if none is better), counted as migration so mass emigration reaches the chronicle.
+- Incite revolt: the province's pops go to full unrest and fight its warriors at once with the normal revolt odds (D31); nothing happens on unowned land.
+- New state (`godHarvest`, `godHarvestUntil`, `plagueUntil`, `immuneUntil`) is saved (save v10) and hashed; the `noop` placeholder is gone.
+  Why: each tool reuses an existing mechanic, so its effects ripple through hunger, migration, unrest and revolts. Measured: famine in a 1,500-person province triples emigration within 4 months and lifts unrest by ~0.08 (acceptance test). A plague from Baghdad over 3 years reached 1, 1 and 14 provinces (seeds 1, 7, 13), each losing ~22%: with ~6 neighbours it sometimes burns out and sometimes spreads.
+  Trade-off: no chronicle entries or map display for god acts yet (toolbar item). Considered: overriding the drawn harvest until 1 Jan (length depends on the date), one-shot plague deaths, pulling migrants in, raising unrest only.

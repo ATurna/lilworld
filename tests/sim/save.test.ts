@@ -106,8 +106,8 @@ describe('save/load', () => {
     const s = build();
     for (let i = 0; i < 400; i++) tick(s, map, [noisy]);
     s.commandLog.push(
-      { day: 3, command: { type: 'noop' } },
-      { day: 399, command: { type: 'noop' } },
+      { day: 3, command: { type: 'famine', province: 1 } },
+      { day: 399, command: { type: 'plague', province: 2 } },
     );
     s.pops.unrest[0] = -0;
     const loaded = roundTrip(s);
@@ -189,7 +189,18 @@ describe('save/load', () => {
       [(d) => ((d as unknown as { famine: number[] }).famine = [0, 2, 0]), /famine/],
       [(d) => ((d as unknown as { emigrants: number[] }).emigrants = [0]), /emigrants/],
       [(d) => (d.wars = [{ ...d.wars[0], attackerWarriors: 'x' }]), /wars\[0\] warriors/],
-      [(d) => (d.commandLog = [{ day: 5, command: { type: 'noop' } }]), /commandLog/],
+      [
+        (d) => (d.commandLog = [{ day: 5, command: { type: 'famine', province: 0 } }]),
+        /commandLog/,
+      ],
+      [
+        (d) => (d.commandLog = [{ day: 0, command: { type: 'famine', province: 3 } }]),
+        /command\.province/,
+      ],
+      [
+        (d) => ((d as unknown as { plagueUntil: number[] }).plagueUntil = [0, -1, 0]),
+        /plagueUntil/,
+      ],
     ];
     for (const [mutate, error] of cases) {
       const d = structuredClone(base);

@@ -61,7 +61,7 @@ Work top to bottom. Each item is one task/PR. A milestone is done when every acc
 ## M5 — God tools
 
 - [x] Command pipeline for player actions (D37)
-- [ ] Famine, plague, bumper harvest, migration wave, incite revolt
+- [x] Famine, plague, bumper harvest, migration wave, incite revolt (D38)
 - [ ] Toolbar + targeting
 
 **Accept:** famine in a province measurably raises migration and unrest in following months (test).
