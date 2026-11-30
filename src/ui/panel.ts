@@ -141,6 +141,9 @@ export function createPanel(root: HTMLElement, onClose: () => void): Panel {
     const works = document.createElement('p');
     works.className = 'region-why region-economy';
     if (region.works) works.textContent = region.works;
+    const god = document.createElement('p');
+    god.className = 'region-why region-economy';
+    if (region.god) god.textContent = region.god;
     body.replaceChildren(
       ...lead(),
       rowEl('total', region.total),
@@ -148,6 +151,7 @@ export function createPanel(root: HTMLElement, onClose: () => void): Panel {
       ...(region.unrest ? [unrest] : []),
       ...(region.techs ? [techs] : []),
       ...(region.works ? [works] : []),
+      ...(region.god ? [god] : []),
       chart(region.total.series ?? []),
       section('Cultures', 'culture', region.cultures, region.otherCultures),
       section('Religions', 'religion', region.religions),

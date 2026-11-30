@@ -133,3 +133,26 @@ describe('chronicle entries (D33)', () => {
     expect(formatDuration(365 * 2 + 70)).toBe('2 yr 2 mo');
   });
 });
+
+describe('god acts in the chronicle (D39)', () => {
+  test('each logged command is one line, newest first, under its own type', () => {
+    const s = world([ev(5, 'famine', 2, NO_OWNER, NO_OWNER)]);
+    s.commandLog = [
+      { day: 3, command: { type: 'famine', province: 1 } },
+      { day: 7, command: { type: 'plague', province: 2 } },
+    ];
+    const lines = chronicleEntries(s, map, all()).map(lineText);
+    expect(lines).toHaveLength(3);
+    expect(lines[0]).toMatch(/Plague sent upon /);
+    expect(lines[2]).toMatch(/Famine sent upon /);
+    const god = chronicleEntries(s, map, all(['god']));
+    expect(god.map((e) => e.type)).toEqual(['god', 'god']);
+    expect(god[0]?.parts[1]).toEqual({ text: map.provinces[2]?.name, province: 2 });
+  });
+
+  test('a nation filter hides god acts', () => {
+    const s = world([]);
+    s.commandLog = [{ day: 3, command: { type: 'inciteRevolt', province: 0 } }];
+    expect(chronicleEntries(s, map, all(CHRONICLE_TYPES, 0))).toEqual([]);
+  });
+});

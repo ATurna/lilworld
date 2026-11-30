@@ -15,6 +15,7 @@ import {
   formatPeople,
   formatTechs,
   formatUnrest,
+  godStatus,
   regionSummary,
 } from '../../src/ui/region';
 import { add, realContent, rowMap } from '../sim/helpers';
@@ -129,5 +130,26 @@ describe('works line (D30)', () => {
       regionSummary(s, realContent, createLedger(), createHistory(), p).works;
     expect(works(0)).toBe('Monuments 2 · irrigation 0');
     expect(works(1)).toBeUndefined();
+  });
+});
+
+describe('god status line (D39)', () => {
+  test('active harvest change, plague, then immunity; absent when none', () => {
+    const map = rowMap(2, []);
+    const s = createState(map, 1);
+    add(s, { size: 100 });
+    add(s, { province: 1, size: 100 });
+    s.day = 100;
+    s.provinces.godHarvest[0] = 0.3;
+    s.provinces.godHarvestUntil[0] = 465;
+    s.provinces.plagueUntil[0] = 280;
+    s.provinces.immuneUntil[0] = 3930;
+    const god = (p: number) =>
+      regionSummary(s, realContent, createLedger(), createHistory(), p).god;
+    expect(god(0)).toMatch(/^Famine until .* · plague until /);
+    expect(god(1)).toBeUndefined();
+    s.day = 500;
+    expect(god(0)).toMatch(/^Immune to plague until /);
+    expect(godStatus(s, 0)).toBe(god(0));
   });
 });

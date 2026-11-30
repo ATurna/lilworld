@@ -9,6 +9,8 @@ import {
   modeLegend,
   modeReadout,
   ownerLabel,
+  PLAGUE_COLORS,
+  plagueColor,
   polityColor,
   PLAIN_LAND,
   provinceStats,
@@ -169,5 +171,23 @@ describe('political mode', () => {
       }),
     );
     expect(new Set(ids.map((id) => polityColor(s, realContent, id))).size).toBe(3);
+  });
+});
+
+describe('plague mode (D39)', () => {
+  test('raging, then immune, then untouched; legend and readout', () => {
+    const s = world();
+    s.day = 100;
+    s.provinces.plagueUntil[0] = 280;
+    s.provinces.immuneUntil[0] = 3930;
+    s.provinces.immuneUntil[1] = 200;
+    const out = new Uint32Array(3);
+    modeColors('plague', s, map, realContent, out);
+    expect([...out]).toEqual([PLAGUE_COLORS.raging, PLAGUE_COLORS.immune, PLAIN_LAND]);
+    expect(plagueColor(s, 2)).toBe(PLAIN_LAND);
+    expect(modeLegend('plague', realContent)).toHaveLength(3);
+    expect(modeReadout('plague', s, map, realContent, 0)).toMatch(/: plague until /);
+    expect(modeReadout('plague', s, map, realContent, 1)).toMatch(/: immune until /);
+    expect(modeReadout('plague', s, map, realContent, 2)).toMatch(/: no plague$/);
   });
 });
