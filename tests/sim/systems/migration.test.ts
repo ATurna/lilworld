@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import type { MapData } from '../../../src/sim/map';
 import { createState, Job } from '../../../src/sim/state';
 import { createPopContext } from '../../../src/sim/systems/context';
-import { createFoodSystem } from '../../../src/sim/systems/food';
+import { createEconomySystem as createFoodSystem } from '../../../src/sim/systems/economy';
 import { createMigrationSystem } from '../../../src/sim/systems/migration';
 import { add, people, realContent, rowMap } from '../helpers';
 

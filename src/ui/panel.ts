@@ -112,8 +112,15 @@ export function createPanel(root: HTMLElement, onClose: () => void): Panel {
       body.replaceChildren(empty);
       return;
     }
+    const econ = document.createElement('p');
+    econ.className = 'region-why region-economy';
+    if (region.economy) {
+      const pct = (x: number): string => `${String(Math.round(x * 100))}%`;
+      econ.textContent = `Harvest ${pct(region.economy.harvest)} · food ${pct(region.economy.food)} of need · goods ${pct(region.economy.goods)}`;
+    }
     body.replaceChildren(
       rowEl('total', region.total),
+      ...(region.economy ? [econ] : []),
       chart(region.total.series ?? []),
       section('Cultures', 'culture', region.cultures, region.otherCultures),
       section('Religions', 'religion', region.religions),

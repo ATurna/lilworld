@@ -31,6 +31,8 @@ export interface RegionRow {
 }
 
 export interface RegionSummary {
+  /** Province economy as shares of need (D29); absent for the world view. */
+  economy?: { harvest: number; food: number; goods: number };
   /** Sim day of each history sample. */
   days: readonly number[];
   total: RegionRow;
@@ -47,6 +49,7 @@ export function regionSummary(
   ledger: Ledger,
   history: History,
   province: number,
+  economy?: { harvest: number; food: number; goods: number },
 ): RegionSummary {
   const pops = state.pops;
   const list = pops.byProvince[province] ?? [];
@@ -78,6 +81,7 @@ export function regionSummary(
   for (const c of cultures)
     c.series = provinceCultureSeries(history, province, c.key - ledgerKey(Dim.Culture, 0));
   return {
+    ...(economy ? { economy } : {}),
     days: history.days,
     total: {
       ...row(TOTAL_KEY, 'Population', '', total),

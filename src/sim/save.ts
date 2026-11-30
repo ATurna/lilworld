@@ -16,8 +16,8 @@ import {
   type SimState,
 } from './state';
 
-/** 2: polities (D28). */
-export const SAVE_VERSION = 2;
+/** 2: polities (D28). 3: harvest (D29). */
+export const SAVE_VERSION = 3;
 
 /** JSON can't write -0, so float arrays store it as this marker (saves must round-trip exactly). */
 const NEG_ZERO = '-0';
@@ -30,6 +30,7 @@ interface SaveData {
   day: number;
   rng: number[];
   ownerId: number[];
+  harvest: SavedFloat[];
   pops: {
     length: number;
     free: number[];
@@ -67,6 +68,7 @@ export function serializeState(state: SimState): string {
     day: state.day,
     rng: Array.from(state.rng.state),
     ownerId: Array.from(state.provinces.ownerId),
+    harvest: Array.from(state.provinces.harvest, (x) => (Object.is(x, -0) ? NEG_ZERO : x)),
     pops: {
       length: p.length,
       free: [...p.free],
@@ -127,7 +129,10 @@ export function deserializeState(json: string, map: MapData): SimState {
     rng,
     day,
     mapHash,
-    provinces: { ownerId: Int32Array.from(ownerId) },
+    provinces: {
+      ownerId: Int32Array.from(ownerId),
+      harvest: Float64Array.from(floatArray(d.harvest, 'harvest', provinceCount)),
+    },
     pops: readPops(obj(d.pops, 'pops'), provinceCount),
     polities,
     commandLog: readCommandLog(d.commandLog, day),

@@ -113,6 +113,24 @@ export interface PopParams {
   readonly conversionYearly: number;
   /** Pop cap per province (D27): moves that would create a pop beyond it wait. */
   readonly maxPopsPerProvince: number;
+  /** Economy (D29). Share of needs that is food (the rest is goods). */
+  readonly foodNeedWeight: number;
+  /** Goods one artisan makes; one person needs one. */
+  readonly goodsPerArtisan: number;
+  /** Value of a unit beyond needs, as a share of its value when scarce. */
+  readonly foodSurplusValue: number;
+  readonly goodsSurplusValue: number;
+  /** Consumption weight per Job code (chiefs take more, slaves less). */
+  readonly shares: readonly number[];
+  /** Yearly harvest (D29): grid cell size in degrees and the distribution of cell factors. */
+  readonly harvestCellDegrees: number;
+  readonly harvestSpread: number;
+  readonly harvestBadChance: number;
+  readonly harvestBad: number;
+  readonly harvestGoodChance: number;
+  readonly harvestGood: number;
+  /** How much river-fed farmland is shielded from the harvest swing (0–1; irrigation, floods). */
+  readonly harvestRiverDamping: number;
 }
 
 /** A historically attested starting polity, placed by hand (D28). */
@@ -305,6 +323,13 @@ function parsePops(s: Record<string, unknown>, jobKeys: readonly string[]): PopP
   const migration = section('migration');
   const assimilation = section('assimilation');
   const conversion = section('conversion');
+  const economy = section('economy');
+  const surplus = obj(economy.surplusValue, 'pops.json economy.surplusValue');
+  const sharesBy = obj(economy.shares, 'pops.json economy.shares');
+  for (const k of Object.keys(sharesBy)) {
+    if (!jobKeys.includes(k)) throw new Error(`pops.json economy.shares: unknown job ${k}`);
+  }
+  const harvest = section('harvest');
   return {
     foodJobs: jobKeys.map((k) => {
       if (!(k in foodJobs)) return undefined;
@@ -337,6 +362,18 @@ function parsePops(s: Record<string, unknown>, jobKeys: readonly string[]): PopP
       8,
       100_000,
     ),
+    foodNeedWeight: rate(economy, 'foodNeedWeight', 'economy'),
+    goodsPerArtisan: rate(economy, 'goodsPerArtisan', 'economy', 1000),
+    foodSurplusValue: rate(surplus, 'food', 'economy.surplusValue'),
+    goodsSurplusValue: rate(surplus, 'goods', 'economy.surplusValue'),
+    shares: jobKeys.map((k) => num(sharesBy[k], `pops.json economy.shares.${k}`, 0, 100)),
+    harvestCellDegrees: rate(harvest, 'cellDegrees', 'harvest', 90),
+    harvestSpread: rate(harvest, 'spread', 'harvest'),
+    harvestBadChance: rate(harvest, 'badChance', 'harvest'),
+    harvestBad: rate(harvest, 'bad', 'harvest', 2),
+    harvestGoodChance: rate(harvest, 'goodChance', 'harvest'),
+    harvestGood: rate(harvest, 'good', 'harvest', 2),
+    harvestRiverDamping: rate(harvest, 'riverDamping', 'harvest'),
   };
 }
 

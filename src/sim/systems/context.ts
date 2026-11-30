@@ -17,12 +17,25 @@ export interface PopContext {
   provinceCount: number;
   /** People per province. */
   people: Float64Array;
-  /** Share of needs met per province, 0–1. */
+  /** Share of needs met per province (people-weighted average over jobs), 0–1. */
   needsMet: Float64Array;
-  /** Indexed [province * JOB_COUNT + job]: workers, land capacity, food from one more worker. */
+  /** People-weighted average food eaten (share of need, max 1) per province. */
+  avgFed: Float64Array;
+  /** Food and goods per person, as a share of need (1 = exactly enough). */
+  foodRatio: Float64Array;
+  goodsRatio: Float64Array;
+  /**
+   * Indexed [province * JOB_COUNT + job]: workers; land capacity (food jobs); output of one more
+   * worker (food for food jobs, goods for artisans); that output's value in needs met (the
+   * income signal for job change, D29); needs met and food eaten (share of need, max 1) by a
+   * member of the job.
+   */
   workers: Float64Array;
   capacity: Float64Array;
   marginal: Float64Array;
+  income: Float64Array;
+  jobNeeds: Float64Array;
+  jobFed: Float64Array;
   /** Planned moves, applied together after planning so the order of pops doesn't matter. */
   moves: Moves;
   /** Why numbers change, for the region panel (UI data; sim logic never reads it). */
@@ -45,9 +58,15 @@ export function createPopContext(content: Content): PopContext {
     provinceCount: 0,
     people: new Float64Array(0),
     needsMet: new Float64Array(0),
+    avgFed: new Float64Array(0),
+    foodRatio: new Float64Array(0),
+    goodsRatio: new Float64Array(0),
     workers: new Float64Array(0),
     capacity: new Float64Array(0),
     marginal: new Float64Array(0),
+    income: new Float64Array(0),
+    jobNeeds: new Float64Array(0),
+    jobFed: new Float64Array(0),
     moves: createMoves(256),
     ledger: createLedger(),
   };
@@ -60,9 +79,15 @@ export function fitContext(ctx: PopContext, map: MapData): void {
   ctx.provinceCount = n;
   ctx.people = new Float64Array(n);
   ctx.needsMet = new Float64Array(n);
+  ctx.avgFed = new Float64Array(n);
+  ctx.foodRatio = new Float64Array(n);
+  ctx.goodsRatio = new Float64Array(n);
   ctx.workers = new Float64Array(n * JOB_COUNT);
   ctx.capacity = new Float64Array(n * JOB_COUNT);
   ctx.marginal = new Float64Array(n * JOB_COUNT);
+  ctx.income = new Float64Array(n * JOB_COUNT);
+  ctx.jobNeeds = new Float64Array(n * JOB_COUNT);
+  ctx.jobFed = new Float64Array(n * JOB_COUNT);
 }
 
 function createMoves(capacity: number): Moves {
