@@ -37,6 +37,27 @@ export function dateOf(simDay: number): SimDate {
   };
 }
 
+const MONTH_NAMES = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+/** Display form (D12), e.g. "1 Jan 3500 BCE". */
+export function formatDate(simDay: number): string {
+  const d = dateOf(simDay);
+  return `${String(d.day)} ${MONTH_NAMES[d.month - 1] ?? ''} ${String(d.year)} ${d.era}`;
+}
+
 export function isYearStart(simDay: number): boolean {
   return simDay % DAYS_PER_YEAR === 0;
 }

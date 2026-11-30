@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
   dateOf,
   DAYS_PER_YEAR,
+  formatDate,
   isMonthStart,
   isYearStart,
   MONTH_DAYS,
@@ -47,5 +48,30 @@ describe('calendar (D17)', () => {
     expect(isYearStart(0)).toBe(true);
     expect(isYearStart(365)).toBe(true);
     expect(isYearStart(366)).toBe(false);
+  });
+});
+
+describe('formatDate (D12)', () => {
+  test('start date', () => {
+    expect(formatDate(0)).toBe('1 Jan 3500 BCE');
+  });
+
+  test('month boundaries', () => {
+    expect(formatDate(30)).toBe('31 Jan 3500 BCE');
+    expect(formatDate(31)).toBe('1 Feb 3500 BCE');
+    expect(formatDate(364)).toBe('31 Dec 3500 BCE');
+  });
+
+  test('era summary date', () => {
+    expect(formatDate(500 * DAYS_PER_YEAR)).toBe('1 Jan 3000 BCE');
+  });
+
+  test('no year 0: 1 BCE is followed by 1 CE', () => {
+    expect(formatDate(3500 * DAYS_PER_YEAR - 1)).toBe('31 Dec 1 BCE');
+    expect(formatDate(3500 * DAYS_PER_YEAR)).toBe('1 Jan 1 CE');
+  });
+
+  test('later CE year', () => {
+    expect(formatDate(4500 * DAYS_PER_YEAR + 59)).toBe('1 Mar 1001 CE');
   });
 });

@@ -10,6 +10,7 @@ import {
 } from './render/camera';
 import { buildMapView, loadMapAsset, TINT } from './render/map';
 import { buildPickIndex, pick } from './render/picking';
+import { formatDate } from './sim/calendar';
 import { parseMap } from './sim/map';
 import { createState } from './sim/state';
 import { tick } from './sim/tick';
@@ -147,7 +148,7 @@ async function start(root: HTMLElement): Promise<void> {
   const clock = createClock();
   const controls = createSpeedControls(root, clock);
   const showDate = (): void => {
-    controls.setDate(`Day ${String(state.day)}`); // real date display: next ROADMAP item
+    controls.setDate(formatDate(state.day));
   };
   showDate();
   const step = (): void => {
