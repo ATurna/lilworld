@@ -31,7 +31,7 @@ A living world in the browser: pops are born, work, starve, migrate, convert and
 
 ### 1. Map
 
-- Provinces = Natural Earth admin-1 regions inside the map scope, modern coastlines. Uneven region sizes accepted for now (may rebalance before M3).
+- Provinces = Natural Earth admin-1 regions inside the map scope, modern coastlines, rebalanced in the map build toward ~20–40k km² (D7): small regions merge with same-country neighbours (tiny regions < 2,000 km² may also cross the sea, or country lines for microstates); large ones are split along natural barriers: mountain ranges first, then rivers (Natural Earth geography regions and rivers); the cradle river valleys (Nile, Tigris, Euphrates, Indus, Ganges) are split across the river, never along it; where there is no barrier (deserts, flat steppe) borders wobble with deterministic noise. Deserts (Natural Earth desert regions) may stay larger (split only above ~200k km²). Merged regions take their largest member's name; split pieces are numbered ("Karnataka 1"). Each province stores its area.
 - Names: the modern region name (and modern country) is the base and always shown. An era name (culture-given) is optional flavour shown alongside when the data has one.
 - Province: `id, name, terrain, neighbours[], ownerId | none, popIds[]`.
 - Terrain includes desert: sparsely populated and slow to cross, never impassable.
@@ -117,7 +117,6 @@ Procedural world/history gen · global markets/trade/industry (except the slave 
 
 ## Open questions
 
-- Region size rebalance (merge tiny / split huge admin-1 regions) → decide before M3.
 - Religion spread and mixing rules → before M3.
 - Slavery rules (§5) → before M4.
 - Tech numbers (research cost, bonus sizes) and what counts as a "trade link" / tin region → before M4.
