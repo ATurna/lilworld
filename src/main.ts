@@ -16,6 +16,7 @@ import {
   modeReadout,
   ownerLabel,
   type MapMode,
+  provinceUnrest,
 } from './render/modes';
 import { buildPickIndex, pick } from './render/picking';
 import { dateOf, formatDate } from './sim/calendar';
@@ -27,7 +28,8 @@ import { deserializeState, serializeState } from './sim/save';
 import { foundPolities } from './sim/polities';
 import { populate } from './sim/setup';
 import { createSystems } from './sim/systems';
-import { createState } from './sim/state';
+import { createState, NO_OWNER } from './sim/state';
+import { UNREST_PARTS } from './sim/systems/context';
 import { tick } from './sim/tick';
 import { createClock, runFrame } from './ui/clock';
 import { createModeControls } from './ui/modes';
@@ -115,12 +117,25 @@ async function start(root: HTMLElement): Promise<void> {
   const panel = createPanel(root, () => {
     select(-1);
   });
-  const region = (id: number) =>
-    regionSummary(state, content, ledger, history, id, {
-      harvest: state.provinces.harvest[id] ?? 1,
-      food: economy.foodRatio[id] ?? 0,
-      goods: economy.goodsRatio[id] ?? 0,
-    });
+  const region = (id: number) => {
+    const people = economy.people[id] ?? 0;
+    const owned = (state.provinces.ownerId[id] ?? NO_OWNER) !== NO_OWNER;
+    const parts = economy.unrestParts.subarray(id * UNREST_PARTS, (id + 1) * UNREST_PARTS);
+    return regionSummary(
+      state,
+      content,
+      ledger,
+      history,
+      id,
+      {
+        harvest: state.provinces.harvest[id] ?? 1,
+        food: economy.foodRatio[id] ?? 0,
+        goods: economy.goodsRatio[id] ?? 0,
+        tax: people > 0 ? (economy.tax[id] ?? 0) / people : 0,
+      },
+      owned ? { level: provinceUnrest(state, id), parts: Array.from(parts) } : undefined,
+    );
+  };
   const world = () => worldSummary(state, content, ledger, history, asset.provinces.length);
   const openWorld = (): void => {
     select(-1);

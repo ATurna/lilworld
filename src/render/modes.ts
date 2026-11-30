@@ -6,7 +6,14 @@ import type { Content } from '../sim/content';
 import type { MapData } from '../sim/map';
 import { NO_OWNER, POLITY_KIND_NAMES, type SimState } from '../sim/state';
 
-export const MAP_MODES = ['plain', 'political', 'population', 'culture', 'religion'] as const;
+export const MAP_MODES = [
+  'plain',
+  'political',
+  'population',
+  'culture',
+  'religion',
+  'unrest',
+] as const;
 export type MapMode = (typeof MAP_MODES)[number];
 
 export const PLAIN_LAND = 0xc8b98a;
@@ -19,6 +26,30 @@ export const DENSITY_BINS = [0.05, 0.1, 0.25, 0.5, 1, 2.5, 5] as const;
 export const DENSITY_COLORS = [
   0xfde4d3, 0xfbc8a6, 0xf8a877, 0xf4884b, 0xe76624, 0xc4511a, 0x9c3f14, 0x722d0e,
 ] as const;
+
+/** Unrest classes (people-weighted province average, D31); colour i covers [BINS[i-1], BINS[i]). */
+export const UNREST_BINS = [0.05, 0.1, 0.15, 0.25, 0.4] as const;
+/** One hue (red), light = calm → dark = restless; the 4th step starts at the revolt threshold. */
+export const UNREST_COLORS = [0xfee5d9, 0xfcbba1, 0xfc9272, 0xfb6a4a, 0xde2d26, 0xa50f15] as const;
+
+/** People-weighted average unrest of a province's pops (0 if empty). */
+export function provinceUnrest(state: SimState, province: number): number {
+  const pops = state.pops;
+  let people = 0;
+  let unrest = 0;
+  for (const id of pops.byProvince[province] ?? []) {
+    const size = pops.size[id] ?? 0;
+    people += size;
+    unrest += size * (pops.unrest[id] ?? 0);
+  }
+  return people > 0 ? unrest / people : 0;
+}
+
+export function unrestColor(unrest: number): number {
+  let i = 0;
+  while (i < UNREST_BINS.length && unrest >= (UNREST_BINS[i] ?? Infinity)) i++;
+  return UNREST_COLORS[i] ?? EMPTY;
+}
 
 export interface ProvinceStats {
   people: number;
@@ -92,6 +123,12 @@ export function modeColors(
       out[p.id] = polityColor(state, content, state.provinces.ownerId[p.id] ?? NO_OWNER);
       continue;
     }
+    if (mode === 'unrest') {
+      const empty = (state.pops.byProvince[p.id]?.length ?? 0) === 0;
+      const unowned = (state.provinces.ownerId[p.id] ?? NO_OWNER) === NO_OWNER;
+      out[p.id] = empty ? EMPTY : unowned ? PLAIN_LAND : unrestColor(provinceUnrest(state, p.id));
+      continue;
+    }
     const s = provinceStats(state, p.id, scratch);
     if (s.people < 1) out[p.id] = EMPTY;
     else if (mode === 'population') out[p.id] = densityColor(s.people / p.areaKm2);
@@ -119,6 +156,23 @@ export function polityColor(state: SimState, content: Content, polity: number): 
 /** Legend for a mode: density classes, culture groups (cultures share their group's hue), or religions. */
 export function modeLegend(mode: MapMode, content: Content): LegendItem[] {
   if (mode === 'political') return [{ color: PLAIN_LAND, label: 'Unowned land' }];
+  if (mode === 'unrest') {
+    const pct = (x: number | undefined): string => `${String(Math.round((x ?? 0) * 100))}%`;
+    return [
+      ...UNREST_COLORS.map((color, i) => {
+        const lo = UNREST_BINS[i - 1];
+        const hi = UNREST_BINS[i];
+        const label =
+          lo === undefined
+            ? `< ${pct(hi)}`
+            : hi === undefined
+              ? `${pct(lo)}+`
+              : `${pct(lo)}–${pct(hi)}`;
+        return { color, label: `${label} unrest` };
+      }),
+      { color: PLAIN_LAND, label: 'Unowned land' },
+    ];
+  }
   if (mode === 'population') {
     return DENSITY_COLORS.map((color, i) => {
       const lo = DENSITY_BINS[i - 1];
@@ -150,6 +204,11 @@ export function modeReadout(
   const p = map.provinces[province];
   if (!p || mode === 'plain') return '';
   if (mode === 'political') return `${p.name}: ${ownerLabel(state, content, province)}`;
+  if (mode === 'unrest') {
+    if ((state.pops.byProvince[province]?.length ?? 0) === 0) return `${p.name}: uninhabited`;
+    if ((state.provinces.ownerId[province] ?? NO_OWNER) === NO_OWNER) return `${p.name}: unowned`;
+    return `${p.name}: unrest ${String(Math.round(provinceUnrest(state, province) * 100))}%`;
+  }
   const scratch = new Float64Array(Math.max(content.cultures.length, content.religions.length));
   const s = provinceStats(state, province, scratch);
   if (s.people < 1) return `${p.name}: uninhabited`;

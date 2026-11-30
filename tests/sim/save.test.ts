@@ -76,6 +76,7 @@ function build(seed = 42): SimState {
   });
   s.polities.treasury[tribe] = 12.5;
   s.provinces.ownerId[2] = tribe;
+  s.events.push({ day: 0, type: 'revolt', province: 2, polity: 0, rebels: tribe });
   return s;
 }
 
@@ -143,6 +144,7 @@ describe('save/load', () => {
       polities: Record<string, unknown[]>;
       pops: Record<string, unknown>;
       commandLog: unknown[];
+      events: Record<string, unknown>[];
     };
     type Save = typeof base;
     const cases: [(d: Save) => void, RegExp][] = [
@@ -160,6 +162,9 @@ describe('save/load', () => {
       [(d) => (d.pops.free = [0, 1]), /pops\.free/],
       [(d) => (d.pops.free = [1, 1]), /pops\.free/],
       [(d) => (d.commandLog = [{ day: 0, command: { type: 'nuke' } }]), /unknown command/],
+      [(d) => (d.events = [{ ...d.events[0], type: 'party' }]), /events\[0\]: unknown type/],
+      [(d) => (d.events = [{ ...d.events[0], rebels: 5 }]), /events\[0\]\.rebels/],
+      [(d) => (d.events = [{ ...d.events[0], province: 3 }]), /events\[0\]\.province/],
       [(d) => (d.commandLog = [{ day: 5, command: { type: 'noop' } }]), /commandLog/],
     ];
     for (const [mutate, error] of cases) {

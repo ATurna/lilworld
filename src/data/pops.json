@@ -46,6 +46,9 @@
       "slave": 0.9
     }
   },
+  "tax": {
+    "rate": 0.1
+  },
   "harvest": {
     "cellDegrees": 5,
     "spread": 0.08,
@@ -75,6 +78,21 @@
   },
   "conversion": {
     "yearlyRate": 0.005
+  },
+  "unrest": {
+    "monthlyRate": 0.1,
+    "hunger": 0.5,
+    "culture": 0.25,
+    "religion": 0.15,
+    "tax": 1,
+    "warriorCalm": 4
+  },
+  "revolt": {
+    "threshold": 0.25,
+    "monthlyChance": 0.05,
+    "warriorStrength": 10,
+    "crushedDeaths": 0.05,
+    "crushedUnrest": 0.5
   },
   "limits": {
     "maxPopsPerProvince": 64

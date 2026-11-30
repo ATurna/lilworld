@@ -12,6 +12,10 @@ import {
   polityColor,
   PLAIN_LAND,
   provinceStats,
+  provinceUnrest,
+  UNREST_BINS,
+  UNREST_COLORS,
+  unrestColor,
 } from '../../src/render/modes';
 import { addPolity, createState, PolityKind } from '../../src/sim/state';
 import { add, realContent, rowMap } from '../sim/helpers';
@@ -80,6 +84,29 @@ describe('map modes', () => {
     expect(modeReadout('population', s, map, realContent, 0)).toBe('P0: 10,000 people, 1.0/km²');
     expect(modeReadout('religion', s, map, realContent, 2)).toBe('P2: uninhabited');
     expect(modeReadout('plain', s, map, realContent, 0)).toBe('');
+  });
+
+  test('unrest mode: people-weighted average, unowned land plain, empty grey', () => {
+    const s = world();
+    const id = addPolity(s.polities, {
+      name: 'Uruk',
+      kind: PolityKind.CityState,
+      culture: 2,
+      religion: 1,
+      capital: 0,
+    });
+    s.provinces.ownerId[0] = id;
+    s.pops.unrest[0] = 0.3;
+    s.pops.unrest[1] = 0.1;
+    expect(provinceUnrest(s, 0)).toBeCloseTo(0.7 * 0.3 + 0.3 * 0.1);
+    const out = new Uint32Array(3);
+    modeColors('unrest', s, map, realContent, out);
+    expect([...out]).toEqual([unrestColor(0.24), PLAIN_LAND, EMPTY]);
+    expect(unrestColor(0)).toBe(UNREST_COLORS[0]);
+    expect(unrestColor(1)).toBe(UNREST_COLORS[UNREST_BINS.length]);
+    expect(modeLegend('unrest', realContent)).toHaveLength(UNREST_COLORS.length + 1);
+    expect(modeReadout('unrest', s, map, realContent, 0)).toBe('P0: unrest 24%');
+    expect(modeReadout('unrest', s, map, realContent, 1)).toBe('P1: unowned');
   });
 
   test('lighten mixes toward white', () => {

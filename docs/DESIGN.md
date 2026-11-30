@@ -52,7 +52,7 @@ A living world in the browser: pops are born, work, starve, migrate, convert and
 - Fields: `size, cultureId, religionId, job, wealth, needsMet (0–1), unrest (0–1)`.
 - Jobs: farmer, herder, hunter-gatherer, artisan, warrior, priest, chief, slave.
 - Monthly (D22): food → growth/decline from `needsMet`; job change toward better income; migration to better neighbouring provinces; slow assimilation/conversion toward owner's culture/religion (the local majority until polities exist in M4). needsMet comes from the economy (§6, D29); job change follows the value of a worker's output.
-- Unrest rises from unmet needs and culture/religion mismatch with owner.
+- Unrest rises from unmet needs, culture/religion mismatch with owner, and tax; the province's warriors calm it; it fades on unowned land (D31). Unrest map mode (key U); the region panel shows unrest, where it is heading and why.
 - **Starting world (D21):** each culture has homeland anchor points and a lifestyle (urban, farming, herding, foraging). Cultures spread from their anchors over the adjacency graph (distance, made dearer by desert, mountains and sea); each province takes the nearest culture, and the runner-up becomes a minority near borders. Province population = area × lifestyle density × open-land factor (desert and mountains thin it) + km of major river × river bonus, split into one pop per job by the lifestyle's job mix, with the culture's religion. ~8.5M people in ~6,900 pops. Numbers live in `src/data/start.json`. Isolated islands start empty.
 - **Priorities (D14):** assimilation, migration, job changes and seeing who lives where are the core of the pop system. When trading off M3 work, these come first.
 - **Region panel:** population broken down by culture, religion and job. Every number is clickable and explains why it is changing (e.g. "+120/yr: births +300, migration −150, assimilation −30"). Changes are a smoothed yearly trend (≈ last 12 months) from a change ledger the systems write (D24); causes are births, deaths, migration, assimilation, conversion, job change.
@@ -84,8 +84,22 @@ A living world in the browser: pops are born, work, starve, migrate, convert and
 - Known tribes are fierce, loosely organised nations. Remote areas are unowned.
 - Starting polities (D28): ~25 attested sites placed by hand (Uruk, Ur, Kish, Susa, Nekhen, Pe, Nagar, Byblos, Harappa, Maykop, Talianki…), then generated from the starting pops: urban cultures found city-states (1 province), farming cultures chiefdoms (≤ 3 provinces), herding cultures tribes (≤ 6), grown over dense neighbouring provinces of the same culture; foragers and sparse land stay unowned. ~245 polities on ~80% of provinces. Names are generated from per-culture-group syllables (`names.json`). Political map mode (key L).
 - Everyone starts at peace.
-- Tax from pops. Simple AI: strong vs weaker neighbour → chance of war; resolved by warrior strength over time; provinces transfer.
-- High-unrest provinces can revolt and form new nations.
+- Tax (D31): owners take 10% of a province's food and goods, but only surplus beyond everyone's full share, into the treasury (spent per Treasury spending below).
+- Simple AI: strong vs weaker neighbour → chance of war; resolved by warrior strength over time; provinces transfer.
+- High-unrest provinces can revolt (D31): rebels (people × unrest) fight the province's warriors; winners found a new polity of their culture, losers die and calm down. Revolts are logged as events for the chronicle.
+
+#### Treasury spending (D30)
+
+Polities spend their treasury on what early states did, in a fixed monthly priority: upkeep → famine relief → calm unrest → building.
+
+- Warrior upkeep: warriors cost treasury each month. Unpaid warriors lose strength and drift back to farming.
+- Feeding dependants: treasury tops up the shares of priests, chiefs and artisans.
+- Granaries / famine relief: in bad harvests, treasury food goes to starving provinces (raises needsMet, lowers unrest).
+- Feasting / gifts: spend to lower unrest in a restless province.
+- Offerings: feed priests and help the polity's religion spread.
+- Monuments (needs monumental building, §8): a permanent small unrest reduction in the province; logged in the chronicle.
+- Irrigation works (needs irrigation, §8): raise a province's farmland capacity.
+- Long-distance trade and tribute are out of v1 scope (Later).
 
 ### 8. Technology
 
