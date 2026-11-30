@@ -14,6 +14,7 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "test": "vitest run --passWithNoTests",
+    "bench": "vitest run bench",
     "check": "npm run lint && npm run typecheck && npm test && npm run build",
     "map:build": "node scripts/map/build.ts"
   },
