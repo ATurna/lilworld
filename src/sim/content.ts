@@ -5,10 +5,12 @@
  */
 import culturesJson from '../data/cultures.json';
 import jobsJson from '../data/jobs.json';
+import namesJson from '../data/names.json';
+import politiesJson from '../data/polities.json';
 import popsJson from '../data/pops.json';
 import religionsJson from '../data/religions.json';
 import startJson from '../data/start.json';
-import { Job } from './state';
+import { Job, PolityKind } from './state';
 
 export interface CultureGroup {
   readonly key: string;
@@ -113,6 +115,34 @@ export interface PopParams {
   readonly maxPopsPerProvince: number;
 }
 
+/** A historically attested starting polity, placed by hand (D28). */
+export interface NotablePolity {
+  readonly name: string;
+  readonly kind: PolityKind;
+  /** Site; the polity's capital is the province with the nearest centre. */
+  readonly lon: number;
+  readonly lat: number;
+  readonly note: string;
+}
+
+/** Starting polities (`polities.json`, D28). */
+export interface PolityParams {
+  readonly notable: readonly NotablePolity[];
+  /** Target provinces for generated chiefdoms and tribes (city-states hold one). */
+  readonly chiefdomSize: number;
+  readonly tribeSize: number;
+  /** Least people per km² for a province to join (or found) a chiefdom or tribe. */
+  readonly chiefdomMinDensity: number;
+  readonly tribeMinDensity: number;
+}
+
+/** Syllables for generated names, per culture group (`names.json`, D28). */
+export interface NameParts {
+  readonly start: readonly string[];
+  readonly middle: readonly string[];
+  readonly end: readonly string[];
+}
+
 export interface Content {
   readonly cultureGroups: readonly CultureGroup[];
   readonly cultures: readonly Culture[];
@@ -121,6 +151,9 @@ export interface Content {
   readonly jobs: readonly JobInfo[];
   readonly start: StartParams;
   readonly pops: PopParams;
+  readonly polities: PolityParams;
+  /** Indexed by culture group id. */
+  readonly names: readonly NameParts[];
 }
 
 export interface RawContent {
@@ -129,6 +162,8 @@ export interface RawContent {
   jobs: unknown;
   start: unknown;
   pops: unknown;
+  polities: unknown;
+  names: unknown;
 }
 
 /** Culture and religion ids are stored as Uint16 on pops. */
@@ -155,6 +190,8 @@ export function loadContent(): Content {
     jobs: jobsJson,
     start: startJson,
     pops: popsJson,
+    polities: politiesJson,
+    names: namesJson,
   });
 }
 
@@ -197,7 +234,61 @@ export function parseContent(raw: RawContent): Content {
   cultureGroups.forEach((g, i) => {
     if (!groupUsed.has(i)) throw new Error(`cultures.json: group ${g.key} has no cultures`);
   });
-  return { cultureGroups, cultures, religions, jobs, start, pops };
+  const polities = parsePolities(obj(raw.polities, 'polities.json'));
+  const namesBy = obj(obj(raw.names, 'names.json').groups, 'names.json groups');
+  const names = cultureGroups.map((g) => {
+    const where = `names.json groups.${g.key}`;
+    const n = obj(namesBy[g.key], where);
+    const parts = (field: string): string[] => {
+      const v = n[field];
+      if (!Array.isArray(v) || v.length === 0)
+        throw new Error(`${where}.${field} must be a non-empty array`);
+      return v.map((x: unknown) => text(x, where, field));
+    };
+    return { start: parts('start'), middle: parts('middle'), end: parts('end') };
+  });
+  return { cultureGroups, cultures, religions, jobs, start, pops, polities, names };
+}
+
+const KINDS: Record<string, PolityKind> = {
+  city_state: PolityKind.CityState,
+  chiefdom: PolityKind.Chiefdom,
+  tribe: PolityKind.Tribe,
+};
+
+function parsePolities(s: Record<string, unknown>): PolityParams {
+  const seen = new Set<string>();
+  const list = s.notable;
+  if (!Array.isArray(list)) throw new Error('polities.json notable must be an array');
+  const notable = list.map((v: unknown, i): NotablePolity => {
+    const where = `polities.json notable[${String(i)}]`;
+    const r = obj(v, where);
+    const name = text(r.name, where, 'name');
+    if (seen.has(name)) throw new Error(`${where}: duplicate name ${name}`);
+    seen.add(name);
+    const kind = KINDS[String(r.kind)];
+    if (kind === undefined) throw new Error(`${where}: unknown kind ${String(r.kind)}`);
+    return {
+      name,
+      kind,
+      lon: num(r.lon, `${where} lon`, -180, 180),
+      lat: num(r.lat, `${where} lat`, -90, 90),
+      note: text(r.note, where, 'note'),
+    };
+  });
+  const g = obj(s.generated, 'polities.json generated');
+  return {
+    notable,
+    chiefdomSize: integer(g.chiefdomSize, 'polities.json generated.chiefdomSize', 1, 100),
+    tribeSize: integer(g.tribeSize, 'polities.json generated.tribeSize', 1, 100),
+    chiefdomMinDensity: num(
+      g.chiefdomMinDensity,
+      'polities.json generated.chiefdomMinDensity',
+      0,
+      1000,
+    ),
+    tribeMinDensity: num(g.tribeMinDensity, 'polities.json generated.tribeMinDensity', 0, 1000),
+  };
 }
 
 function parsePops(s: Record<string, unknown>, jobKeys: readonly string[]): PopParams {

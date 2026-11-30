@@ -6,9 +6,18 @@
 import { COMMAND_TYPES, type Command, type LoggedCommand } from './commands';
 import { hashMap, type MapData } from './map';
 import { createRng, setRngState } from './rng';
-import { createPopStore, indexPops, NO_OWNER, type PopStore, type SimState } from './state';
+import {
+  createPopStore,
+  indexPops,
+  NO_OWNER,
+  type PolityKind,
+  type PolityStore,
+  type PopStore,
+  type SimState,
+} from './state';
 
-export const SAVE_VERSION = 1;
+/** 2: polities (D28). */
+export const SAVE_VERSION = 2;
 
 /** JSON can't write -0, so float arrays store it as this marker (saves must round-trip exactly). */
 const NEG_ZERO = '-0';
@@ -33,6 +42,14 @@ interface SaveData {
     wealth: SavedFloat[];
     needsMet: SavedFloat[];
     unrest: SavedFloat[];
+  };
+  polities: {
+    name: string[];
+    kind: number[];
+    culture: number[];
+    religion: number[];
+    capital: number[];
+    treasury: SavedFloat[];
   };
   commandLog: LoggedCommand[];
 }
@@ -63,6 +80,14 @@ export function serializeState(state: SimState): string {
       needsMet: floats(p.needsMet),
       unrest: floats(p.unrest),
     },
+    polities: {
+      name: [...state.polities.name],
+      kind: [...state.polities.kind],
+      culture: [...state.polities.culture],
+      religion: [...state.polities.religion],
+      capital: [...state.polities.capital],
+      treasury: state.polities.treasury.map((x) => (Object.is(x, -0) ? NEG_ZERO : x)),
+    },
     commandLog: state.commandLog.map((c) => ({ day: c.day, command: { ...c.command } })),
   };
   return JSON.stringify(data);
@@ -90,6 +115,11 @@ export function deserializeState(json: string, map: MapData): SimState {
   const provinceCount = map.provinces.length;
   const ownerId = intArray(d.ownerId, 'ownerId', NO_OWNER, 0x7fffffff, provinceCount);
 
+  const polities = readPolities(obj(d.polities, 'polities'), provinceCount);
+  for (const o of ownerId) {
+    if (o >= polities.name.length) throw new Error(`ownerId: no polity ${String(o)}`);
+  }
+
   const rng = createRng(seed);
   setRngState(rng, rngWords);
   return {
@@ -99,6 +129,7 @@ export function deserializeState(json: string, map: MapData): SimState {
     mapHash,
     provinces: { ownerId: Int32Array.from(ownerId) },
     pops: readPops(obj(d.pops, 'pops'), provinceCount),
+    polities,
     commandLog: readCommandLog(d.commandLog, day),
   };
 }
@@ -129,6 +160,24 @@ function readPops(p: Record<string, unknown>, provinceCount: number): PopStore {
   store.unrest.set(floatArray(p.unrest, 'pops.unrest', length));
   indexPops(store);
   return store;
+}
+
+function readPolities(p: Record<string, unknown>, provinceCount: number): PolityStore {
+  if (!Array.isArray(p.name)) throw new Error('polities.name must be an array');
+  const n = p.name.length;
+  const name = p.name.map((x: unknown, i) => {
+    if (typeof x !== 'string' || x === '')
+      throw new Error(`polities.name[${String(i)}] must be a non-empty string`);
+    return x;
+  });
+  return {
+    name,
+    kind: intArray(p.kind, 'polities.kind', 0, 2, n) as PolityKind[],
+    culture: intArray(p.culture, 'polities.culture', 0, 0xffff, n),
+    religion: intArray(p.religion, 'polities.religion', 0, 0xffff, n),
+    capital: intArray(p.capital, 'polities.capital', 0, provinceCount - 1, n),
+    treasury: floatArray(p.treasury, 'polities.treasury', n),
+  };
 }
 
 function readCommandLog(v: unknown, day: number): LoggedCommand[] {

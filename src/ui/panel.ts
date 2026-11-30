@@ -5,9 +5,13 @@ import { lineChart } from './chart';
 import { formatChange, formatPeople, type RegionRow, type RegionSummary } from './region';
 
 /** Panel text for a province (pure, testable without a DOM). */
-export function provinceSummary(p: ProvinceAsset): { title: string; subtitle: string } {
+export function provinceSummary(
+  p: ProvinceAsset,
+  owner?: string,
+): { title: string; subtitle: string } {
   const also = p.otherCountries?.length ? `, incl. ${p.otherCountries.join(', ')}` : '';
-  return { title: p.name, subtitle: `${p.country} (modern${also})` };
+  const ruled = owner ? ` · ${owner}` : '';
+  return { title: p.name, subtitle: `${p.country} (modern${also})${ruled}` };
 }
 
 export interface PanelHeading {

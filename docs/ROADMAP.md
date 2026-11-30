@@ -45,7 +45,7 @@ Work top to bottom. Each item is one task/PR. A milestone is done when every acc
 
 ## M4 — Nations, economy, history
 
-- [ ] Polities (city-states, chiefdoms, tribes; D10) own provinces; unowned land; political map mode
+- [x] Polities (city-states, chiefdoms, tribes; D10) own provinces; unowned land; political map mode
 - [ ] Production/consumption → `needsMet`
 - [ ] Tax, unrest, revolts
 - [ ] War AI + border changes
