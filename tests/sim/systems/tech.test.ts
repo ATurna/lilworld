@@ -49,6 +49,8 @@ function content(over: Partial<TechParams> = {}): Content {
       perSpecialist: 0,
       neighbourFactor: 0.1,
       tinHops: 1,
+      irrigationTech: 1,
+      monumentTech: 2,
       // Province 0 of a rowMap (lon 0, lat 0).
       tinSites: [{ name: 'Tin', lon: 0, lat: 0 }],
       ...over,

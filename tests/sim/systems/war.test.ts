@@ -129,6 +129,16 @@ describe('war: fighting (D32)', () => {
       expect(s.pops.unrest[id]).toBeCloseTo(W.conquestUnrest);
   });
 
+  test('a captured province loses captureLoss irrigation levels (D30)', () => {
+    const { s, a } = atWar();
+    s.provinces.irrigation[2] = 3;
+    s.provinces.monuments[2] = 2;
+    systems().fight.run(s, map);
+    expect(s.provinces.ownerId[2]).toBe(a);
+    expect(s.provinces.irrigation[2]).toBe(3 - realContent.pops.building.captureLoss);
+    expect(s.provinces.monuments[2]).toBe(2);
+  });
+
   test('a strong garrison usually holds; both sides lose warriors', () => {
     let held = 0;
     for (let seed = 1; seed <= 20; seed++) {

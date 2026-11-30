@@ -21,9 +21,9 @@ import {
 
 /**
  * 2: polities (D28). 3: harvest (D29). 4: events (D31). 5: wars (D32). 6: famine, emigrants (D33).
- * 7: polity techs and research (D34).
+ * 7: polity techs and research (D34). 8: monuments and irrigation levels (D30).
  */
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 /** JSON can't write -0, so float arrays store it as this marker (saves must round-trip exactly). */
 const NEG_ZERO = '-0';
@@ -44,6 +44,8 @@ interface SaveData {
   harvest: SavedFloat[];
   famine: number[];
   emigrants: SavedFloat[];
+  monuments: number[];
+  irrigation: number[];
   pops: {
     length: number;
     free: number[];
@@ -88,6 +90,8 @@ export function serializeState(state: SimState): string {
     harvest: Array.from(state.provinces.harvest, saveFloat),
     famine: Array.from(state.provinces.famine),
     emigrants: Array.from(state.provinces.emigrants, saveFloat),
+    monuments: Array.from(state.provinces.monuments),
+    irrigation: Array.from(state.provinces.irrigation),
     pops: {
       length: p.length,
       free: [...p.free],
@@ -161,6 +165,8 @@ export function deserializeState(json: string, map: MapData): SimState {
       harvest: Float64Array.from(floatArray(d.harvest, 'harvest', provinceCount)),
       famine: Uint8Array.from(intArray(d.famine, 'famine', 0, 1, provinceCount)),
       emigrants: Float64Array.from(floatArray(d.emigrants, 'emigrants', provinceCount)),
+      monuments: Uint8Array.from(intArray(d.monuments, 'monuments', 0, 0xff, provinceCount)),
+      irrigation: Uint8Array.from(intArray(d.irrigation, 'irrigation', 0, 0xff, provinceCount)),
     },
     pops: readPops(obj(d.pops, 'pops'), provinceCount),
     polities,
@@ -238,12 +244,12 @@ function readEvents(
       type: e.type as SimEvent['type'],
       province: int(e.province, `${where}.province`, NO_OWNER, provinceCount - 1),
       polity: int(e.polity, `${where}.polity`, NO_OWNER, polityCount - 1),
-      // An invention's `other` is a tech id (a bit of the 31-bit tech mask).
+      // An invention's `other` is a tech id (a bit of the 31-bit tech mask); a monument's, a level.
       other: int(
         e.other,
         `${where}.other`,
         NO_OWNER,
-        e.type === 'invention' ? 30 : polityCount - 1,
+        e.type === 'invention' ? 30 : e.type === 'monument' ? 0xff : polityCount - 1,
       ),
     };
   });

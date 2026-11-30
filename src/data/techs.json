@@ -6,6 +6,7 @@
     "neighbourFactor": 0.03
   },
   "tinHops": 3,
+  "buildingTechs": { "irrigation": "irrigation", "monuments": "monumental_building" },
   "tinSites": [
     { "name": "Taurus (Kestel)", "lon": 34.9, "lat": 37.9 },
     { "name": "Western Afghanistan", "lon": 62.2, "lat": 33.4 },

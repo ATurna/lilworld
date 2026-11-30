@@ -5,6 +5,7 @@
  *   capacity C depends on terrain; with w workers (x = w / C) one more worker yields
  *   feeds × (1 − (1 − o)·min(x, 1)), falling to `overflowYield` (o) of it once the land is full.
  *   All food output is scaled by this year's harvest, less so where farmland is river-fed.
+ *   Irrigation works (D30) add farmer capacity and shield more farmland, per level.
  * - Goods: each artisan makes `goodsPerArtisan`; a person needs one.
  * - Sharing: food and goods are pooled per province and split by job weight (`shares`), so
  *   chiefs eat first and slaves last. needsMet = foodNeedWeight × food + (1 − it) × goods, each
@@ -64,7 +65,14 @@ export function computeEconomy(ctx: PopContext, state: SimState, map: MapData): 
     const farmer = params.foodJobs[Job.Farmer];
     const riverCap = farmer ? province.riverKm * farmer.perRiverKm : 0;
     const landCap = farmer ? province.areaKm2 * farmer.perKm2 : 0;
-    const riverShare = riverCap + landCap > 0 ? riverCap / (riverCap + landCap) : 0;
+    const irrigation = state.provinces.irrigation[p] ?? 0;
+    const B = params.building;
+    const riverShare = Math.min(
+      1,
+      (riverCap + landCap > 0 ? riverCap / (riverCap + landCap) : 0) +
+        irrigation * B.irrigationShield,
+    );
+    const farmBoost = 1 + irrigation * B.irrigationCapacity;
     const owner = state.provinces.ownerId[p] ?? NO_OWNER;
     const content = ctx.content;
     const harvest =
@@ -93,7 +101,9 @@ export function computeEconomy(ctx: PopContext, state: SimState, map: MapData): 
           province.mountain * (1 - f.mountain) -
           province.steppe * (1 - f.steppe),
       );
-      const cap = province.areaKm2 * f.perKm2 * open + province.riverKm * f.perRiverKm;
+      const cap =
+        (province.areaKm2 * f.perKm2 * open + province.riverKm * f.perRiverKm) *
+        (j === Job.Farmer ? farmBoost : 1);
       capacity[k] = cap;
       if (cap <= 0) {
         marginal[k] = harvest * f.feeds * o;

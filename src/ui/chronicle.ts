@@ -1,13 +1,20 @@
 /**
  * Chronicle data (DESIGN §9, D33): the sim's events as readable entries, newest first. Each war is
  * one entry (its captures and end as details); revolts, famines, mass migrations and inventions
- * (D34) are one line each. Pure; reads sim state only.
+ * (D34) and monuments (D30) are one line each. Pure; reads sim state only.
  */
 import { formatDate } from '../sim/calendar';
 import type { MapData } from '../sim/map';
 import { NO_OWNER, type SimState } from '../sim/state';
 
-export const CHRONICLE_TYPES = ['war', 'revolt', 'famine', 'migration', 'invention'] as const;
+export const CHRONICLE_TYPES = [
+  'war',
+  'revolt',
+  'famine',
+  'migration',
+  'invention',
+  'monument',
+] as const;
 export type ChronicleType = (typeof CHRONICLE_TYPES)[number];
 export const CHRONICLE_TYPE_NAMES: Record<ChronicleType, string> = {
   war: 'Wars',
@@ -15,6 +22,7 @@ export const CHRONICLE_TYPE_NAMES: Record<ChronicleType, string> = {
   famine: 'Famines',
   migration: 'Migrations',
   invention: 'Inventions',
+  monument: 'Monuments',
 };
 
 /** Text, a province name (click → select it) or a polity name (click → filter by it). */
@@ -134,6 +142,18 @@ export function chronicleEntries(
         day: e.day,
         type: 'invention',
         parts: [polity(e.polity), ` invented ${techNames[e.other] ?? 'something new'}`],
+        polities: [e.polity],
+        details: [],
+      });
+    } else if (e.type === 'monument') {
+      entries.push({
+        day: e.day,
+        type: 'monument',
+        parts: [
+          polity(e.polity),
+          e.other > 1 ? ' enlarged the monuments of ' : ' raised a monument at ',
+          place(e.province),
+        ],
         polities: [e.polity],
         details: [],
       });

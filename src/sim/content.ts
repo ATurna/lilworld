@@ -159,6 +159,8 @@ export interface PopParams {
   readonly feastCalm: number;
   readonly offeringCost: number;
   readonly offeringConversion: number;
+  /** Monuments and irrigation works (D30): see `treasury.building` in pops.json. */
+  readonly building: BuildingParams;
   /**
    * Revolts (D31): a province whose average unrest is at least `revoltThreshold` rises with this
    * monthly chance. Rebels (size × unrest) fight its warriors (× warriorStrength); crushed rebels
@@ -180,6 +182,32 @@ export interface PopParams {
   readonly famineBelow: number;
   readonly famineEndsAt: number;
   readonly massMigration: number;
+}
+
+export interface BuildingParams {
+  /** Highest level of each work in a province. */
+  readonly maxLevel: number;
+  /** Farmland crowding (farmers ÷ farmer capacity) at which a province is worth irrigating. */
+  readonly irrigateAbove: number;
+  /** A polity builds only with more than this many months of upkeep left in its treasury. */
+  readonly reserveMonths: number;
+  /** Cost per person in the province × the level being built. */
+  readonly irrigationCost: number;
+  readonly monumentCost: number;
+  /** Per irrigation level: share added to farmer land capacity; share of farmland shielded from
+   * the harvest swing as if river-fed. */
+  readonly irrigationCapacity: number;
+  readonly irrigationShield: number;
+  /** Monthly upkeep per irrigation level per person; monthly chance (× unpaid share) to lose one. */
+  readonly irrigationUpkeep: number;
+  readonly irrigationDecay: number;
+  /** The same for monuments. */
+  readonly monumentUpkeep: number;
+  readonly monumentDecay: number;
+  /** Irrigation levels lost when a province is captured in war. */
+  readonly captureLoss: number;
+  /** Per monument level: taken off the unrest target. */
+  readonly monumentCalm: number;
 }
 
 export interface WarParams {
@@ -264,6 +292,9 @@ export interface TechParams {
   readonly perSpecialist: number;
   readonly neighbourFactor: number;
   readonly tinHops: number;
+  /** Tech ids needed to build irrigation works and monuments (D30). */
+  readonly irrigationTech: number;
+  readonly monumentTech: number;
   readonly tinSites: readonly {
     readonly name: string;
     readonly lon: number;
@@ -424,6 +455,12 @@ function parseTechs(s: Record<string, unknown>, groupIds: Map<string, number>): 
     return tech;
   });
   const research = obj(s.research, 'techs.json research');
+  const building = obj(s.buildingTechs, 'techs.json buildingTechs');
+  const buildingTech = (field: string): number => {
+    const id = ids.get(key(building[field], `techs.json buildingTechs.${field}`));
+    if (id === undefined) throw new Error(`techs.json buildingTechs.${field}: unknown tech`);
+    return id;
+  };
   const sites = s.tinSites;
   if (!Array.isArray(sites)) throw new Error('techs.json tinSites must be an array');
   return {
@@ -433,6 +470,8 @@ function parseTechs(s: Record<string, unknown>, groupIds: Map<string, number>): 
     perSpecialist: num(research.perSpecialist, 'techs.json research.perSpecialist', 0, 1000),
     neighbourFactor: num(research.neighbourFactor, 'techs.json research.neighbourFactor', 0, 1),
     tinHops: integer(s.tinHops, 'techs.json tinHops', 0, 100),
+    irrigationTech: buildingTech('irrigation'),
+    monumentTech: buildingTech('monuments'),
     tinSites: sites.map((v: unknown, i) => {
       const where = `techs.json tinSites[${String(i)}]`;
       const r = obj(v, where);
@@ -483,6 +522,26 @@ function parsePolities(s: Record<string, unknown>): PolityParams {
       1000,
     ),
     tribeMinDensity: num(g.tribeMinDensity, 'polities.json generated.tribeMinDensity', 0, 1000),
+  };
+}
+
+function parseBuilding(b: Record<string, unknown>): BuildingParams {
+  const n = (field: string, max: number) =>
+    num(b[field], `pops.json treasury.building.${field}`, 0, max);
+  return {
+    maxLevel: integer(b.maxLevel, 'pops.json treasury.building.maxLevel', 0, 255),
+    irrigateAbove: n('irrigateAbove', 10),
+    reserveMonths: n('reserveMonths', 1000),
+    irrigationCost: n('irrigationCost', 1000),
+    monumentCost: n('monumentCost', 1000),
+    irrigationCapacity: n('irrigationCapacity', 10),
+    irrigationShield: n('irrigationShield', 1),
+    irrigationUpkeep: n('irrigationUpkeep', 10),
+    irrigationDecay: n('irrigationDecay', 1),
+    monumentUpkeep: n('monumentUpkeep', 10),
+    monumentDecay: n('monumentDecay', 1),
+    captureLoss: integer(b.captureLoss, 'pops.json treasury.building.captureLoss', 0, 255),
+    monumentCalm: n('monumentCalm', 1),
   };
 }
 
@@ -570,6 +629,7 @@ function parsePops(s: Record<string, unknown>, jobKeys: readonly string[]): PopP
     feastCalm: rate(treasury, 'feastCalm', 'treasury'),
     offeringCost: rate(treasury, 'offeringCost', 'treasury', 10),
     offeringConversion: rate(treasury, 'offeringConversion', 'treasury'),
+    building: parseBuilding(obj(treasury.building, 'pops.json treasury.building')),
     revoltThreshold: rate(revolt, 'threshold', 'revolt'),
     revoltMonthly: rate(revolt, 'monthlyChance', 'revolt'),
     warriorStrength: rate(revolt, 'warriorStrength', 'revolt', 1000),

@@ -56,7 +56,23 @@
     "feastCost": 0.2,
     "feastCalm": 0.05,
     "offeringCost": 0.05,
-    "offeringConversion": 0.05
+    "offeringConversion": 0.05,
+    "building": {
+      "$comment": "Monuments and irrigation works (D30), built one a month once the treasury holds more than reserveMonths of upkeep. Cost per person × the level being built. Irrigation goes to the province whose farmland is most crowded (farmers ÷ farmer capacity), if at least irrigateAbove; otherwise a monument to the most populous province. Irrigation: per level, +irrigationCapacity farmer land capacity and irrigationShield of farmland shielded from harvest swings; upkeep per level per person a month, and when unpaid a monthly chance (× unpaid share) to lose a level; captureLoss levels lost on capture. Monuments: per level, monumentCalm off the unrest target; upkeep and decay as for irrigation.",
+      "maxLevel": 5,
+      "irrigateAbove": 0.2,
+      "reserveMonths": 12,
+      "irrigationCost": 10,
+      "monumentCost": 20,
+      "irrigationCapacity": 0.1,
+      "irrigationShield": 0.1,
+      "irrigationUpkeep": 0.005,
+      "irrigationDecay": 0.02,
+      "captureLoss": 1,
+      "monumentCalm": 0.02,
+      "monumentUpkeep": 0.005,
+      "monumentDecay": 0.02
+    }
   },
   "harvest": {
     "cellDegrees": 5,
