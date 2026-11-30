@@ -82,3 +82,8 @@ Choice: Natural Earth v5.1.2 (nvkelso/natural-earth-vector), each file pinned by
 
 Licence: public domain, verified 2026-11-30 from the repo's LICENSE.md at v5.1.2 ("Everything here is public domain… No permission is needed"). No attribution required; credited in the asset's `source` field anyway.
 Not used yet: ETOPO elevation (NOAA) for real ridge lines — verify and log its licence before use.
+
+**D16 — Sim state layout and RNG** · Accepted (2026-11-30)
+Choice: static map data (`MapData`: names, areas, adjacency; validated by `parseMap`) is read-only and kept out of `SimState`, which holds only what changes (seed, RNG state, day counter, province owners, pops) plus the map's hash so a save can reject a different map asset. Pops are struct-of-arrays (one typed array per field, indexed by pop id, freed ids reused last-in first-out). RNG is sfc32 seeded through splitmix32 (four uint32 words of state). `hashState` (FNV-1a) covers everything that affects future ticks. Province terrain is deferred to M3, where pops first use it.
+Why: small saves and hashes, cache-friendly per-pop loops (CLAUDE.md performance rules), and an RNG that is fast, well tested and exactly restorable.
+Trade-off: struct-of-arrays code is more verbose than objects; a 32-bit hash can in theory collide (it is a determinism check, not a security measure).
