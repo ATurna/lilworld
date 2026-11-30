@@ -25,7 +25,10 @@ export interface ChronicleView {
   setPolity(polity: number): void;
 }
 
-export function createChronicleView(onProvince: (province: number) => void): ChronicleView {
+export function createChronicleView(
+  onProvince: (province: number) => void,
+  techNames: readonly string[],
+): ChronicleView {
   const element = document.createElement('div');
   element.className = 'chronicle';
   const types = new Set<ChronicleType>(CHRONICLE_TYPES);
@@ -113,7 +116,7 @@ export function createChronicleView(onProvince: (province: number) => void): Chr
       nation.append(`Only ${state.polities.name[polity] ?? '?'} · `, clear);
     }
     nation.hidden = polity === NO_OWNER;
-    const entries = chronicleEntries(state, map, { types, polity });
+    const entries = chronicleEntries(state, map, { types, polity }, techNames);
     list.replaceChildren(
       ...entries.slice(0, shown).map((e) => {
         if (e.details.length === 0) return lineEl(e, 'li');

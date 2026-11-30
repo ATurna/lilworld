@@ -75,10 +75,13 @@ function build(seed = 42): SimState {
     capital: 2,
   });
   s.polities.treasury[tribe] = 12.5;
+  s.polities.techs[tribe] = 0b1000011111;
+  s.polities.research[tribe] = 1234.5;
   s.provinces.ownerId[2] = tribe;
   s.events.push({ day: 0, type: 'revolt', province: 2, polity: 0, other: tribe });
   s.events.push({ day: 0, type: 'war', province: -1, polity: 0, other: tribe });
   s.events.push({ day: 0, type: 'famine', province: 1, polity: -1, other: -1 });
+  s.events.push({ day: 0, type: 'invention', province: 2, polity: tribe, other: 9 });
   s.provinces.famine[1] = 1;
   s.provinces.emigrants[0] = 12.25;
   s.wars.push({

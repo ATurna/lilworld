@@ -9,8 +9,14 @@ import {
   recordPop,
 } from '../../src/sim/ledger';
 import { createHistory, recordYear } from '../../src/sim/history';
-import { createState, Job } from '../../src/sim/state';
-import { formatChange, formatPeople, formatUnrest, regionSummary } from '../../src/ui/region';
+import { addPolity, createState, Job, PolityKind } from '../../src/sim/state';
+import {
+  formatChange,
+  formatPeople,
+  formatTechs,
+  formatUnrest,
+  regionSummary,
+} from '../../src/ui/region';
 import { add, realContent, rowMap } from '../sim/helpers';
 
 describe('region summary', () => {
@@ -82,5 +88,32 @@ describe('formatUnrest', () => {
       'Unrest 12%, heading to 15%: hunger +8% · tax +10% · warriors −3%',
     );
     expect(formatUnrest({ level: 0, parts: [0, 0, 0, 0, 0] })).toBe('Unrest 0%, heading to 0%');
+  });
+});
+
+describe('techs line (D34)', () => {
+  test("the owner's learned techs and their summed bonuses", () => {
+    const map = rowMap(2, []);
+    const s = createState(map, 1);
+    const techs = realContent.tech.techs;
+    const id = (k: string): number => techs.findIndex((t) => t.key === k);
+    const uruk = addPolity(s.polities, {
+      name: 'Uruk',
+      kind: PolityKind.CityState,
+      culture: 0,
+      religion: 0,
+      capital: 0,
+      techs: realContent.tech.startMask | (1 << id('irrigation')) | (1 << id('proto_writing')),
+    });
+    s.provinces.ownerId[0] = uruk;
+    add(s, { size: 100 });
+    const r = regionSummary(s, realContent, createLedger(), createHistory(), 0);
+    expect(r.techs && formatTechs(r.techs)).toBe(
+      'Uruk techs: Irrigation, Proto-writing · food +5% · tax +10% · unrest −2%',
+    );
+    expect(regionSummary(s, realContent, createLedger(), createHistory(), 1).techs).toBeUndefined();
+    expect(formatTechs({ owner: 'Kish', learned: [], bonus: [0, 0, 0, 0, 0] })).toBe(
+      'Kish techs: only the basics',
+    );
   });
 });

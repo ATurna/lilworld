@@ -42,16 +42,36 @@ export interface PolityStore {
   /** Capital province id. */
   capital: number[];
   treasury: number[];
+  /** Known techs, a mask of Content.tech.techs ids (D34). */
+  techs: number[];
+  /** Research points saved toward the next tech (D34). */
+  research: number[];
 }
 
 export function createPolityStore(): PolityStore {
-  return { name: [], kind: [], culture: [], religion: [], capital: [], treasury: [] };
+  return {
+    name: [],
+    kind: [],
+    culture: [],
+    religion: [],
+    capital: [],
+    treasury: [],
+    techs: [],
+    research: [],
+  };
 }
 
 /** Adds a polity and returns its id. */
 export function addPolity(
   polities: PolityStore,
-  p: { name: string; kind: PolityKind; culture: number; religion: number; capital: number },
+  p: {
+    name: string;
+    kind: PolityKind;
+    culture: number;
+    religion: number;
+    capital: number;
+    techs?: number;
+  },
 ): number {
   const id = polities.name.length;
   polities.name.push(p.name);
@@ -60,6 +80,8 @@ export function addPolity(
   polities.religion.push(p.religion);
   polities.capital.push(p.capital);
   polities.treasury.push(0);
+  polities.techs.push(p.techs ?? 0);
+  polities.research.push(0);
   return id;
 }
 
@@ -95,10 +117,11 @@ export interface PopStore {
  *   (`province`) to `other`.
  * - famine / migration: famine began in, or mass emigration left, `province`; `polity` is its owner
  *   (NO_OWNER if unowned); `other` is NO_OWNER.
+ * - invention: `polity` (capital `province`) was the first to learn tech `other` (a tech id, D34).
  */
 export interface SimEvent {
   day: number;
-  type: 'revolt' | 'war' | 'capture' | 'peace' | 'destroyed' | 'famine' | 'migration';
+  type: 'revolt' | 'war' | 'capture' | 'peace' | 'destroyed' | 'famine' | 'migration' | 'invention';
   province: number;
   polity: number;
   other: number;
@@ -111,6 +134,7 @@ export const EVENT_TYPES: readonly SimEvent['type'][] = [
   'destroyed',
   'famine',
   'migration',
+  'invention',
 ];
 
 /** An ongoing war (D32): warriors are counted at its start for the exhaustion check. */
@@ -384,6 +408,8 @@ export function hashState(state: SimState): number {
     hashU32(hs, pol.religion[i] ?? 0);
     hashU32(hs, pol.capital[i] ?? 0);
     hashF64(hs, pol.treasury[i] ?? 0);
+    hashU32(hs, pol.techs[i] ?? 0);
+    hashF64(hs, pol.research[i] ?? 0);
   }
   hashU32(hs, state.events.length);
   for (const e of state.events) {

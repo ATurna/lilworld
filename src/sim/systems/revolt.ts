@@ -1,18 +1,19 @@
 /**
  * Revolts (DESIGN §7, D31): an owned province whose average unrest is at least `revoltThreshold`
  * rises with a monthly chance. Rebel strength is Σ size × unrest over its non-warrior pops; the
- * owner's is its warriors there × `warriorStrength`; rebels win with probability
+ * owner's is its warriors there × `warriorStrength` × its tech warrior bonus (D34); rebels win with probability
  * rebels / (rebels + warriors). Winners found a new polity of their (unrest-weighted) largest
  * culture and religion, and the province's unrest resets. Crushed rebels lose people and some
  * unrest. Every revolt is logged in `state.events` for the chronicle.
  */
-import type { Content } from '../content';
+import { TechBonus, type Content } from '../content';
 import { Cause, recordPop } from '../ledger';
 import { kindForCulture, moveCapital, uniqueName } from '../polities';
 import { next } from '../rng';
 import { addPolity, Job, NO_OWNER, PolityKind, removePop, type SimState } from '../state';
 import type { System } from '../tick';
 import type { PopContext } from './context';
+import { polityBonus } from './tech';
 
 export function createRevoltSystem(ctx: PopContext): System {
   const content = ctx.content;
@@ -44,11 +45,14 @@ export function createRevoltSystem(ctx: PopContext): System {
         }
         if (people < 1 || unrest / people < P.revoltThreshold) continue;
         if (next(state.rng) >= P.revoltMonthly) continue;
-        const defence = warriors * P.warriorStrength;
+        const defence =
+          warriors *
+          P.warriorStrength *
+          (1 + polityBonus(content, state, owner, TechBonus.Warriors));
         const won = next(state.rng) * (rebels + defence) < rebels;
         let newPolity = NO_OWNER;
         if (won) {
-          newPolity = foundRebels(state, content, p, cultureWeight, religionWeight);
+          newPolity = foundRebels(state, content, p, owner, cultureWeight, religionWeight);
           owners[p] = newPolity;
           moveCapital(state, owner);
           for (let i = 0; i < list.length; i++) pops.unrest[list[i] ?? 0] = 0;
@@ -67,11 +71,12 @@ export function createRevoltSystem(ctx: PopContext): System {
   };
 }
 
-/** A new polity for the rebels of province `p`; returns its id. */
+/** A new polity for the rebels of province `p`; it keeps the techs of `owner` (D34). Returns its id. */
 function foundRebels(
   state: SimState,
   content: Content,
   p: number,
+  owner: number,
   cultureWeight: Float64Array,
   religionWeight: Float64Array,
 ): number {
@@ -87,6 +92,7 @@ function foundRebels(
     culture,
     religion,
     capital: p,
+    techs: state.polities.techs[owner] ?? 0,
   });
 }
 

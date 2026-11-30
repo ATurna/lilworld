@@ -6,6 +6,7 @@ import namesJson from '../../src/data/names.json';
 import politiesJson from '../../src/data/polities.json';
 import popsJson from '../../src/data/pops.json';
 import startJson from '../../src/data/start.json';
+import techsJson from '../../src/data/techs.json';
 import { loadContent, parseContent, type RawContent } from '../../src/sim/content';
 import { Job } from '../../src/sim/state';
 
@@ -18,6 +19,7 @@ const raw = (): RawContent =>
     pops: popsJson,
     polities: politiesJson,
     names: namesJson,
+    techs: techsJson,
   });
 
 describe('shipped content (D19)', () => {
@@ -53,6 +55,23 @@ describe('shipped content (D19)', () => {
       expect(new Set(records.map((r) => r.color)).size).toBe(records.length);
     }
   });
+
+  test('techs: start set, prerequisites as masks, steppe-first horses (D34)', () => {
+    const t = content.tech;
+    const id = (k: string): number => t.techs.findIndex((x) => x.key === k);
+    expect(t.techs.filter((x) => x.start).map((x) => x.key)).toEqual([
+      'farming',
+      'herding',
+      'pottery',
+      'copper_working',
+      'dugout_boats',
+    ]);
+    expect(t.startMask).toBe(0b11111);
+    expect(t.techs[id('tin_bronze')]?.requires).toBe(1 << id('arsenical_bronze'));
+    expect(t.techs[id('tin_bronze')]?.needsTin).toBe(true);
+    const horse = t.techs[id('horse_taming')];
+    expect(horse?.inventedBy.map((g) => content.cultureGroups[g]?.key)).toEqual(['steppe']);
+  });
 });
 
 describe('parseContent rejects bad data', () => {
@@ -64,6 +83,7 @@ describe('parseContent rejects bad data', () => {
     pops: { food: { jobs: Record<string, unknown> }; growth: Record<string, unknown> };
     polities: { notable: Record<string, unknown>[] };
     names: { groups: Record<string, Record<string, unknown>> };
+    techs: { techs: Record<string, unknown>[]; tinSites: Record<string, unknown>[] };
   };
   type Rec = Record<string, unknown>;
   const at = (records: Rec[], i: number): Rec => {
@@ -233,6 +253,34 @@ describe('parseContent rejects bad data', () => {
         if (g) g.end = [];
       },
       /groups\.steppe\.end/,
+    ],
+    [
+      'tech requiring a later tech',
+      (d) => {
+        at(d.techs.techs, 5).requires = ['ard_plough'];
+      },
+      /requires/,
+    ],
+    [
+      'tech with an unknown bonus',
+      (d) => {
+        at(d.techs.techs, 5).bonus = { magic: 0.1 };
+      },
+      /unknown bonus magic/,
+    ],
+    [
+      'tech invented by an unknown group',
+      (d) => {
+        at(d.techs.techs, 5).inventedBy = ['nobody'];
+      },
+      /inventedBy/,
+    ],
+    [
+      'start tech with a bonus',
+      (d) => {
+        at(d.techs.techs, 0).bonus = { food: 0.1 };
+      },
+      /start techs/,
     ],
     [
       'missing job',

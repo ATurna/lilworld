@@ -2,12 +2,14 @@
  * Unrest (DESIGN §3, D31): each month a pop's unrest moves `unrestMonthly` of the way toward a
  * target set by its owner: unmet needs, a culture or religion other than the owner's, and tax push
  * it up; the province's warriors calm it (× their share of its people), and so do feasts paid
- * from the treasury (D30). Unowned land has no owner
+ * from the treasury (D30), and the owner's techs (D34). Unowned land has no owner
  * to resent, so unrest fades there. The parts are kept per province for the region panel.
  */
+import { TechBonus } from '../content';
 import { NO_OWNER, Job } from '../state';
 import type { System } from '../tick';
 import { JOB_COUNT, UNREST_PARTS, UnrestPart, type PopContext } from './context';
+import { polityBonus } from './tech';
 
 export function createUnrestSystem(ctx: PopContext): System {
   return {
@@ -30,6 +32,7 @@ export function createUnrestSystem(ctx: PopContext): System {
         const warriors = ctx.workers[p * JOB_COUNT + Job.Warrior] ?? 0;
         const calm = people > 0 ? (P.warriorCalm * warriors) / people : 0;
         const feast = ctx.feast[p] ?? 0;
+        const tech = polityBonus(ctx.content, state, owner, TechBonus.Unrest);
         const b = p * UNREST_PARTS;
         let total = 0;
         for (let i = 0; i < list.length; i++) {
@@ -44,7 +47,8 @@ export function createUnrestSystem(ctx: PopContext): System {
             const raw = hunger + culture + religion + tax;
             const calmed = Math.min(calm, raw);
             const feasted = Math.min(feast, raw - calmed);
-            target = Math.min(1, raw - calmed - feasted);
+            const teched = Math.min(tech, raw - calmed - feasted);
+            target = Math.min(1, raw - calmed - feasted - teched);
             parts[b + UnrestPart.Hunger] = (parts[b + UnrestPart.Hunger] ?? 0) + size * hunger;
             parts[b + UnrestPart.Culture] = (parts[b + UnrestPart.Culture] ?? 0) + size * culture;
             parts[b + UnrestPart.Religion] =
@@ -52,6 +56,7 @@ export function createUnrestSystem(ctx: PopContext): System {
             parts[b + UnrestPart.Tax] = (parts[b + UnrestPart.Tax] ?? 0) + size * tax;
             parts[b + UnrestPart.Warriors] = (parts[b + UnrestPart.Warriors] ?? 0) - size * calmed;
             parts[b + UnrestPart.Feasts] = (parts[b + UnrestPart.Feasts] ?? 0) - size * feasted;
+            parts[b + UnrestPart.Tech] = (parts[b + UnrestPart.Tech] ?? 0) - size * teched;
           }
           const u = pops.unrest[id] ?? 0;
           pops.unrest[id] = u + (target - u) * P.unrestMonthly;
