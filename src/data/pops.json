@@ -48,5 +48,8 @@
   },
   "conversion": {
     "yearlyRate": 0.005
+  },
+  "limits": {
+    "maxPopsPerProvince": 64
   }
 }

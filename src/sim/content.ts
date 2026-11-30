@@ -109,6 +109,8 @@ export interface PopParams {
   readonly assimilationYearly: number;
   readonly assimilationSameGroupFactor: number;
   readonly conversionYearly: number;
+  /** Pop cap per province (D27): moves that would create a pop beyond it wait. */
+  readonly maxPopsPerProvince: number;
 }
 
 export interface Content {
@@ -238,6 +240,12 @@ function parsePops(s: Record<string, unknown>, jobKeys: readonly string[]): PopP
     assimilationYearly: rate(assimilation, 'yearlyRate', 'assimilation'),
     assimilationSameGroupFactor: rate(assimilation, 'sameGroupFactor', 'assimilation', 100),
     conversionYearly: rate(conversion, 'yearlyRate', 'conversion'),
+    maxPopsPerProvince: integer(
+      section('limits').maxPopsPerProvince,
+      'pops.json limits.maxPopsPerProvince',
+      8,
+      100_000,
+    ),
   };
 }
 
@@ -294,6 +302,12 @@ function anchors(v: unknown, where: string): [number, number][] {
       num(a[1], `${where} anchor ${String(i)} lat`, -90, 90),
     ];
   });
+}
+
+function integer(v: unknown, what: string, min: number, max: number): number {
+  const n = num(v, what, min, max);
+  if (!Number.isInteger(n)) throw new Error(`${what} must be an integer`);
+  return n;
 }
 
 function num(v: unknown, what: string, min: number, max: number): number {

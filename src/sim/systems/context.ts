@@ -122,7 +122,16 @@ export function applyMoves(ctx: PopContext, pops: PopStore, cause: Cause): void 
     const tc = m.culture[i] ?? 0;
     const tr = m.religion[i] ?? 0;
     const tj = m.job[i] ?? 0;
-    movePeople(pops, from, m.amount[i] ?? 0, tp, tc, tr, tj as Job);
+    movePeople(
+      pops,
+      from,
+      m.amount[i] ?? 0,
+      tp,
+      tc,
+      tr,
+      tj as Job,
+      ctx.content.pops.maxPopsPerProvince,
+    );
     // The whole pop moves when under one person would stay, so measure what actually moved.
     const moved = before - (pops.alive[from] === 1 ? (pops.size[from] ?? 0) : 0);
     if (moved > 0) recordMove(ctx.ledger, cause, moved, fp, fc, fr, fj, tp, tc, tr, tj);

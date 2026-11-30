@@ -48,7 +48,7 @@ A living world in the browser: pops are born, work, starve, migrate, convert and
 
 ### 3. Pops
 
-- Pop = unique (province, culture, religion, job).
+- Pop = unique (province, culture, religion, job). At most 64 pops per province (D27); a move that would create one more waits.
 - Fields: `size, cultureId, religionId, job, wealth, needsMet (0–1), unrest (0–1)`.
 - Jobs: farmer, herder, hunter-gatherer, artisan, warrior, priest, chief, slave.
 - Monthly (D22): food → growth/decline from `needsMet`; job change toward better income; migration to better neighbouring provinces; slow assimilation/conversion toward owner's culture/religion (the local majority until polities exist in M4). Until the M4 economy, needsMet comes from a simple land-and-food model: food jobs farm land with diminishing returns that depend on terrain.
@@ -124,4 +124,3 @@ Procedural world/history gen · global markets/trade/industry (except the slave 
 
 - Slavery rules (§5) → before M4.
 - Tech numbers (research cost, bonus sizes) and what counts as a "trade link" / tin region → before M4.
-- Max pops per province → set by benchmark in M3.

@@ -39,7 +39,7 @@ Work top to bottom. Each item is one task/PR. A milestone is done when every acc
 - [x] Region panel: population by culture, religion and job; each number explains why it's changing (D14)
 - [x] Population-over-time charts per region and culture (D14)
 - [x] World demographics view: biggest cultures, religions, jobs (D14)
-- [ ] Benchmark → set pop cap per province
+- [x] Benchmark → set pop cap per province
 
 **Accept:** 1 sim-year at max speed in < 2 s; populations visibly change over time; every panel number's explanation adds up to its change (test).
 

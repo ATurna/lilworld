@@ -146,3 +146,8 @@ Trade-off: history and ledger are lost on load until saves include them (filed a
 Choice: the world view has the same shape as a region summary and opens in the same side panel (World button, key W), replacing any selected province. It shows world population with its chart, the 10 biggest cultures (the rest as one "+N smaller" line), all religions and all jobs. Each row has its yearly change from the ledger summed over provinces (migration nets to zero), its causes, and a chart for the total and top cultures.
 Why: one panel and one rendering path for province and world; 10 cultures keeps the list readable out of 65.
 Trade-off: the world view and a province can't be open side by side.
+
+**D27 — Pop cap per province** · Accepted (2026-11-30)
+Choice: at most 64 pops per province (`pops.json` limits.maxPopsPerProvince). A move that would create a new pop in a full province doesn't happen that month; moves into existing pops are always allowed. Benchmarks in `bench/sim.perf.test.ts` (run by `npm test` and `npm run bench`) enforce the M3 target of one sim year in < 2 s.
+Why: measured over a 500-year run, the pop count stays at 6,500–9,000 (max 45 in one province) because assimilation and conversion merge small groups, so the cap is a safety net for extreme cases (god tools, mass migration). Measured (Node, this machine): starting world 6,608 pops, 35 ms per sim year; every inhabited province at the cap, 46,720 pops, 269 ms per sim year. Population reaches 13.3M by 3000 BCE, close to the ~14M world estimates.
+Trade-off: in a full province, new minorities can't appear until pops merge or die out. CI timing can vary, but the margin is ~7× even at the cap.
