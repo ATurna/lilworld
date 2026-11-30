@@ -1,0 +1,184 @@
+/**
+ * Save/load (DESIGN §11, D18): the full SimState as versioned JSON. Pops are written only up to
+ * `length`, so saves don't carry spare capacity. Loading validates everything and rejects saves
+ * from another version or another map asset.
+ */
+import { COMMAND_TYPES, type Command, type LoggedCommand } from './commands';
+import { hashMap, type MapData } from './map';
+import { createRng, setRngState } from './rng';
+import { createPopStore, NO_OWNER, type PopStore, type SimState } from './state';
+
+export const SAVE_VERSION = 1;
+
+/** JSON can't write -0, so float arrays store it as this marker (saves must round-trip exactly). */
+const NEG_ZERO = '-0';
+type SavedFloat = number | typeof NEG_ZERO;
+
+interface SaveData {
+  version: number;
+  seed: number;
+  mapHash: number;
+  day: number;
+  rng: number[];
+  ownerId: number[];
+  pops: {
+    length: number;
+    free: number[];
+    alive: number[];
+    province: number[];
+    culture: number[];
+    religion: number[];
+    job: number[];
+    size: SavedFloat[];
+    wealth: SavedFloat[];
+    needsMet: SavedFloat[];
+    unrest: SavedFloat[];
+  };
+  commandLog: LoggedCommand[];
+}
+
+export function serializeState(state: SimState): string {
+  const p = state.pops;
+  const ints = (a: Uint8Array | Uint16Array | Int32Array): number[] =>
+    Array.from(a.subarray(0, p.length));
+  const floats = (a: Float64Array): SavedFloat[] =>
+    Array.from(a.subarray(0, p.length), (x) => (Object.is(x, -0) ? NEG_ZERO : x));
+  const data: SaveData = {
+    version: SAVE_VERSION,
+    seed: state.seed,
+    mapHash: state.mapHash,
+    day: state.day,
+    rng: Array.from(state.rng.state),
+    ownerId: Array.from(state.provinces.ownerId),
+    pops: {
+      length: p.length,
+      free: [...p.free],
+      alive: ints(p.alive),
+      province: ints(p.province),
+      culture: ints(p.culture),
+      religion: ints(p.religion),
+      job: ints(p.job),
+      size: floats(p.size),
+      wealth: floats(p.wealth),
+      needsMet: floats(p.needsMet),
+      unrest: floats(p.unrest),
+    },
+    commandLog: state.commandLog.map((c) => ({ day: c.day, command: { ...c.command } })),
+  };
+  return JSON.stringify(data);
+}
+
+/** Parses and validates a save for `map`. Throws with a readable message on any problem. */
+export function deserializeState(json: string, map: MapData): SimState {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(json);
+  } catch {
+    throw new Error('Save is not valid JSON');
+  }
+  const d = obj(raw, 'save');
+  if (d.version !== SAVE_VERSION) {
+    throw new Error(
+      `Unsupported save version ${String(d.version)} (expected ${String(SAVE_VERSION)})`,
+    );
+  }
+  const mapHash = int(d.mapHash, 'mapHash', 0, 0xffffffff);
+  if (mapHash !== hashMap(map)) throw new Error('Save was made with a different map');
+  const seed = int(d.seed, 'seed', 0, 0xffffffff);
+  const day = int(d.day, 'day', 0, Number.MAX_SAFE_INTEGER);
+  const rngWords = intArray(d.rng, 'rng', 0, 0xffffffff, 4);
+  const provinceCount = map.provinces.length;
+  const ownerId = intArray(d.ownerId, 'ownerId', NO_OWNER, 0x7fffffff, provinceCount);
+
+  const rng = createRng(seed);
+  setRngState(rng, rngWords);
+  return {
+    seed,
+    rng,
+    day,
+    mapHash,
+    provinces: { ownerId: Int32Array.from(ownerId) },
+    pops: readPops(obj(d.pops, 'pops'), provinceCount),
+    commandLog: readCommandLog(d.commandLog, day),
+  };
+}
+
+function readPops(p: Record<string, unknown>, provinceCount: number): PopStore {
+  const length = int(p.length, 'pops.length', 0, 0x7fffffff);
+  const alive = intArray(p.alive, 'pops.alive', 0, 1, length);
+  const free = intArray(p.free, 'pops.free', 0, length - 1);
+  const seen = new Set<number>();
+  for (const id of free) {
+    if (alive[id] !== 0 || seen.has(id)) throw new Error(`pops.free: bad id ${String(id)}`);
+    seen.add(id);
+  }
+  if (free.length !== length - alive.reduce((n, a) => n + a, 0)) {
+    throw new Error('pops.free must list every dead pop');
+  }
+  const store = createPopStore(Math.max(length, 16));
+  store.length = length;
+  store.free = free;
+  store.alive.set(alive);
+  store.province.set(intArray(p.province, 'pops.province', 0, provinceCount - 1, length));
+  store.culture.set(intArray(p.culture, 'pops.culture', 0, 0xffff, length));
+  store.religion.set(intArray(p.religion, 'pops.religion', 0, 0xffff, length));
+  store.job.set(intArray(p.job, 'pops.job', 0, 0xff, length));
+  store.size.set(floatArray(p.size, 'pops.size', length));
+  store.wealth.set(floatArray(p.wealth, 'pops.wealth', length));
+  store.needsMet.set(floatArray(p.needsMet, 'pops.needsMet', length));
+  store.unrest.set(floatArray(p.unrest, 'pops.unrest', length));
+  return store;
+}
+
+function readCommandLog(v: unknown, day: number): LoggedCommand[] {
+  if (!Array.isArray(v)) throw new Error('commandLog must be an array');
+  const log: LoggedCommand[] = [];
+  let lastDay = 0;
+  for (let i = 0; i < v.length; i++) {
+    const entry = obj(v[i], `commandLog[${String(i)}]`);
+    const at = int(entry.day, `commandLog[${String(i)}].day`, lastDay, day);
+    const type = obj(entry.command, `commandLog[${String(i)}].command`).type;
+    if (!COMMAND_TYPES.includes(type as Command['type'])) {
+      throw new Error(`commandLog[${String(i)}]: unknown command ${String(type)}`);
+    }
+    log.push({ day: at, command: { type: type as Command['type'] } });
+    lastDay = at;
+  }
+  return log;
+}
+
+function obj(v: unknown, what: string): Record<string, unknown> {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) {
+    throw new Error(`${what} must be an object`);
+  }
+  return v as Record<string, unknown>;
+}
+
+function int(v: unknown, what: string, min: number, max: number): number {
+  if (typeof v !== 'number' || !Number.isInteger(v) || v < min || v > max) {
+    throw new Error(`${what} must be an integer in ${String(min)}..${String(max)}`);
+  }
+  return v;
+}
+
+function intArray(v: unknown, what: string, min: number, max: number, length?: number): number[] {
+  if (!Array.isArray(v)) throw new Error(`${what} must be an array`);
+  if (length !== undefined && v.length !== length) {
+    throw new Error(`${what} must have ${String(length)} entries, got ${String(v.length)}`);
+  }
+  return v.map((x: unknown, i) => int(x, `${what}[${String(i)}]`, min, max));
+}
+
+function floatArray(v: unknown, what: string, length: number): number[] {
+  if (!Array.isArray(v)) throw new Error(`${what} must be an array`);
+  if (v.length !== length) {
+    throw new Error(`${what} must have ${String(length)} entries, got ${String(v.length)}`);
+  }
+  return v.map((x: unknown, i) => {
+    if (x === NEG_ZERO) return -0;
+    if (typeof x !== 'number' || !Number.isFinite(x)) {
+      throw new Error(`${what}[${String(i)}] must be a finite number`);
+    }
+    return x;
+  });
+}

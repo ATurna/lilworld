@@ -110,7 +110,7 @@ A living world in the browser: pops are born, work, starve, migrate, convert and
 
 ### 11. Save/load
 
-- Full state + seed + command log → JSON (file and browser storage).
+- Full state + seed + command log → JSON (file and browser storage; D18).
 
 ## Out of scope (v1)
 

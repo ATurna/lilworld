@@ -12,10 +12,12 @@ import { buildMapView, loadMapAsset, TINT } from './render/map';
 import { buildPickIndex, pick } from './render/picking';
 import { formatDate } from './sim/calendar';
 import { parseMap } from './sim/map';
+import { deserializeState, serializeState } from './sim/save';
 import { createState } from './sim/state';
 import { tick } from './sim/tick';
 import { createClock, runFrame } from './ui/clock';
 import { createPanel } from './ui/panel';
+import { createSaveLoadControls } from './ui/saveload';
 import { createSpeedControls } from './ui/speed';
 
 const SEA = 0x1d3557;
@@ -144,13 +146,24 @@ async function start(root: HTMLElement): Promise<void> {
 
   // Sim clock: ticks run from the frame loop but at a rate set by the clock, not the frame rate.
   const simMap = parseMap(asset);
-  const state = createState(simMap, SEED);
+  let state = createState(simMap, SEED);
   const clock = createClock();
   const controls = createSpeedControls(root, clock);
   const showDate = (): void => {
     controls.setDate(formatDate(state.day));
   };
   showDate();
+  createSaveLoadControls(root, {
+    save: () => serializeState(state),
+    load: (json) => {
+      state = deserializeState(json, simMap);
+      clock.paused = true;
+      clock.carry = 0;
+      controls.refresh();
+      showDate();
+    },
+    fileName: () => `lilworld ${formatDate(state.day)}`.replaceAll(' ', '-'),
+  });
   const step = (): void => {
     tick(state, simMap);
   };
