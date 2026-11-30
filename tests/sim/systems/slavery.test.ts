@@ -231,6 +231,14 @@ describe('slavery: raids (D35)', () => {
     expect(people(s, (id) => s.pops.province[id] === 1)).toBeCloseTo(10_000 * (1 - S.raidTaken));
   });
 
+  test('a small raid carries off slaves but is not logged (D40)', () => {
+    const s = setup(0);
+    const content = { ...raids, pops: { ...raids.pops, raidMinPeople: 10_000 * S.raidTaken + 1 } };
+    createWarSystems(createPopContext(content)).declare.run(s, map);
+    expect(s.events).toEqual([]);
+    expect(slaves(s, 0)).toBeCloseTo(10_000 * S.raidTaken);
+  });
+
   test('no raid on a well-defended province, nor on kin', () => {
     const s = setup(500);
     createWarSystems(createPopContext(raids)).declare.run(s, map);

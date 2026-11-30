@@ -229,7 +229,7 @@ function build(ctx: PopContext, state: SimState, sc: Scratch): void {
     if ((treasury[pol] ?? 0) - B.reserveMonths * upkeep < cost) continue;
     spend(state, pol, cost);
     levels[p] = level;
-    if (levels === monuments) {
+    if (levels === monuments && level >= P.monumentMinLevel) {
       state.events.push({
         day: state.day,
         type: 'monument',

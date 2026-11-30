@@ -12,7 +12,7 @@
       },
       "herder": {
         "feeds": 1.4,
-        "perKm2": 0.3,
+        "perKm2": 0.45,
         "perRiverKm": 20,
         "desert": 0.3,
         "mountain": 0.8,
@@ -78,7 +78,7 @@
     "cellDegrees": 5,
     "spread": 0.08,
     "badChance": 0.08,
-    "bad": 0.65,
+    "bad": 0.57,
     "goodChance": 0.08,
     "good": 1.15,
     "riverDamping": 0.7
@@ -113,7 +113,7 @@
     "warriorCalm": 4
   },
   "revolt": {
-    "threshold": 0.25,
+    "threshold": 0.4,
     "monthlyChance": 0.05,
     "warriorStrength": 10,
     "crushedDeaths": 0.05,
@@ -139,7 +139,9 @@
     "minPeople": 1000,
     "famineBelow": 0.8,
     "famineEndsAt": 0.9,
-    "massMigration": 0.03
+    "massMigration": 0.03,
+    "raidMinPeople": 200,
+    "monumentMinLevel": 5
   },
   "slavery": {
     "$comment": "Slavery and the slave trade (D35). Slaves work at `output` of a free worker: on the land (as farm labour) when the province's food without them falls short of need, else making goods. Debt: owned provinces' hungry producers become slaves at debtMonthly × their food shortfall. Trade: tradeMonthly × min(1, gain) of a pop's slaves move to the owned land or sea neighbour where a slave is worth most, if the gain is at least tradeMinGain (sea × tradeSeaFactor); each slave bought costs the buyer's treasury `price`, paid to the seller's owner. A province whose net imports in a year reach largeTrade of its people is logged. manumissionMonthly of slaves are freed into the best producer job. Slaves' unrest target gets `unrest`. Raids (yearly): a polity at peace raids the bordering province with the weakest defence that holds people of another culture, with yearlyChance, if its front (war.frontShare of its strength) is at least minRatio × the defence; it wins with front / (front + defence) and carries off `taken` of that province's foreign non-warriors as slaves. Battle losses use the war casualty rates.",

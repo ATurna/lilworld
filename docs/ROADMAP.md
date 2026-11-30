@@ -68,7 +68,7 @@ Work top to bottom. Each item is one task/PR. A milestone is done when every acc
 
 ## M6 — v1 release
 
-- [ ] Balance + bug + perf pass
+- [x] Balance + bug + perf pass (D40)
 - [ ] Help overlay
 - [ ] README with screenshots
 

@@ -180,12 +180,15 @@ export interface PopParams {
   /**
    * Chronicle events (D33): provinces with at least `minPeople`. A famine begins when food falls
    * below `famineBelow` of need and ends at `famineEndsAt`; mass migration when net emigration in a
-   * year reaches `massMigration` of the people.
+   * year reaches `massMigration` of the people. Raids are logged only when they carry off at least
+   * `raidMinPeople`, monuments only from level `monumentMinLevel` (D40).
    */
   readonly chronicleMinPeople: number;
   readonly famineBelow: number;
   readonly famineEndsAt: number;
   readonly massMigration: number;
+  readonly raidMinPeople: number;
+  readonly monumentMinLevel: number;
 }
 
 export interface GodParams {
@@ -680,6 +683,8 @@ function parsePops(s: Record<string, unknown>, jobKeys: readonly string[]): PopP
     famineBelow: rate(chronicle, 'famineBelow', 'chronicle'),
     famineEndsAt: rate(chronicle, 'famineEndsAt', 'chronicle'),
     massMigration: rate(chronicle, 'massMigration', 'chronicle'),
+    raidMinPeople: rate(chronicle, 'raidMinPeople', 'chronicle', 1e9),
+    monumentMinLevel: rate(chronicle, 'monumentMinLevel', 'chronicle', 255),
     slavery: {
       output: rate(slavery, 'output', 'slavery', 10),
       debtMonthly: rate(slavery, 'debtMonthly', 'slavery'),

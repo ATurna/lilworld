@@ -221,14 +221,18 @@ export function raid(ctx: PopContext, t: Tally, state: SimState, map: MapData): 
       if (b !== NO_OWNER) t.warriors[b] = (t.warriors[b] ?? 0) - lost;
     }
     if (!won) continue;
+    let taken = 0;
     for (const id of list) {
       const job = pops.job[id];
       if (pops.culture[id] === culture || job === Job.Slave || job === Job.Warrior) continue;
       const amount = (pops.size[id] ?? 0) * S.raidTaken;
+      taken += amount;
       planMove(ctx, id, amount, home, pops.culture[id] ?? 0, pops.religion[id] ?? 0, Job.Slave);
     }
     applyMoves(ctx, pops, Cause.Enslaved);
-    state.events.push({ day: state.day, type: 'raid', province: target, polity: a, other: b });
+    if (taken >= ctx.content.pops.raidMinPeople) {
+      state.events.push({ day: state.day, type: 'raid', province: target, polity: a, other: b });
+    }
   }
 }
 
