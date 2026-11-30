@@ -15,6 +15,7 @@ Work top to bottom. Each item is one task/PR. A milestone is done when every acc
 
 - [x] Natural Earth admin-1 within the map scope (D7) → simplified compact asset in `public/` (scripted, reproducible)
 - [x] PixiJS render, pan/zoom
+- [x] Region size rebalance toward ~20–40k km² in the map build (D7)
 - [ ] Hover highlight; click → province panel (name, country)
 - [ ] Adjacency (land borders + straits/sea routes, D7) computed at build time, stored with the asset
 

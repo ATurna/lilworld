@@ -6,6 +6,14 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import mapshaper from 'mapshaper';
+import {
+  findCut,
+  isDesert,
+  planMerges,
+  polygonsAreaKm2,
+  splitCount,
+  type MergeRegion,
+} from './rebalance.ts';
 
 const SOURCE_VERSION = 'v5.1.2';
 const SOURCE_URL = `https://raw.githubusercontent.com/nvkelso/natural-earth-vector/${SOURCE_VERSION}/geojson/ne_10m_admin_1_states_provinces.geojson`;
@@ -200,6 +208,8 @@ interface ProvinceAsset {
   id: number;
   name: string;
   country: string;
+  /** Area before simplification, km² (rounded). */
+  areaKm2: number;
   /** Polygons → rings (first = outer) → flat [lon, lat, lon, lat, ...], ring not closed. */
   polygons: number[][][];
 }
@@ -281,38 +291,214 @@ function toPolygons(geometry: Feature<unknown>['geometry']): number[][][] {
   return out;
 }
 
+interface RegionProps {
+  code: string;
+  name: string;
+  country: string;
+}
+type Region = Feature<RegionProps>;
+type GeoPolygons = number[][][][];
+
+function geoPolygons(geometry: Feature<unknown>['geometry']): GeoPolygons {
+  if (!geometry) return [];
+  if (geometry.type === 'Polygon') return [geometry.coordinates as number[][][]];
+  if (geometry.type === 'MultiPolygon') return geometry.coordinates as GeoPolygons;
+  return [];
+}
+
+function geoBounds(polys: GeoPolygons): [number, number, number, number] {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const poly of polys) {
+    for (const pt of poly[0] ?? []) {
+      const [x = 0, y = 0] = pt;
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+  }
+  return [minX, minY, maxX, maxY];
+}
+
+async function runMapshaper<P>(
+  commands: string,
+  input: FeatureCollection<P>,
+): Promise<Feature<P>[]> {
+  const out = await mapshaper.applyCommands(`-i in.json ${commands} -o out.json format=geojson`, {
+    'in.json': input,
+  });
+  const parsed = JSON.parse(out['out.json'] ?? '{"features":[]}') as FeatureCollection<P>;
+  return parsed.features.filter((f) => f.geometry !== null);
+}
+
+/** Region neighbours from shared boundary arcs (full-resolution topology). */
+async function findNeighbours(regions: Region[]): Promise<number[][]> {
+  const out = await mapshaper.applyCommands('-i in.json -o out.json format=topojson', {
+    'in.json': { type: 'FeatureCollection', features: regions },
+  });
+  const topo = JSON.parse(out['out.json'] ?? '{}') as {
+    objects: Record<string, { geometries: { arcs?: unknown }[] }>;
+  };
+  const geometries = Object.values(topo.objects)[0]?.geometries ?? [];
+  const owners = new Map<number, number[]>();
+  const collect = (node: unknown, owner: number): void => {
+    if (typeof node === 'number') {
+      const arc = node < 0 ? ~node : node;
+      const list = owners.get(arc) ?? [];
+      if (list[list.length - 1] !== owner) list.push(owner);
+      owners.set(arc, list);
+    } else if (Array.isArray(node)) {
+      for (const child of node) collect(child, owner);
+    }
+  };
+  geometries.forEach((g, i) => {
+    collect(g.arcs, i);
+  });
+  const neighbours = regions.map(() => new Set<number>());
+  for (const list of owners.values()) {
+    for (const a of list) for (const b of list) if (a !== b) neighbours[a]?.add(b);
+  }
+  return neighbours.map((set) => [...set].sort((a, b) => a - b));
+}
+
+/** Same-country regions whose bounding boxes come within NEARBY_DEGREES (islands → mainland). */
+const NEARBY_DEGREES = 0.5;
+function findNearby(regions: Region[]): number[][] {
+  const boxes = regions.map((r) => geoBounds(geoPolygons(r.geometry)));
+  return regions.map((r, i) => {
+    const [ax0, ay0, ax1, ay1] = boxes[i] ?? [0, 0, 0, 0];
+    const near: number[] = [];
+    regions.forEach((o, j) => {
+      if (j === i || o.properties.country !== r.properties.country) return;
+      const [bx0, by0, bx1, by1] = boxes[j] ?? [0, 0, 0, 0];
+      const gap = NEARBY_DEGREES;
+      if (bx0 <= ax1 + gap && bx1 >= ax0 - gap && by0 <= ay1 + gap && by1 >= ay0 - gap)
+        near.push(j);
+    });
+    return near;
+  });
+}
+
+/** Merges small regions into same-country neighbours (dissolving shared borders). */
+async function mergeSmall(regions: Region[]): Promise<Region[]> {
+  const neighbours = await findNeighbours(regions);
+  const areas = regions.map((r) => polygonsAreaKm2(geoPolygons(r.geometry)));
+  const nearby = findNearby(regions);
+  const input: MergeRegion[] = regions.map((r, i) => ({
+    areaKm2: areas[i] ?? 0,
+    country: r.properties.country,
+    code: r.properties.code,
+    neighbours: neighbours[i] ?? [],
+    nearby: nearby[i] ?? [],
+  }));
+  const group = planMerges(input);
+  // A merged region takes the name and code of its largest member.
+  const largest = new Map<number, number>();
+  group.forEach((g, i) => {
+    const cur = largest.get(g);
+    if (cur === undefined || (areas[i] ?? 0) > (areas[cur] ?? 0)) largest.set(g, i);
+  });
+  const tagged = regions.map((r, i) => {
+    const lead = regions[largest.get(group[i] ?? 0) ?? i] ?? r;
+    return { ...r, properties: { ...lead.properties, group: group[i] ?? 0 } };
+  });
+  const merged = await runMapshaper<RegionProps & { group: number }>(
+    '-dissolve group copy-fields=code,name,country',
+    { type: 'FeatureCollection', features: tagged },
+  );
+  merged.sort((a, b) => a.properties.group - b.properties.group);
+  return merged.map((f) => ({
+    ...f,
+    properties: { code: f.properties.code, name: f.properties.name, country: f.properties.country },
+  }));
+}
+
+/** Recursively bisects a region into k pieces of roughly equal area with straight cuts. */
+async function splitRegion(region: Region, k: number): Promise<Region[]> {
+  if (k <= 1) return [region];
+  const polys = geoPolygons(region.geometry);
+  const [minX, minY, maxX, maxY] = geoBounds(polys);
+  const midLat = (minY + maxY) / 2;
+  const widthKm = (maxX - minX) * Math.cos((midLat * Math.PI) / 180);
+  const axis: 0 | 1 = widthKm >= maxY - minY ? 0 : 1;
+  const k1 = Math.floor(k / 2);
+  const cut = findCut(polys, axis, axis === 0 ? minX : minY, axis === 0 ? maxX : maxY, k1 / k);
+  const box = (x0: number, y0: number, x1: number, y1: number): string =>
+    `-clip bbox=${[x0, y0, x1, y1].map((n) => n.toFixed(9)).join(',')}`;
+  const fc: FeatureCollection<RegionProps> = { type: 'FeatureCollection', features: [region] };
+  const [low] =
+    axis === 0
+      ? await runMapshaper(box(minX - 1, minY - 1, cut, maxY + 1), fc)
+      : await runMapshaper(box(minX - 1, minY - 1, maxX + 1, cut), fc);
+  const [high] =
+    axis === 0
+      ? await runMapshaper(box(cut, minY - 1, maxX + 1, maxY + 1), fc)
+      : await runMapshaper(box(minX - 1, cut, maxX + 1, maxY + 1), fc);
+  const lowParts = low ? await splitRegion(low, k1) : [];
+  const highParts = high ? await splitRegion(high, k - k1) : [];
+  // Order west→east, or north→south (high latitude first).
+  return axis === 0 ? [...lowParts, ...highParts] : [...highParts, ...lowParts];
+}
+
+async function splitLarge(
+  regions: Region[],
+): Promise<(Region & { properties: { areaKm2: number } })[]> {
+  const out: (Region & { properties: { areaKm2: number } })[] = [];
+  for (const region of regions) {
+    const polys = geoPolygons(region.geometry);
+    const area = polygonsAreaKm2(polys);
+    const [minX, minY, maxX, maxY] = geoBounds(polys);
+    const k = splitCount(area, isDesert((minX + maxX) / 2, (minY + maxY) / 2));
+    const pieces = await splitRegion(region, k);
+    pieces.forEach((piece, i) => {
+      out.push({
+        ...piece,
+        properties: {
+          code: k > 1 ? `${region.properties.code}-${String(i + 1)}` : region.properties.code,
+          name: k > 1 ? `${region.properties.name} ${String(i + 1)}` : region.properties.name,
+          country: region.properties.country,
+          areaKm2: Math.round(polygonsAreaKm2(geoPolygons(piece.geometry))),
+        },
+      });
+    });
+  }
+  return out;
+}
+
 async function main(): Promise<void> {
   const source = JSON.parse(await loadSource()) as FeatureCollection<SourceProps>;
   const scoped = source.features.filter((f) => inScope(f.properties));
   scoped.sort((a, b) => (a.properties.adm1_code < b.properties.adm1_code ? -1 : 1));
-  const slim: FeatureCollection<{ code: string; name: string; country: string }> = {
-    type: 'FeatureCollection',
-    features: scoped.map((f) => ({
-      type: 'Feature',
-      geometry: f.geometry,
-      properties: {
-        code: f.properties.adm1_code,
-        name: f.properties.name_en ?? f.properties.name ?? f.properties.adm1_code,
-        country: f.properties.admin,
-      },
-    })),
-  };
+  const regions: Region[] = scoped.map((f) => ({
+    type: 'Feature',
+    geometry: f.geometry,
+    properties: {
+      code: f.properties.adm1_code,
+      name: f.properties.name_en ?? f.properties.name ?? f.properties.adm1_code,
+      country: f.properties.admin,
+    },
+  }));
 
-  const out = await mapshaper.applyCommands(
-    `-i in.json -simplify weighted interval=${String(SIMPLIFY_METRES)} keep-shapes -o out.json format=geojson`,
-    { 'in.json': slim },
+  const merged = await mergeSmall(regions);
+  const balanced = await splitLarge(merged);
+  console.log(
+    `Regions: ${String(regions.length)} source → ${String(merged.length)} after merge → ${String(balanced.length)} after split`,
   );
-  const simplified = JSON.parse(out['out.json'] ?? '') as FeatureCollection<{
-    code: string;
-    name: string;
-    country: string;
-  }>;
+
+  // -clean repairs T-junctions from split cuts so shared borders simplify together (no slivers).
+  const simplified = await runMapshaper(
+    `-clean -simplify weighted interval=${String(SIMPLIFY_METRES)} keep-shapes`,
+    { type: 'FeatureCollection', features: balanced },
+  );
 
   const provinces: ProvinceAsset[] = [];
-  for (const f of simplified.features) {
+  for (const f of simplified) {
     const polygons = toPolygons(f.geometry);
     if (polygons.length === 0) {
-      // Too small to survive simplification/rounding (e.g. Vatican City).
+      // Too small to survive simplification/rounding.
       console.log(`Dropped (too small): ${f.properties.name}, ${f.properties.country}`);
       continue;
     }
@@ -320,6 +506,7 @@ async function main(): Promise<void> {
       id: provinces.length,
       name: f.properties.name,
       country: f.properties.country,
+      areaKm2: f.properties.areaKm2,
       polygons,
     });
   }

@@ -4,7 +4,13 @@ import { describe, expect, test } from 'vitest';
 
 interface MapAsset {
   source: string;
-  provinces: { id: number; name: string; country: string; polygons: number[][][] }[];
+  provinces: {
+    id: number;
+    name: string;
+    country: string;
+    areaKm2: number;
+    polygons: number[][][];
+  }[];
 }
 
 const raw = readFileSync('public/map/provinces.json');
@@ -20,8 +26,8 @@ describe('map asset (public/map/provinces.json)', () => {
   });
 
   test('has a plausible number of provinces with sequential ids', () => {
-    expect(asset.provinces.length).toBeGreaterThan(1500);
-    expect(asset.provinces.length).toBeLessThan(3000);
+    expect(asset.provinces.length).toBeGreaterThan(500);
+    expect(asset.provinces.length).toBeLessThan(1000);
     asset.provinces.forEach((p, i) => {
       expect(p.id).toBe(i);
     });
@@ -33,6 +39,13 @@ describe('map asset (public/map/provinces.json)', () => {
       expect(p.country.trim(), `id ${String(p.id)}`).not.toBe('');
       expect(p.polygons.length, p.name).toBeGreaterThan(0);
     }
+  });
+
+  test('region sizes are rebalanced toward 20–40k km² (D7)', () => {
+    const areas = asset.provinces.map((p) => p.areaKm2);
+    const inTarget = areas.filter((a) => a >= 20_000 && a <= 60_000).length;
+    expect(inTarget / areas.length).toBeGreaterThan(0.75);
+    expect(Math.max(...areas)).toBeLessThan(300_000); // even deserts get split
   });
 
   test('rings are valid and inside the map scope', () => {
