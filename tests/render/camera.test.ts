@@ -3,6 +3,7 @@ import {
   clampPan,
   fitCamera,
   projectRing,
+  screenToLonLat,
   zoomAt,
   type Bounds,
   type Camera,
@@ -64,5 +65,15 @@ describe('camera', () => {
     clampPan(cam, bounds, 1000, 800, 80);
     expect(bounds.maxX * cam.scale + cam.x).toBeGreaterThanOrEqual(80); // right edge visible
     expect(bounds.minY * cam.scale + cam.y).toBeLessThanOrEqual(800 - 80); // top edge visible
+  });
+});
+
+describe('screenToLonLat', () => {
+  test('inverts projection and camera', () => {
+    const cam: Camera = { x: 120, y: -40, scale: 7 };
+    const [x, y] = project(23.7, 38.0);
+    const [lon, lat] = screenToLonLat(cam, x * cam.scale + cam.x, y * cam.scale + cam.y);
+    expect(lon).toBeCloseTo(23.7);
+    expect(lat).toBeCloseTo(38.0);
   });
 });
