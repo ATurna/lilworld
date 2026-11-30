@@ -1,0 +1,119 @@
+{
+  "$comment": "Technology (DESIGN §8, D11, D34). Each month a polity earns research points: perPerson × people + perSpecialist × (artisans + priests), × (1 − its average unrest). It learns the cheapest tech it can (prerequisites known) once its points reach the cost; a tech a land or sea neighbour already knows costs × neighbourFactor. Techs with inventedBy can be invented only by polities of those culture groups; others must adopt them from a neighbour. needsTin: the polity must own a province within tinHops land/sea steps of a tin site. Bonuses: food, goods and tax are shares added to output and tax rate; warriors to war and revolt strength; unrest is taken off the unrest target. Start techs are known by everyone at the start and give no bonus.",
+  "research": {
+    "perPerson": 0.001,
+    "perSpecialist": 0.02,
+    "neighbourFactor": 0.03
+  },
+  "tinHops": 3,
+  "tinSites": [
+    { "name": "Taurus (Kestel)", "lon": 34.9, "lat": 37.9 },
+    { "name": "Western Afghanistan", "lon": 62.2, "lat": 33.4 },
+    { "name": "Zeravshan (Karnab)", "lon": 66.3, "lat": 39.7 },
+    { "name": "Ore Mountains", "lon": 12.9, "lat": 50.5 },
+    { "name": "Cornwall", "lon": -5.2, "lat": 50.3 },
+    { "name": "Brittany", "lon": -3.5, "lat": 47.8 },
+    { "name": "Galicia", "lon": -8.0, "lat": 42.5 },
+    { "name": "Tuscany (Campiglia)", "lon": 10.6, "lat": 43.1 },
+    { "name": "Eastern Desert (Mueilha)", "lon": 34.2, "lat": 24.9 }
+  ],
+  "techs": [
+    { "key": "farming", "name": "Farming", "start": true },
+    { "key": "herding", "name": "Herding", "start": true },
+    { "key": "pottery", "name": "Pottery", "start": true },
+    { "key": "copper_working", "name": "Copper working", "start": true },
+    { "key": "dugout_boats", "name": "Dugout boats", "start": true },
+    {
+      "key": "irrigation",
+      "name": "Irrigation",
+      "cost": 600000,
+      "bonus": { "food": 0.05 }
+    },
+    {
+      "key": "ard_plough",
+      "name": "Ard plough",
+      "requires": ["irrigation"],
+      "cost": 900000,
+      "bonus": { "food": 0.05 }
+    },
+    {
+      "key": "secondary_products",
+      "name": "Secondary products (milk, wool)",
+      "cost": 600000,
+      "bonus": { "food": 0.03, "goods": 0.03 }
+    },
+    {
+      "key": "horse_taming",
+      "name": "Horse taming",
+      "inventedBy": ["steppe"],
+      "cost": 600000,
+      "bonus": { "warriors": 0.1 }
+    },
+    {
+      "key": "arsenical_bronze",
+      "name": "Arsenical bronze",
+      "cost": 800000,
+      "bonus": { "warriors": 0.05, "goods": 0.03 }
+    },
+    {
+      "key": "tin_bronze",
+      "name": "Tin bronze",
+      "requires": ["arsenical_bronze"],
+      "needsTin": true,
+      "cost": 1500000,
+      "bonus": { "warriors": 0.1, "goods": 0.03 }
+    },
+    {
+      "key": "potters_wheel",
+      "name": "Potter's wheel",
+      "cost": 600000,
+      "bonus": { "goods": 0.05 }
+    },
+    {
+      "key": "wheel_and_cart",
+      "name": "Wheel and cart",
+      "requires": ["potters_wheel"],
+      "cost": 900000,
+      "bonus": { "food": 0.02, "warriors": 0.05 }
+    },
+    {
+      "key": "tokens_and_seals",
+      "name": "Tokens and seals",
+      "cost": 600000,
+      "bonus": { "tax": 0.1 }
+    },
+    {
+      "key": "proto_writing",
+      "name": "Proto-writing",
+      "requires": ["tokens_and_seals"],
+      "cost": 1200000,
+      "bonus": { "tax": 0.1, "unrest": 0.02 }
+    },
+    {
+      "key": "monumental_building",
+      "name": "Monumental building",
+      "cost": 900000,
+      "bonus": { "unrest": 0.03 }
+    },
+    {
+      "key": "organised_warfare",
+      "name": "Organised warfare",
+      "requires": ["arsenical_bronze"],
+      "cost": 900000,
+      "bonus": { "warriors": 0.1 }
+    },
+    {
+      "key": "sail",
+      "name": "Sail",
+      "cost": 600000,
+      "bonus": { "goods": 0.03 }
+    },
+    {
+      "key": "coastal_trade",
+      "name": "Coastal trade",
+      "requires": ["sail"],
+      "cost": 900000,
+      "bonus": { "goods": 0.05, "tax": 0.05 }
+    }
+  ]
+}

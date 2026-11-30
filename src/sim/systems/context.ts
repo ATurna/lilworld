@@ -17,8 +17,9 @@ export const UnrestPart = {
   Tax: 3,
   Warriors: 4,
   Feasts: 5,
+  Tech: 6,
 } as const;
-export const UNREST_PARTS = 6;
+export const UNREST_PARTS = 7;
 
 /** Job codes 0..JOB_COUNT-1 (D9). */
 export const JOB_COUNT = 8;
@@ -59,7 +60,7 @@ export interface PopContext {
   /**
    * Unrest per province (D31), people-weighted averages over its pops, indexed
    * [province * UNREST_PARTS + part]: what pushes the target up (hunger, culture, religion, tax)
-   * and what warriors and feasts take off it. Panel data, written by the unrest system.
+   * and what warriors, feasts and techs (D34) take off it. Panel data, written by the unrest system.
    */
   unrestParts: Float64Array;
   /** Planned moves, applied together after planning so the order of pops doesn't matter. */

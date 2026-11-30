@@ -10,6 +10,7 @@ import politiesJson from '../data/polities.json';
 import popsJson from '../data/pops.json';
 import religionsJson from '../data/religions.json';
 import startJson from '../data/start.json';
+import techsJson from '../data/techs.json';
 import { Job, PolityKind } from './state';
 
 export interface CultureGroup {
@@ -232,6 +233,44 @@ export interface NameParts {
   readonly end: readonly string[];
 }
 
+/** Tech bonus kinds (D34), the order of `Tech.bonus`. */
+export const TechBonus = { Food: 0, Goods: 1, Warriors: 2, Tax: 3, Unrest: 4 } as const;
+export type TechBonus = (typeof TechBonus)[keyof typeof TechBonus];
+export const TECH_BONUS_KEYS = ['food', 'goods', 'warriors', 'tax', 'unrest'] as const;
+
+/** A technology (DESIGN §8, D11, D34). A record's index is its bit in a polity's tech mask. */
+export interface Tech {
+  readonly key: string;
+  readonly name: string;
+  /** Known by everyone at the start (no cost, no bonus). */
+  readonly start: boolean;
+  /** Mask of the techs it needs. */
+  readonly requires: number;
+  readonly cost: number;
+  /** Culture group ids that can invent it; empty = anyone. Others only adopt it from neighbours. */
+  readonly inventedBy: readonly number[];
+  /** Needs an owned province within `tinHops` of a tin site. */
+  readonly needsTin: boolean;
+  /** Indexed by TechBonus. */
+  readonly bonus: readonly number[];
+}
+
+/** Technology parameters (`techs.json`, D34). */
+export interface TechParams {
+  readonly techs: readonly Tech[];
+  /** Mask of the start techs. */
+  readonly startMask: number;
+  readonly perPerson: number;
+  readonly perSpecialist: number;
+  readonly neighbourFactor: number;
+  readonly tinHops: number;
+  readonly tinSites: readonly {
+    readonly name: string;
+    readonly lon: number;
+    readonly lat: number;
+  }[];
+}
+
 export interface Content {
   readonly cultureGroups: readonly CultureGroup[];
   readonly cultures: readonly Culture[];
@@ -243,6 +282,7 @@ export interface Content {
   readonly polities: PolityParams;
   /** Indexed by culture group id. */
   readonly names: readonly NameParts[];
+  readonly tech: TechParams;
 }
 
 export interface RawContent {
@@ -253,6 +293,7 @@ export interface RawContent {
   pops: unknown;
   polities: unknown;
   names: unknown;
+  techs: unknown;
 }
 
 /** Culture and religion ids are stored as Uint16 on pops. */
@@ -281,6 +322,7 @@ export function loadContent(): Content {
     pops: popsJson,
     polities: politiesJson,
     names: namesJson,
+    techs: techsJson,
   });
 }
 
@@ -336,7 +378,71 @@ export function parseContent(raw: RawContent): Content {
     };
     return { start: parts('start'), middle: parts('middle'), end: parts('end') };
   });
-  return { cultureGroups, cultures, religions, jobs, start, pops, polities, names };
+  const tech = parseTechs(obj(raw.techs, 'techs.json'), groupIds);
+  return { cultureGroups, cultures, religions, jobs, start, pops, polities, names, tech };
+}
+
+/** Tech ids are bits in a 32-bit mask. */
+const MAX_TECHS = 31;
+
+function parseTechs(s: Record<string, unknown>, groupIds: Map<string, number>): TechParams {
+  const ids = new Map<string, number>();
+  let startMask = 0;
+  const techs = list(s.techs, 'techs.json techs', (r, where): Tech => {
+    const k = key(r.key, where);
+    const start = r.start === true;
+    let requires = 0;
+    const req: unknown = r.requires ?? [];
+    if (!Array.isArray(req)) throw new Error(`${where}: requires must be an array`);
+    for (const x of req) {
+      // Only earlier techs: keeps the tree acyclic.
+      const id = ref(ids, x, where, 'requires (must be listed earlier)');
+      requires |= 1 << id;
+    }
+    const by: unknown = r.inventedBy ?? [];
+    if (!Array.isArray(by)) throw new Error(`${where}: inventedBy must be an array`);
+    const b = obj(r.bonus ?? {}, `${where} bonus`);
+    for (const x of Object.keys(b)) {
+      if (!(TECH_BONUS_KEYS as readonly string[]).includes(x))
+        throw new Error(`${where}: unknown bonus ${x}`);
+    }
+    const tech: Tech = {
+      key: k,
+      name: text(r.name, where, 'name'),
+      start,
+      requires,
+      cost: start ? 0 : num(r.cost, `${where} cost`, 1, 1e12),
+      inventedBy: by.map((g) => ref(groupIds, g, where, 'inventedBy')),
+      needsTin: r.needsTin === true,
+      bonus: TECH_BONUS_KEYS.map((x) => (x in b ? num(b[x], `${where} bonus.${x}`, 0, 1) : 0)),
+    };
+    if (start && (requires !== 0 || tech.bonus.some((v) => v !== 0)))
+      throw new Error(`${where}: start techs have no requirements or bonus`);
+    if (ids.size >= MAX_TECHS) throw new Error(`techs.json: more than ${String(MAX_TECHS)} techs`);
+    if (start) startMask |= 1 << ids.size;
+    ids.set(k, ids.size);
+    return tech;
+  });
+  const research = obj(s.research, 'techs.json research');
+  const sites = s.tinSites;
+  if (!Array.isArray(sites)) throw new Error('techs.json tinSites must be an array');
+  return {
+    techs,
+    startMask,
+    perPerson: num(research.perPerson, 'techs.json research.perPerson', 0, 1000),
+    perSpecialist: num(research.perSpecialist, 'techs.json research.perSpecialist', 0, 1000),
+    neighbourFactor: num(research.neighbourFactor, 'techs.json research.neighbourFactor', 0, 1),
+    tinHops: integer(s.tinHops, 'techs.json tinHops', 0, 100),
+    tinSites: sites.map((v: unknown, i) => {
+      const where = `techs.json tinSites[${String(i)}]`;
+      const r = obj(v, where);
+      return {
+        name: text(r.name, where, 'name'),
+        lon: num(r.lon, `${where} lon`, -180, 180),
+        lat: num(r.lat, `${where} lat`, -90, 90),
+      };
+    }),
+  };
 }
 
 const KINDS: Record<string, PolityKind> = {

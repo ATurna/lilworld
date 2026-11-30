@@ -1,19 +1,20 @@
 /**
  * Chronicle data (DESIGN §9, D33): the sim's events as readable entries, newest first. Each war is
- * one entry (its captures and end as details); revolts, famines and mass migrations are one line
- * each. Pure; reads sim state only.
+ * one entry (its captures and end as details); revolts, famines, mass migrations and inventions
+ * (D34) are one line each. Pure; reads sim state only.
  */
 import { formatDate } from '../sim/calendar';
 import type { MapData } from '../sim/map';
 import { NO_OWNER, type SimState } from '../sim/state';
 
-export const CHRONICLE_TYPES = ['war', 'revolt', 'famine', 'migration'] as const;
+export const CHRONICLE_TYPES = ['war', 'revolt', 'famine', 'migration', 'invention'] as const;
 export type ChronicleType = (typeof CHRONICLE_TYPES)[number];
 export const CHRONICLE_TYPE_NAMES: Record<ChronicleType, string> = {
   war: 'Wars',
   revolt: 'Revolts',
   famine: 'Famines',
   migration: 'Migrations',
+  invention: 'Inventions',
 };
 
 /** Text, a province name (click → select it) or a polity name (click → filter by it). */
@@ -60,11 +61,12 @@ export function formatDuration(days: number): string {
 
 const plural = (n: number, word: string): string => `${String(n)} ${word}${n === 1 ? '' : 's'}`;
 
-/** Chronicle entries for `filter`, newest first (wars by the day they began). */
+/** Chronicle entries for `filter`, newest first (wars by the day they began). `techNames` by tech id. */
 export function chronicleEntries(
   state: SimState,
   map: MapData,
   filter: ChronicleFilter,
+  techNames: readonly string[] = [],
 ): ChronicleEntry[] {
   const polity = (id: number): Segment =>
     id === NO_OWNER ? 'unowned land' : { text: state.polities.name[id] ?? '?', polity: id };
@@ -125,6 +127,14 @@ export function chronicleEntries(
           ? [place(e.province), ' rose against ', polity(e.polity), ' and became ', polity(e.other)]
           : [polity(e.polity), ' crushed a revolt in ', place(e.province)],
         polities: won ? [e.polity, e.other] : [e.polity],
+        details: [],
+      });
+    } else if (e.type === 'invention') {
+      entries.push({
+        day: e.day,
+        type: 'invention',
+        parts: [polity(e.polity), ` invented ${techNames[e.other] ?? 'something new'}`],
+        polities: [e.polity],
         details: [],
       });
     } else {

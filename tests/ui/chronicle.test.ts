@@ -94,6 +94,14 @@ describe('chronicle entries (D33)', () => {
     ]);
   });
 
+  test('inventions name the tech and the inventor (D34)', () => {
+    const t = world([ev(31, 'invention', 0, 2, 1)]);
+    const [entry] = chronicleEntries(t, map, all(['invention']), ['Farming', 'Irrigation']);
+    expect(entry && lineText(entry)).toBe('1 Feb 3500 BCE: Ur invented Irrigation');
+    expect(entry?.polities).toEqual([2]);
+    expect(chronicleEntries(t, map, all(['war']), ['Farming', 'Irrigation'])).toEqual([]);
+  });
+
   test('formatDuration', () => {
     expect(formatDuration(0)).toBe('under a month');
     expect(formatDuration(31)).toBe('1 mo');

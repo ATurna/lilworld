@@ -117,6 +117,7 @@ export function foundPolities(state: SimState, map: MapData, content: Content): 
       culture: c,
       religion: content.cultures[c]?.religion ?? 0,
       capital,
+      techs: content.tech.startMask,
     });
     taken.add(name);
     owner[capital] = id;

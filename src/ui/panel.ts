@@ -5,6 +5,7 @@ import { lineChart } from './chart';
 import {
   formatChange,
   formatPeople,
+  formatTechs,
   formatUnrest,
   type RegionRow,
   type RegionSummary,
@@ -129,10 +130,14 @@ export function createPanel(root: HTMLElement, onClose: () => void): Panel {
     const unrest = document.createElement('p');
     unrest.className = 'region-why region-economy';
     if (region.unrest) unrest.textContent = formatUnrest(region.unrest);
+    const techs = document.createElement('p');
+    techs.className = 'region-why region-economy';
+    if (region.techs) techs.textContent = formatTechs(region.techs);
     body.replaceChildren(
       rowEl('total', region.total),
       ...(region.economy ? [econ] : []),
       ...(region.unrest ? [unrest] : []),
+      ...(region.techs ? [techs] : []),
       chart(region.total.series ?? []),
       section('Cultures', 'culture', region.cultures, region.otherCultures),
       section('Religions', 'religion', region.religions),

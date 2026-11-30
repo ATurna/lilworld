@@ -47,6 +47,7 @@ const CLICK_SLOP = 5; // px a pointer may move and still count as a click, not a
 const SEED = 3500; // fixed until world setup lets the player choose (M3+)
 
 async function start(root: HTMLElement): Promise<void> {
+  const content = loadContent();
   const app = new Application();
   await app.init({
     resizeTo: window,
@@ -141,9 +142,12 @@ async function start(root: HTMLElement): Promise<void> {
     );
   };
   // Clicking a place in the chronicle selects it (and so closes the chronicle).
-  const chronicle = createChronicleView((id) => {
-    select(id);
-  });
+  const chronicle = createChronicleView(
+    (id) => {
+      select(id);
+    },
+    content.tech.techs.map((t) => t.name),
+  );
   const openChronicle = (): void => {
     // Opened from a province, it shows that province's nation.
     const owner = selected >= 0 ? (state.provinces.ownerId[selected] ?? NO_OWNER) : NO_OWNER;
@@ -227,7 +231,6 @@ async function start(root: HTMLElement): Promise<void> {
 
   // Sim clock: ticks run from the frame loop but at a rate set by the clock, not the frame rate.
   const simMap = parseMap(asset);
-  const content = loadContent();
   const { systems, ledger, history, economy } = createSystems(content);
   let state = createState(simMap, SEED);
   populate(state, simMap, content);

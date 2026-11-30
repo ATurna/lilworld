@@ -13,12 +13,15 @@
  *   before sharing, but only from surplus beyond everyone's full share; unowned land pays none.
  * - Income (the job-change signal): what one more worker adds, valued by local scarcity: full
  *   value below need, `surplusValue` of it once supply passes ~1.1× need.
+ * - Techs (D34): the owner's food, goods and tax bonuses add to output and the tax rate.
  * Runs first each month; the systems after it read the context.
  */
+import { TechBonus } from '../content';
 import type { MapData } from '../map';
 import { Job, NO_OWNER, type SimState } from '../state';
 import type { System } from '../tick';
 import { fitContext, JOB_COUNT, type PopContext } from './context';
+import { polityBonus } from './tech';
 
 export function createEconomySystem(ctx: PopContext): System {
   return {
@@ -62,8 +65,14 @@ export function computeEconomy(ctx: PopContext, state: SimState, map: MapData): 
     const riverCap = farmer ? province.riverKm * farmer.perRiverKm : 0;
     const landCap = farmer ? province.areaKm2 * farmer.perKm2 : 0;
     const riverShare = riverCap + landCap > 0 ? riverCap / (riverCap + landCap) : 0;
+    const owner = state.provinces.ownerId[p] ?? NO_OWNER;
+    const content = ctx.content;
     const harvest =
-      1 + ((state.provinces.harvest[p] ?? 1) - 1) * (1 - params.harvestRiverDamping * riverShare);
+      (1 +
+        ((state.provinces.harvest[p] ?? 1) - 1) * (1 - params.harvestRiverDamping * riverShare)) *
+      (1 + polityBonus(content, state, owner, TechBonus.Food));
+    const goodsPerArtisan =
+      params.goodsPerArtisan * (1 + polityBonus(content, state, owner, TechBonus.Goods));
     const base = p * JOB_COUNT;
     let food = 0;
     let weight = 0;
@@ -74,7 +83,7 @@ export function computeEconomy(ctx: PopContext, state: SimState, map: MapData): 
       const f = params.foodJobs[j];
       if (!f) {
         capacity[k] = 0;
-        marginal[k] = j === Job.Artisan ? params.goodsPerArtisan : 0;
+        marginal[k] = j === Job.Artisan ? goodsPerArtisan : 0;
         continue;
       }
       const open = Math.max(
@@ -96,10 +105,12 @@ export function computeEconomy(ctx: PopContext, state: SimState, map: MapData): 
       // Integral of the marginal yield from 0 to w.
       food += harvest * f.feeds * (cap * (x - ((1 - o) * x * x) / 2) + o * Math.max(0, w - cap));
     }
-    let goods = (workers[base + Job.Artisan] ?? 0) * params.goodsPerArtisan;
+    let goods = (workers[base + Job.Artisan] ?? 0) * goodsPerArtisan;
     // Tax takes taxRate of output, but only from what's left once everyone has their full share.
-    const owner = state.provinces.ownerId[p] ?? NO_OWNER;
-    const taxRate = owner === NO_OWNER ? 0 : params.taxRate;
+    const taxRate =
+      owner === NO_OWNER
+        ? 0
+        : params.taxRate * (1 + polityBonus(content, state, owner, TechBonus.Tax));
     const foodTax = Math.min(taxRate * food, Math.max(0, food - weight));
     const goodsTax = Math.min(taxRate * goods, Math.max(0, goods - weight));
     ctx.tax[p] = foodTax + goodsTax;

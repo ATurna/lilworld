@@ -1,5 +1,6 @@
 /**
- * Wars (DESIGN §7, D32). Warriors stay in their provinces; a polity's strength is its warriors.
+ * Wars (DESIGN §7, D32). Warriors stay in their provinces; a polity's strength is its warriors
+ * × (1 + its tech warrior bonus, D34).
  * - Declaring (yearly): a polity at peace looks at the polities it borders (land or sea). The best
  *   target has the highest strength ratio × culture bias (kin are attacked less); if the ratio is at
  *   least `minRatio`, it attacks with chance yearlyChance × bias × min(ratio / minRatio, 2). A polity
@@ -13,6 +14,7 @@
  * - Peace: after `maxCaptures`, when either side falls below `exhaustion` of its warriors at the
  *   start, after `maxYears`, or when they no longer border each other.
  */
+import { TechBonus } from '../content';
 import { Cause, recordPop } from '../ledger';
 import type { MapData } from '../map';
 import { moveCapital } from '../polities';
@@ -20,6 +22,7 @@ import { next } from '../rng';
 import { Job, NO_OWNER, removePop, type SimState, type War } from '../state';
 import type { System } from '../tick';
 import { applyMoves, planMove, type PopContext } from './context';
+import { polityBonus } from './tech';
 
 interface Tally {
   /** Warriors per province, and per polity with its province count. */
@@ -101,8 +104,10 @@ export function declareWars(ctx: PopContext, t: Tally, state: SimState, map: Map
     const o = owners[p] ?? NO_OWNER;
     if (o !== NO_OWNER) held[o]?.push(p);
   }
+  const might = (o: number): number =>
+    (t.warriors[o] ?? 0) * (1 + polityBonus(ctx.content, state, o, TechBonus.Warriors));
   for (let a = 0; a < count; a++) {
-    const strength = t.warriors[a] ?? 0;
+    const strength = might(a);
     if (atWar[a] === 1 || strength <= 0 || (held[a]?.length ?? 0) === 0) continue;
     let best = -1;
     let bestScore = 0;
@@ -115,7 +120,7 @@ export function declareWars(ctx: PopContext, t: Tally, state: SimState, map: Map
         for (const q of links) {
           const b = owners[q] ?? NO_OWNER;
           if (b === NO_OWNER || b === a || atWar[b] === 1) continue;
-          const ratio = Math.min(strength / Math.max(t.warriors[b] ?? 0, 1), 10 * W.minRatio);
+          const ratio = Math.min(strength / Math.max(might(b), 1), 10 * W.minRatio);
           if (ratio < W.minRatio) continue;
           const ca = pol.culture[a] ?? 0;
           const cb = pol.culture[b] ?? 0;
@@ -143,7 +148,7 @@ export function declareWars(ctx: PopContext, t: Tally, state: SimState, map: Map
       defender: best,
       startDay: state.day,
       captures: 0,
-      attackerWarriors: strength,
+      attackerWarriors: t.warriors[a] ?? 0,
       defenderWarriors: t.warriors[best] ?? 0,
     });
     atWar[a] = 1;
@@ -180,8 +185,9 @@ function fight(ctx: PopContext, t: Tally, state: SimState, map: MapData, w: War)
   const target = weakestBorder(t, state, map, attacker, defender);
   if (target < 0) return peace();
   const front = t.provinceWarriors[target] ?? 0;
-  const a = (t.warriors[attacker] ?? 0) * W.frontShare;
-  const d = front + W.defenderReserve * ((t.warriors[defender] ?? 0) - front);
+  const bonus = (o: number): number => 1 + polityBonus(ctx.content, state, o, TechBonus.Warriors);
+  const a = (t.warriors[attacker] ?? 0) * W.frontShare * bonus(attacker);
+  const d = (front + W.defenderReserve * ((t.warriors[defender] ?? 0) - front)) * bonus(defender);
   const won = a + d > 0 && next(state.rng) * (a + d) < a;
   const lossA = won ? W.winnerCasualties : W.loserCasualties;
   const lossD = won ? W.loserCasualties : W.winnerCasualties;

@@ -2,7 +2,7 @@
  * Region panel data (DESIGN §3, D14, D24): a province's population by culture, religion and job,
  * each with its yearly change and the causes behind it. Pure; reads sim state and the ledger.
  */
-import type { Content } from '../sim/content';
+import { TECH_BONUS_KEYS, type Content, type TechBonus as TechBonusKind } from '../sim/content';
 import { provinceCultureSeries, provinceSeries, type History } from '../sim/history';
 import {
   CAUSE_COUNT,
@@ -14,7 +14,8 @@ import {
   type Cause,
   type Ledger,
 } from '../sim/ledger';
-import type { SimState } from '../sim/state';
+import { NO_OWNER, type SimState } from '../sim/state';
+import { techBonus } from '../sim/systems/tech';
 
 export interface RegionRow {
   /** Ledger key: identifies the row across refreshes. */
@@ -56,7 +57,28 @@ const UNREST_PART_NAMES = [
   'tax',
   'warriors',
   'feasts',
+  'tech',
 ];
+
+/** The owner's techs (D34): names of those learned since the start, and total bonuses. */
+export interface ProvinceTechs {
+  owner: string;
+  learned: string[];
+  /** Indexed by TechBonus (food, goods, warriors, tax, unrest calm). */
+  bonus: readonly number[];
+}
+
+/** "Uruk techs: Irrigation, Sail · food +5% · goods +3%", or "…: only the basics". */
+export function formatTechs(t: ProvinceTechs): string {
+  const head = `${t.owner} techs: ${t.learned.length ? t.learned.join(', ') : 'only the basics'}`;
+  const parts: string[] = [];
+  t.bonus.forEach((v, i) => {
+    if (v < 0.005) return;
+    const pct = `${String(Math.round(v * 100))}%`;
+    parts.push(i === 4 ? `unrest −${pct}` : `${TECH_BONUS_KEYS[i] ?? '?'} +${pct}`);
+  });
+  return parts.length ? `${head} · ${parts.join(' · ')}` : head;
+}
 
 /** "Unrest 12%, heading to 15%: hunger +8% · tax +10% · warriors −3%" (parts under 0.5% left out). */
 export function formatUnrest(u: ProvinceUnrest): string {
@@ -78,6 +100,8 @@ export interface RegionSummary {
   economy?: ProvinceEconomy;
   /** Province unrest (D31); absent for unowned land and the world view. */
   unrest?: ProvinceUnrest;
+  /** The owner's techs (D34); absent for unowned land and the world view. */
+  techs?: ProvinceTechs;
   /** Sim day of each history sample. */
   days: readonly number[];
   total: RegionRow;
@@ -123,12 +147,26 @@ export function regionSummary(
     });
     return out.sort((a, b) => b.people - a.people || a.key - b.key);
   };
+  const owner = state.provinces.ownerId[province] ?? NO_OWNER;
+  const mask = owner === NO_OWNER ? 0 : (state.polities.techs[owner] ?? 0);
+  const techList = content.tech.techs;
+  const techs: ProvinceTechs | undefined =
+    owner === NO_OWNER
+      ? undefined
+      : {
+          owner: state.polities.name[owner] ?? '?',
+          learned: techList
+            .filter((t, i) => !t.start && (mask & (1 << i)) !== 0)
+            .map((t) => t.name),
+          bonus: TECH_BONUS_KEYS.map((_, k) => techBonus(techList, mask, k as TechBonusKind)),
+        };
   const cultures = rows(Dim.Culture, content.cultures);
   for (const c of cultures)
     c.series = provinceCultureSeries(history, province, c.key - ledgerKey(Dim.Culture, 0));
   return {
     ...(economy ? { economy } : {}),
     ...(unrest ? { unrest } : {}),
+    ...(techs ? { techs } : {}),
     days: history.days,
     total: {
       ...row(TOTAL_KEY, 'Population', '', total),

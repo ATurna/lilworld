@@ -19,8 +19,11 @@ import {
   type War,
 } from './state';
 
-/** 2: polities (D28). 3: harvest (D29). 4: events (D31). 5: wars (D32). 6: famine, emigrants (D33). */
-export const SAVE_VERSION = 6;
+/**
+ * 2: polities (D28). 3: harvest (D29). 4: events (D31). 5: wars (D32). 6: famine, emigrants (D33).
+ * 7: polity techs and research (D34).
+ */
+export const SAVE_VERSION = 7;
 
 /** JSON can't write -0, so float arrays store it as this marker (saves must round-trip exactly). */
 const NEG_ZERO = '-0';
@@ -61,6 +64,8 @@ interface SaveData {
     religion: number[];
     capital: number[];
     treasury: SavedFloat[];
+    techs: number[];
+    research: SavedFloat[];
   };
   events: SimEvent[];
   wars: SavedWar[];
@@ -102,7 +107,9 @@ export function serializeState(state: SimState): string {
       culture: [...state.polities.culture],
       religion: [...state.polities.religion],
       capital: [...state.polities.capital],
-      treasury: state.polities.treasury.map((x) => (Object.is(x, -0) ? NEG_ZERO : x)),
+      treasury: state.polities.treasury.map(saveFloat),
+      techs: [...state.polities.techs],
+      research: state.polities.research.map(saveFloat),
     },
     events: state.events.map((e) => ({ ...e })),
     wars: state.wars.map((w) => ({
@@ -206,6 +213,8 @@ function readPolities(p: Record<string, unknown>, provinceCount: number): Polity
     religion: intArray(p.religion, 'polities.religion', 0, 0xffff, n),
     capital: intArray(p.capital, 'polities.capital', 0, provinceCount - 1, n),
     treasury: floatArray(p.treasury, 'polities.treasury', n),
+    techs: intArray(p.techs, 'polities.techs', 0, 0x7fffffff, n),
+    research: floatArray(p.research, 'polities.research', n),
   };
 }
 
@@ -229,7 +238,13 @@ function readEvents(
       type: e.type as SimEvent['type'],
       province: int(e.province, `${where}.province`, NO_OWNER, provinceCount - 1),
       polity: int(e.polity, `${where}.polity`, NO_OWNER, polityCount - 1),
-      other: int(e.other, `${where}.other`, NO_OWNER, polityCount - 1),
+      // An invention's `other` is a tech id (a bit of the 31-bit tech mask).
+      other: int(
+        e.other,
+        `${where}.other`,
+        NO_OWNER,
+        e.type === 'invention' ? 30 : polityCount - 1,
+      ),
     };
   });
 }

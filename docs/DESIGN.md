@@ -118,6 +118,7 @@ Polities spend their treasury on what early states did, in a fixed monthly prior
 - Research is automatic, driven by population, artisans/priests and stability. Much cheaper if a neighbour or sea-route partner already has the tech, so inventions spread outward.
 - Each tech gives small, inspectable bonuses (food, warrior strength, goods, tax, unrest).
 - Real-world tech names only; no names or tree layout copied from other games.
+- Numbers (D34): research = (0.001 × people + 0.02 × artisans/priests) × (1 − unrest) a month, spent on the cheapest tech available; a tech a neighbour knows costs 3%. Horse taming is invented only by steppe cultures. Tin bronze needs an owned province within 3 land/sea steps of a real tin source. Bonuses of 2–10% each to food, goods, tax, warrior strength or unrest. The region panel lists the owner's techs; the chronicle logs each tech's first inventor.
 
 ### 9. Chronicle
 
@@ -140,4 +141,3 @@ Procedural world/history gen · global markets/trade/industry (except the slave 
 ## Open questions
 
 - Slavery rules (§5) → before M4.
-- Tech numbers (research cost, bonus sizes) and what counts as a "trade link" / tin region → before M4.

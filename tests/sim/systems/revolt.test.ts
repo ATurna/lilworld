@@ -51,9 +51,12 @@ describe('revolts (D31)', () => {
 
   test('rebels without opposing warriors win: new polity of their culture takes the province', () => {
     const s = restless(1);
+    s.polities.techs[0] = 0b1011;
     revolt(s, always);
     const rebels = s.provinces.ownerId[0] ?? NO_OWNER;
     expect(rebels).toBe(1);
+    // The rebels keep what they knew (D34).
+    expect(s.polities.techs[rebels]).toBe(0b1011);
     expect(s.polities.culture[rebels]).toBe(3);
     expect(s.polities.religion[rebels]).toBe(2);
     expect(s.polities.capital[rebels]).toBe(0);

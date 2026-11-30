@@ -16,6 +16,7 @@ import { createHarvestSystem } from './harvest';
 import { createJobSystem } from './jobs';
 import { createMigrationSystem } from './migration';
 import { createRevoltSystem } from './revolt';
+import { createTechSystem } from './tech';
 import { createTreasurySystem } from './treasury';
 import { createUnrestSystem } from './unrest';
 import { createWarSystems } from './war';
@@ -66,6 +67,8 @@ export function createSystems(content: Content): PopSystems {
       // Wars are declared on 1 Jan and fought monthly, after revolts settle who owns what.
       war.declare,
       war.fight,
+      // Research after borders settle, so neighbours are this month's (D34).
+      createTechSystem(ctx),
       createChronicleSystem(ctx),
       ledger,
       historySystem,
