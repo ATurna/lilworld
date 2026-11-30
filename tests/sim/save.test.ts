@@ -78,6 +78,9 @@ function build(seed = 42): SimState {
   s.provinces.ownerId[2] = tribe;
   s.events.push({ day: 0, type: 'revolt', province: 2, polity: 0, other: tribe });
   s.events.push({ day: 0, type: 'war', province: -1, polity: 0, other: tribe });
+  s.events.push({ day: 0, type: 'famine', province: 1, polity: -1, other: -1 });
+  s.provinces.famine[1] = 1;
+  s.provinces.emigrants[0] = 12.25;
   s.wars.push({
     attacker: 0,
     defender: tribe,
@@ -176,6 +179,8 @@ describe('save/load', () => {
       [(d) => (d.events = [{ ...d.events[0], other: 5 }]), /events\[0\]\.other/],
       [(d) => (d.events = [{ ...d.events[0], province: 3 }]), /events\[0\]\.province/],
       [(d) => (d.wars = [{ ...d.wars[0], defender: 2 }]), /wars\[0\]\.defender/],
+      [(d) => ((d as unknown as { famine: number[] }).famine = [0, 2, 0]), /famine/],
+      [(d) => ((d as unknown as { emigrants: number[] }).emigrants = [0]), /emigrants/],
       [(d) => (d.wars = [{ ...d.wars[0], attackerWarriors: 'x' }]), /wars\[0\] warriors/],
       [(d) => (d.commandLog = [{ day: 5, command: { type: 'noop' } }]), /commandLog/],
     ];

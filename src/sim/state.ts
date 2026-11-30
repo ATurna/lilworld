@@ -93,10 +93,12 @@ export interface PopStore {
  * - war: `polity` attacked `other`. peace: the war of attacker `polity` on `other` ended.
  * - capture: `polity` took `province` from `other`. destroyed: `polity` lost its last province
  *   (`province`) to `other`.
+ * - famine / migration: famine began in, or mass emigration left, `province`; `polity` is its owner
+ *   (NO_OWNER if unowned); `other` is NO_OWNER.
  */
 export interface SimEvent {
   day: number;
-  type: 'revolt' | 'war' | 'capture' | 'peace' | 'destroyed';
+  type: 'revolt' | 'war' | 'capture' | 'peace' | 'destroyed' | 'famine' | 'migration';
   province: number;
   polity: number;
   other: number;
@@ -107,6 +109,8 @@ export const EVENT_TYPES: readonly SimEvent['type'][] = [
   'capture',
   'peace',
   'destroyed',
+  'famine',
+  'migration',
 ];
 
 /** An ongoing war (D32): warriors are counted at its start for the exhaustion check. */
@@ -131,6 +135,10 @@ export interface SimState {
     ownerId: Int32Array;
     /** This year's harvest factor per province (1 = normal; D29). */
     harvest: Float64Array;
+    /** 1 while a province is in famine, so a famine is logged once (D33). */
+    famine: Uint8Array;
+    /** Net people who left by migration this year (negative = arrived), for mass-migration events. */
+    emigrants: Float64Array;
   };
   pops: PopStore;
   polities: PolityStore;
@@ -179,6 +187,8 @@ export function createState(map: MapData, seed: number): SimState {
     provinces: {
       ownerId: new Int32Array(map.provinces.length).fill(NO_OWNER),
       harvest: new Float64Array(map.provinces.length).fill(1),
+      famine: new Uint8Array(map.provinces.length),
+      emigrants: new Float64Array(map.provinces.length),
     },
     pops: createPopStore(),
     polities: createPolityStore(),
@@ -348,6 +358,8 @@ export function hashState(state: SimState): number {
   hashU32(hs, owners.length);
   for (const o of owners) hashU32(hs, o);
   for (const h of state.provinces.harvest) hashF64(hs, h);
+  for (const f of state.provinces.famine) hashU32(hs, f);
+  for (const e of state.provinces.emigrants) hashF64(hs, e);
   const p = state.pops;
   hashU32(hs, p.length);
   for (let i = 0; i < p.length; i++) {

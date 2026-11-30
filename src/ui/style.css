@@ -304,3 +304,69 @@ body {
 .region-economy {
   margin-left: 0;
 }
+
+.chronicle-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.8rem;
+  margin: 0.4rem 0;
+  font-size: 0.85rem;
+}
+
+.chronicle-nation {
+  margin-left: 0;
+}
+
+.chronicle-list,
+.chronicle-list ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+}
+
+.chronicle-list > li {
+  padding: 0.2rem 0;
+  border-bottom: 1px solid rgb(255 255 255 / 6%);
+}
+
+.chronicle-list ol {
+  margin: 0.2rem 0 0.1rem 1.1rem;
+  color: #c9d1dc;
+}
+
+.chronicle-list summary {
+  cursor: pointer;
+}
+
+.chronicle-date {
+  color: #a9b3c1;
+  font-variant-numeric: tabular-nums;
+}
+
+.chronicle-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #9cc2ff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.chronicle-link:hover {
+  text-decoration: underline;
+}
+
+.chronicle-more {
+  margin-top: 0.5rem;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid #3a4656;
+  border-radius: 4px;
+  background: #222b36;
+  color: #e6e6e6;
+  cursor: pointer;
+}
+
+.chronicle-more[hidden] {
+  display: none;
+}

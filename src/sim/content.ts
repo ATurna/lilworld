@@ -156,6 +156,15 @@ export interface PopParams {
   readonly revoltCrushedUnrest: number;
   /** Wars (D32): see `war` in pops.json and systems/war.ts. */
   readonly war: WarParams;
+  /**
+   * Chronicle events (D33): provinces with at least `minPeople`. A famine begins when food falls
+   * below `famineBelow` of need and ends at `famineEndsAt`; mass migration when net emigration in a
+   * year reaches `massMigration` of the people.
+   */
+  readonly chronicleMinPeople: number;
+  readonly famineBelow: number;
+  readonly famineEndsAt: number;
+  readonly massMigration: number;
 }
 
 export interface WarParams {
@@ -381,6 +390,7 @@ function parsePops(s: Record<string, unknown>, jobKeys: readonly string[]): PopP
   const unrest = section('unrest');
   const revolt = section('revolt');
   const war = section('war');
+  const chronicle = section('chronicle');
   return {
     foodJobs: jobKeys.map((k) => {
       if (!(k in foodJobs)) return undefined;
@@ -437,6 +447,10 @@ function parsePops(s: Record<string, unknown>, jobKeys: readonly string[]): PopP
     warriorStrength: rate(revolt, 'warriorStrength', 'revolt', 1000),
     revoltCrushedDeaths: rate(revolt, 'crushedDeaths', 'revolt'),
     revoltCrushedUnrest: rate(revolt, 'crushedUnrest', 'revolt'),
+    chronicleMinPeople: rate(chronicle, 'minPeople', 'chronicle', 1e9),
+    famineBelow: rate(chronicle, 'famineBelow', 'chronicle'),
+    famineEndsAt: rate(chronicle, 'famineEndsAt', 'chronicle'),
+    massMigration: rate(chronicle, 'massMigration', 'chronicle'),
     war: {
       minRatio: rate(war, 'minRatio', 'war', 100),
       yearlyChance: rate(war, 'yearlyChance', 'war'),

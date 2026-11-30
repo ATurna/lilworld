@@ -17,7 +17,7 @@ export function createMigrationSystem(ctx: PopContext): System {
     cadence: 'monthly',
     run: (state, map) => {
       planMigration(ctx, state, map);
-      applyMoves(ctx, state.pops, Cause.Migration);
+      applyMoves(ctx, state.pops, Cause.Migration, state.provinces.emigrants);
     },
   };
 }

@@ -19,8 +19,8 @@ import {
   type War,
 } from './state';
 
-/** 2: polities (D28). 3: harvest (D29). 4: events (D31). 5: wars (D32). */
-export const SAVE_VERSION = 5;
+/** 2: polities (D28). 3: harvest (D29). 4: events (D31). 5: wars (D32). 6: famine, emigrants (D33). */
+export const SAVE_VERSION = 6;
 
 /** JSON can't write -0, so float arrays store it as this marker (saves must round-trip exactly). */
 const NEG_ZERO = '-0';
@@ -39,6 +39,8 @@ interface SaveData {
   rng: number[];
   ownerId: number[];
   harvest: SavedFloat[];
+  famine: number[];
+  emigrants: SavedFloat[];
   pops: {
     length: number;
     free: number[];
@@ -78,7 +80,9 @@ export function serializeState(state: SimState): string {
     day: state.day,
     rng: Array.from(state.rng.state),
     ownerId: Array.from(state.provinces.ownerId),
-    harvest: Array.from(state.provinces.harvest, (x) => (Object.is(x, -0) ? NEG_ZERO : x)),
+    harvest: Array.from(state.provinces.harvest, saveFloat),
+    famine: Array.from(state.provinces.famine),
+    emigrants: Array.from(state.provinces.emigrants, saveFloat),
     pops: {
       length: p.length,
       free: [...p.free],
@@ -148,6 +152,8 @@ export function deserializeState(json: string, map: MapData): SimState {
     provinces: {
       ownerId: Int32Array.from(ownerId),
       harvest: Float64Array.from(floatArray(d.harvest, 'harvest', provinceCount)),
+      famine: Uint8Array.from(intArray(d.famine, 'famine', 0, 1, provinceCount)),
+      emigrants: Float64Array.from(floatArray(d.emigrants, 'emigrants', provinceCount)),
     },
     pops: readPops(obj(d.pops, 'pops'), provinceCount),
     polities,
@@ -222,7 +228,7 @@ function readEvents(
       day: lastDay,
       type: e.type as SimEvent['type'],
       province: int(e.province, `${where}.province`, NO_OWNER, provinceCount - 1),
-      polity: int(e.polity, `${where}.polity`, 0, polityCount - 1),
+      polity: int(e.polity, `${where}.polity`, NO_OWNER, polityCount - 1),
       other: int(e.other, `${where}.other`, NO_OWNER, polityCount - 1),
     };
   });
