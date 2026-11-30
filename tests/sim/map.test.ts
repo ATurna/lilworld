@@ -6,6 +6,9 @@ const province = (id: number, neighbours: number[], seaNeighbours: number[] = []
   name: `P${String(id)}`,
   country: 'A',
   areaKm2: 30_000,
+  desert: 0.25,
+  mountain: 0,
+  riverKm: 120,
   neighbours,
   seaNeighbours,
   polygons: [],
@@ -23,6 +26,9 @@ describe('parseMap', () => {
       name: 'P1',
       country: 'A',
       areaKm2: 30_000,
+      desert: 0.25,
+      mountain: 0,
+      riverKm: 120,
       neighbours: [0],
       seaNeighbours: [2],
     });
@@ -36,6 +42,9 @@ describe('parseMap', () => {
     ['asymmetric land link', { provinces: [province(0, [1]), province(1, [])] }],
     ['asymmetric sea link', { provinces: [province(0, [], [1]), province(1, [])] }],
     ['bad area', { provinces: [{ ...province(0, []), areaKm2: 0 }] }],
+    ['desert share above 1', { provinces: [{ ...province(0, []), desert: 1.2 }] }],
+    ['missing mountain share', { provinces: [{ ...province(0, []), mountain: undefined }] }],
+    ['negative riverKm', { provinces: [{ ...province(0, []), riverKm: -1 }] }],
   ])('rejects %s', (_name, json) => {
     expect(() => parseMap(json)).toThrow();
   });
@@ -46,5 +55,8 @@ describe('parseMap', () => {
     changed.provinces[1] = province(1, [0]);
     changed.provinces[2] = province(2, []);
     expect(hashMap(parseMap(changed))).not.toBe(hashMap(parseMap(valid())));
+    const drier = valid();
+    drier.provinces[0] = { ...province(0, [1]), desert: 0.5 };
+    expect(hashMap(parseMap(drier))).not.toBe(hashMap(parseMap(valid())));
   });
 });

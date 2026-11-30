@@ -35,6 +35,7 @@ A living world in the browser: pops are born, work, starve, migrate, convert and
 - Names: the modern region name (and modern country) is the base and always shown. An era name (culture-given) is optional flavour shown alongside when the data has one.
 - Province: `id, name, terrain, neighbours[], seaNeighbours[], ownerId | none, popIds[]`.
 - Terrain includes desert: sparsely populated and slow to cross, never impassable.
+- Terrain is stored as measurements from the map build (D20): desert share, mountain share (0–1) and km of major rivers. Systems derive what they need from these (e.g. density, crossing cost) instead of a single terrain label.
 - Adjacency = shared land borders (`neighbours`) + sea crossings (`seaNeighbours`, kept separate so sea travel can cost more). Sea crossings are straits (coasts ≤ 50 km apart across open sea, found by the map build) plus named routes in `src/data/sea-routes.json`: Aegean islands, Crete, Cyprus, Gulf–Indus coast (Mesopotamia–Dilmun–Magan–Indus delta), English Channel, Irish Sea, Sicily–Tunisia. Islands beyond both stay isolated on purpose (Balearics, Gotland, Socotra).
 - Map modes: political, population, culture, religion, unrest.
 

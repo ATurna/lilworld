@@ -38,6 +38,10 @@ const CRADLE_RIVERS = new Set(['Nile', 'Tigris', 'Euphrates', 'Indus', 'Ganges']
 const NOT_DESERTS = new Set(['PUNJAB']);
 /** Seed for the deterministic wobble noise. */
 const NOISE_SEED = 3500;
+/** Terrain sampling grid (degrees) for desert/mountain shares (D20). */
+const TERRAIN_CELL_DEG = 0.1;
+/** Rivers counted in a province's riverKm: the big ones (Nile … Thames, Helmand, Yamuna). */
+const TERRAIN_RIVER_MAX_SCALERANK = 6;
 /** Target number of grid cells per split region (sets the grid resolution). */
 const GRID_CELLS = 20_000;
 const OUT_FILE = 'public/map/provinces.json';
@@ -238,6 +242,12 @@ interface ProvinceAsset {
   neighbours: number[];
   /** Province ids reachable by sea: straits ≤ 50 km and named routes (D7). */
   seaNeighbours: number[];
+  /** Share of the province inside Natural Earth desert regions, 0–1 (D20). */
+  desert: number;
+  /** Share of the province inside Natural Earth mountain ranges, 0–1 (D20). */
+  mountain: number;
+  /** Length of major rivers (scalerank ≤ TERRAIN_RIVER_MAX_SCALERANK) inside, km (D20). */
+  riverKm: number;
   /** Polygons → rings (first = outer) → flat [lon, lat, lon, lat, ...], ring not closed. */
   polygons: number[][][];
 }
@@ -474,8 +484,8 @@ async function mergeSmall(regions: Region[]): Promise<Region[]> {
 interface Barriers {
   mountains: GeoPolygons[];
   deserts: GeoPolygons[];
-  /** River polylines ([lon, lat] points) with whether they are cradle rivers. */
-  rivers: { line: number[][]; cradle: boolean }[];
+  /** River polylines ([lon, lat] points), Natural Earth scalerank, and whether cradle rivers. */
+  rivers: { line: number[][]; rank: number; cradle: boolean }[];
 }
 
 function loadBarriers(geographyText: string, riversText: string): Barriers {
@@ -504,7 +514,7 @@ function loadBarriers(geographyText: string, riversText: string): Barriers {
         : f.geometry.type === 'MultiLineString'
           ? (f.geometry.coordinates as number[][][])
           : [];
-    for (const line of lines) rivers.push({ line, cradle });
+    for (const line of lines) rivers.push({ line, rank: p.scalerank, cradle });
   }
   return { mountains, deserts, rivers };
 }
@@ -727,6 +737,72 @@ async function splitLarge(
   return out;
 }
 
+/**
+ * Terrain (D20): desert and mountain shares from a global sample grid (cells weighted by cos(lat)),
+ * and km of major rivers from points sampled along each river line.
+ */
+function measureTerrain(
+  provinces: ProvinceAsset[],
+  barriers: Barriers,
+  pickAt: (lon: number, lat: number) => number,
+): void {
+  const cell = TERRAIN_CELL_DEG;
+  const x0 = BBOX.minLon;
+  const y0 = BBOX.minLat;
+  const cols = Math.ceil((BBOX.maxLon - x0) / cell);
+  const rows = Math.ceil((BBOX.maxLat - y0) / cell);
+  const desert = new Uint8Array(cols * rows);
+  const mountain = new Uint8Array(cols * rows);
+  for (const d of barriers.deserts) rasterize(d, desert, cols, rows, x0, y0, cell);
+  for (const m of barriers.mountains) rasterize(m, mountain, cols, rows, x0, y0, cell);
+  const total = new Float64Array(provinces.length);
+  const inDesert = new Float64Array(provinces.length);
+  const inMountain = new Float64Array(provinces.length);
+  for (let r = 0; r < rows; r++) {
+    const lat = y0 + (r + 0.5) * cell;
+    const w = Math.cos((lat * Math.PI) / 180);
+    for (let c = 0; c < cols; c++) {
+      const id = pickAt(x0 + (c + 0.5) * cell, lat);
+      if (id < 0) continue;
+      const i = r * cols + c;
+      total[id] = (total[id] ?? 0) + w;
+      if (desert[i] === 1) inDesert[id] = (inDesert[id] ?? 0) + w;
+      if (mountain[i] === 1) inMountain[id] = (inMountain[id] ?? 0) + w;
+    }
+  }
+  const riverKm = new Float64Array(provinces.length);
+  const stepKm = 2;
+  for (const river of barriers.rivers) {
+    if (river.rank > TERRAIN_RIVER_MAX_SCALERANK) continue;
+    for (let p = 1; p < river.line.length; p++) {
+      const [ax = 0, ay = 0] = river.line[p - 1] ?? [];
+      const [bx = 0, by = 0] = river.line[p] ?? [];
+      const kmX = 111.32 * Math.cos((((ay + by) / 2) * Math.PI) / 180);
+      const km = Math.hypot((bx - ax) * kmX, (by - ay) * 110.57);
+      const steps = Math.max(1, Math.ceil(km / stepKm));
+      for (let s = 0; s < steps; s++) {
+        const t = (s + 0.5) / steps;
+        const id = pickAt(ax + (bx - ax) * t, ay + (by - ay) * t);
+        if (id >= 0) riverKm[id] = (riverKm[id] ?? 0) + km / steps;
+      }
+    }
+  }
+  const share = (part: number, whole: number): number =>
+    whole > 0 ? Math.round((part / whole) * 100) / 100 : 0;
+  provinces.forEach((p, id) => {
+    p.desert = share(inDesert[id] ?? 0, total[id] ?? 0);
+    p.mountain = share(inMountain[id] ?? 0, total[id] ?? 0);
+    p.riverKm = Math.round(riverKm[id] ?? 0);
+  });
+  const count = (f: (p: ProvinceAsset) => boolean): number => provinces.filter(f).length;
+  console.log(
+    `Terrain: ${String(count((p) => p.desert >= 0.5))} mostly desert, ` +
+      `${String(count((p) => p.mountain >= 0.5))} mostly mountain, ` +
+      `${String(count((p) => p.riverKm > 0))} with major rivers, ` +
+      `${String(count((p) => total[p.id] === 0))} too small to sample`,
+  );
+}
+
 async function main(): Promise<void> {
   const source = JSON.parse(await loadSource(SOURCES.admin1)) as FeatureCollection<SourceProps>;
   const barriers = loadBarriers(
@@ -795,6 +871,9 @@ async function main(): Promise<void> {
       areaKm2: f.properties.areaKm2,
       neighbours: [],
       seaNeighbours: [],
+      desert: 0,
+      mountain: 0,
+      riverKm: 0,
       polygons,
     });
   }
@@ -811,6 +890,7 @@ async function main(): Promise<void> {
   });
   const index = buildPickIndex(provinces);
   const pickAt = (lon: number, lat: number): number => pick(index, lon, lat);
+  measureTerrain(provinces, barriers, pickAt);
   const pickWithOffMap = (lon: number, lat: number): number => {
     const id = pickAt(lon, lat);
     return id === -1 && pick(offMap, lon, lat) >= 0 ? -2 : id;
