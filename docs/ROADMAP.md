@@ -7,7 +7,7 @@ Work top to bottom. Each item is one task/PR. A milestone is done when every acc
 - [x] Scaffold Vite + TS strict; folder layout per CLAUDE.md
 - [x] ESLint, Prettier, Vitest, `typecheck` and `check` scripts
 - [x] GitHub Actions CI (`npm run check` on push/PR)
-- [ ] GitHub Pages deploy from `main`
+- [x] GitHub Pages deploy from `main`
 
 **Accept:** placeholder page live; CI green; `npm run check` passes locally.
 
