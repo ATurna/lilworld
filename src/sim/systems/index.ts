@@ -8,6 +8,7 @@ import { closeMonth, type Ledger } from '../ledger';
 import type { System } from '../tick';
 import { createAssimilationSystem } from './assimilation';
 import { createPopContext, type PopContext } from './context';
+import { createChronicleSystem } from './chronicle';
 import { createConversionSystem } from './conversion';
 import { createEconomySystem } from './economy';
 import { createGrowthSystem } from './growth';
@@ -62,6 +63,7 @@ export function createSystems(content: Content): PopSystems {
       // Wars are declared on 1 Jan and fought monthly, after revolts settle who owns what.
       war.declare,
       war.fight,
+      createChronicleSystem(ctx),
       ledger,
       historySystem,
     ],

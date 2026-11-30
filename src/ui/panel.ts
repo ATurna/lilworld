@@ -28,6 +28,8 @@ export interface PanelHeading {
 export interface Panel {
   /** Opens the panel for a province (provinceSummary) or the world view. */
   show(heading: PanelHeading, region: RegionSummary): void;
+  /** Shows other content (the chronicle) in the panel; `update` leaves it alone. */
+  showView(heading: PanelHeading, content: HTMLElement): void;
   /** Refreshes the numbers of the open province, keeping expanded rows open. */
   update(region: RegionSummary): void;
   hide(): void;
@@ -138,16 +140,25 @@ export function createPanel(root: HTMLElement, onClose: () => void): Panel {
     );
   };
 
+  let custom = false;
   const panel: Panel = {
     show(heading, region) {
       title.textContent = heading.title;
       subtitle.textContent = heading.subtitle;
       open.clear();
+      custom = false;
       render(region);
       el.hidden = false;
     },
+    showView(heading, content) {
+      title.textContent = heading.title;
+      subtitle.textContent = heading.subtitle;
+      custom = true;
+      body.replaceChildren(content);
+      el.hidden = false;
+    },
     update(region) {
-      if (!el.hidden) render(region);
+      if (!el.hidden && !custom) render(region);
     },
     hide() {
       el.hidden = true;

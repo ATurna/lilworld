@@ -110,6 +110,12 @@
     "exhaustion": 0.5,
     "maxYears": 5
   },
+  "chronicle": {
+    "minPeople": 1000,
+    "famineBelow": 0.8,
+    "famineEndsAt": 0.9,
+    "massMigration": 0.03
+  },
   "limits": {
     "maxPopsPerProvince": 64
   }

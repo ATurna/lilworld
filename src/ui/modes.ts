@@ -1,6 +1,6 @@
 /**
  * Map mode controls: mode buttons (keys M/L/P/C/R/U), legend, a hover readout, and the World view
- * button (key W). Plain DOM.
+ * (key W) and Chronicle (key H) buttons. Plain DOM.
  */
 import { MAP_MODES, type LegendItem, type MapMode } from '../render/modes';
 
@@ -22,6 +22,7 @@ export function createModeControls(
   root: HTMLElement,
   initial: MapMode,
   onWorld: () => void,
+  onChronicle: () => void,
   onChange: (mode: MapMode) => void,
 ): ModeControls {
   const el = document.createElement('div');
@@ -61,11 +62,21 @@ export function createModeControls(
   worldButton.textContent = 'World';
   worldButton.title = 'World demographics (key W)';
   worldButton.addEventListener('click', onWorld);
-  buttons.append(worldButton);
+  const chronicleButton = document.createElement('button');
+  chronicleButton.type = 'button';
+  chronicleButton.className = 'modes-world';
+  chronicleButton.textContent = 'Chronicle';
+  chronicleButton.title = 'Chronicle of events (key H)';
+  chronicleButton.addEventListener('click', onChronicle);
+  buttons.append(worldButton, chronicleButton);
   window.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key.toLowerCase() === 'w') {
       onWorld();
+      return;
+    }
+    if (e.key.toLowerCase() === 'h') {
+      onChronicle();
       return;
     }
     const m = MAP_MODES.find((x) => LABELS[x].key === e.key.toLowerCase());

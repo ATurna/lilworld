@@ -31,6 +31,7 @@ import { createSystems } from './sim/systems';
 import { createState, NO_OWNER } from './sim/state';
 import { UNREST_PARTS } from './sim/systems/context';
 import { tick } from './sim/tick';
+import { createChronicleView } from './ui/chronicleView';
 import { createClock, runFrame } from './ui/clock';
 import { createModeControls } from './ui/modes';
 import { createPanel, provinceSummary } from './ui/panel';
@@ -108,12 +109,14 @@ async function start(root: HTMLElement): Promise<void> {
     setTint(id);
     const province = asset.provinces[id];
     worldOpen = false;
+    chronicleOpen = false;
     if (province) {
       panel.show(provinceSummary(province, ownerLabel(state, content, id)), region(id));
     } else panel.hide();
   };
   // The side panel shows the selected province or, instead, the world view.
   let worldOpen = false;
+  let chronicleOpen = false;
   const panel = createPanel(root, () => {
     select(-1);
   });
@@ -134,6 +137,22 @@ async function start(root: HTMLElement): Promise<void> {
         tax: people > 0 ? (economy.tax[id] ?? 0) / people : 0,
       },
       owned ? { level: provinceUnrest(state, id), parts: Array.from(parts) } : undefined,
+    );
+  };
+  // Clicking a place in the chronicle selects it (and so closes the chronicle).
+  const chronicle = createChronicleView((id) => {
+    select(id);
+  });
+  const openChronicle = (): void => {
+    // Opened from a province, it shows that province's nation.
+    const owner = selected >= 0 ? (state.provinces.ownerId[selected] ?? NO_OWNER) : NO_OWNER;
+    select(-1);
+    chronicleOpen = true;
+    chronicle.setPolity(owner);
+    chronicle.update(state, simMap);
+    panel.showView(
+      { title: 'Chronicle', subtitle: 'Notable events, newest first' },
+      chronicle.element,
     );
   };
   const world = () => worldSummary(state, content, ledger, history, asset.provinces.length);
@@ -223,13 +242,14 @@ async function start(root: HTMLElement): Promise<void> {
       setTint(id);
     }
     showReadout();
-    if (worldOpen) panel.update(world());
+    if (chronicleOpen) chronicle.update(state, simMap);
+    else if (worldOpen) panel.update(world());
     else if (selected >= 0) panel.update(region(selected));
   };
   showReadout = () => {
     modeControls.setReadout(hovered < 0 ? '' : modeReadout(mode, state, simMap, content, hovered));
   };
-  const modeControls = createModeControls(root, mode, openWorld, (next) => {
+  const modeControls = createModeControls(root, mode, openWorld, openChronicle, (next) => {
     mode = next;
     modeControls.setLegend(modeLegend(mode, content));
     for (let id = 0; id < colors.length; id++) setTint(id);

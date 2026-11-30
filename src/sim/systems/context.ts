@@ -149,8 +149,16 @@ export function planMove(
   m.job[i] = job;
 }
 
-/** Applies and clears the planned moves, in the order they were planned, recording each. */
-export function applyMoves(ctx: PopContext, pops: PopStore, cause: Cause): void {
+/**
+ * Applies and clears the planned moves, in the order they were planned, recording each. With
+ * `outflow`, people leaving a province are added to it there and subtracted where they arrive.
+ */
+export function applyMoves(
+  ctx: PopContext,
+  pops: PopStore,
+  cause: Cause,
+  outflow?: Float64Array,
+): void {
   const m = ctx.moves;
   for (let i = 0; i < m.n; i++) {
     const from = m.from[i] ?? 0;
@@ -176,6 +184,10 @@ export function applyMoves(ctx: PopContext, pops: PopStore, cause: Cause): void 
     // The whole pop moves when under one person would stay, so measure what actually moved.
     const moved = before - (pops.alive[from] === 1 ? (pops.size[from] ?? 0) : 0);
     if (moved > 0) recordMove(ctx.ledger, cause, moved, fp, fc, fr, fj, tp, tc, tr, tj);
+    if (outflow && fp !== tp) {
+      outflow[fp] = (outflow[fp] ?? 0) + moved;
+      outflow[tp] = (outflow[tp] ?? 0) - moved;
+    }
   }
   m.n = 0;
 }

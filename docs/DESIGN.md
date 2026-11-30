@@ -122,6 +122,7 @@ Polities spend their treasury on what early states did, in a fixed monthly prior
 ### 9. Chronicle
 
 - Dated text log of notable events (wars, famines, revolts, new nations, mass migration). Filterable by type/nation. Text-only UI.
+- Chronicle (D33): Chronicle button or key H opens it in the side panel, newest first. Each war is one entry ("Uruk destroyed Kish: 2 provinces taken in 1 yr 1 mo") that expands to its captures and end; revolts, famines and mass emigrations are one line each. Type checkboxes; clicking a nation shows only its events (opening the chronicle from a province starts with its owner); clicking a place selects it on the map. Shows 300 entries at a time.
 
 ### 10. God tools
 
