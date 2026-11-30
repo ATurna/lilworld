@@ -34,7 +34,7 @@ Why: typescript-eslint supports TS ≤ 6.0; TS 7 dropped the JS compiler API it 
 Trade-off: slower `tsc` than TS 7 (irrelevant at current size). Revisit when typescript-eslint supports TS 7.
 
 **D7 — Map scope and crossings** · Accepted (2026-11-30)
-Choice: all of Europe (incl. Britain, Ireland, Germania, southern Scandinavia, steppe edge), Mediterranean, Near East, Egypt and Nubia, Arabia, Iran, India up to the Indus/Ganges, East African coast/Horn of Africa. Modern Natural Earth coastlines and admin-1 shapes; uneven region sizes accepted for now (may rebalance before M3). Deserts sparse and slow to cross, not impassable. Sea crossings: straits plus a few known routes (Aegean islands, Crete, Cyprus, Gulf–Indus coast).
+Choice: all of Europe (incl. Britain, Ireland, Germania, southern Scandinavia, steppe edge), Mediterranean, Near East, Egypt and Nubia, Arabia, Iran, Central Asian link (Turkmenistan, Uzbekistan, Afghanistan), Pakistan and most of India incl. the south (not the far northeast), Bangladesh, East African coast/Horn of Africa. Modern Natural Earth coastlines and admin-1 shapes; uneven region sizes accepted for now (may rebalance before M3). Deserts sparse and slow to cross, not impassable. Sea crossings: straits plus a few known routes (Aegean islands, Crete, Cyprus, Gulf–Indus coast, English Channel, Irish Sea, Sicily–Tunisia).
 Why: covers the cradle regions and their contact zones; a smaller map is faster and denser.
 Trade-off: modern region shapes; tiny and huge regions coexist until rebalanced.
 
@@ -62,3 +62,8 @@ Trade-off: expands v1 scope; balance numbers TBD before M4.
 Choice: BCE/CE, e.g. "1 Jan 3500 BCE"; no year 0.
 Why: neutral, standard in archaeology.
 Trade-off: none significant.
+
+**D13 — Map build and display** · Accepted (2026-11-30)
+Choice: map asset built by a script with mapshaper (MPL-2.0, build-time dev dependency only, never shipped); generated `public/map/provinces.json` is committed. Simple equirectangular projection scaled for ~35°N. Modern region + country names are the base; era (culture-given) names are optional flavour added in M3/M4.
+Why: mapshaper handles simplification without slivers and shared-border detection; committing the asset keeps CI and Pages offline from external downloads; modern names always exist, era names don't.
+Trade-off: extra dev dependency; regenerating the asset is a manual step.

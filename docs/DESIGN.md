@@ -18,7 +18,7 @@ A living world in the browser: pops are born, work, starve, migrate, convert and
 - **Start:** 1 Jan 3500 BCE, Copper Age.
 - **Technology:** a small automatic tech tree per polity, ending at early bronze (§8).
 - **Era summary:** on 1 Jan 3000 BCE the game pauses and shows a summary: chronicle, biggest nations, population. The player can stop or continue indefinitely.
-- **Map scope:** all of Europe (incl. Britain, Ireland, Germania, southern Scandinavia, steppe edge), the Mediterranean, Near East, Egypt and Nubia, Arabia, Iran, India up to the Indus/Ganges, East African coast and Horn of Africa. Everything else is off-map.
+- **Map scope:** all of Europe (incl. Britain, Ireland, Germania, southern Scandinavia, steppe edge), the Mediterranean, Near East, Egypt and Nubia, Arabia, Iran, Central Asian link (Turkmenistan, Uzbekistan, Afghanistan), Pakistan and most of India incl. the south (not the far northeast), Bangladesh, East African coast and Horn of Africa. Exact region list lives in the map build script. Everything else is off-map.
 - **Creative liberties:** believable but simplified. Where history is unknown, cultures, names and religions are invented. The map (coastlines, region shapes) stays real.
 
 ## Player
@@ -32,9 +32,10 @@ A living world in the browser: pops are born, work, starve, migrate, convert and
 ### 1. Map
 
 - Provinces = Natural Earth admin-1 regions inside the map scope, modern coastlines. Uneven region sizes accepted for now (may rebalance before M3).
+- Names: the modern region name (and modern country) is the base and always shown. An era name (culture-given) is optional flavour shown alongside when the data has one.
 - Province: `id, name, terrain, neighbours[], ownerId | none, popIds[]`.
 - Terrain includes desert: sparsely populated and slow to cross, never impassable.
-- Adjacency = shared land borders + sea crossings. Sea crossings are limited to straits plus a few known routes: Aegean islands, Crete, Cyprus, Gulf–Indus coast.
+- Adjacency = shared land borders + sea crossings. Sea crossings are limited to straits plus a few known routes: Aegean islands, Crete, Cyprus, Gulf–Indus coast, English Channel, Irish Sea, Sicily–Tunisia.
 - Map modes: political, population, culture, religion, unrest.
 
 ### 2. Time
