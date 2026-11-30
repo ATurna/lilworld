@@ -19,7 +19,7 @@ import {
   provinceUnrest,
 } from './render/modes';
 import { buildPickIndex, pick } from './render/picking';
-import { dateOf, formatDate } from './sim/calendar';
+import { dateOf, ERA_END_DAY, formatDate } from './sim/calendar';
 import { loadContent } from './sim/content';
 import { resetHistory } from './sim/history';
 import { resetLedger } from './sim/ledger';
@@ -33,6 +33,7 @@ import { UNREST_PARTS } from './sim/systems/context';
 import { tick } from './sim/tick';
 import { createChronicleView } from './ui/chronicleView';
 import { createClock, runFrame } from './ui/clock';
+import { eraIntro, topNations } from './ui/era';
 import { createModeControls } from './ui/modes';
 import { createPanel, provinceSummary } from './ui/panel';
 import { regionSummary } from './ui/region';
@@ -166,6 +167,28 @@ async function start(root: HTMLElement): Promise<void> {
     worldOpen = true;
     panel.show({ title: 'World', subtitle: 'All provinces on the map' }, world());
   };
+  // The era summary (D5, D36) is the world view with buttons and the biggest nations above it.
+  const openEra = (): void => {
+    select(-1);
+    worldOpen = true;
+    const intro = eraIntro(topNations(state), (id) => asset.provinces[id]?.name ?? '?', {
+      onContinue: () => {
+        select(-1);
+        clock.paused = false;
+        controls.refresh();
+      },
+      onStop: () => {
+        select(-1);
+      },
+      onChronicle: openChronicle,
+      onProvince: select,
+    });
+    panel.show(
+      { title: 'Era summary', subtitle: `${formatDate(state.day)}: five centuries of history` },
+      world(),
+      intro,
+    );
+  };
 
   const canvas = app.canvas;
   const provinceAt = (e: PointerEvent): number => {
@@ -285,12 +308,22 @@ async function start(root: HTMLElement): Promise<void> {
     },
     fileName: () => `lilworld ${formatDate(state.day)}`.replaceAll(' ', '-'),
   });
+  let eraReached = false;
   const step = (): void => {
     tick(state, simMap, systems);
+    if (state.day === ERA_END_DAY) {
+      clock.paused = true; // ends this frame's ticks (runFrame)
+      eraReached = true;
+    }
   };
   const now = (): number => performance.now();
   app.ticker.add((t) => {
     if (runFrame(clock, t.deltaMS, step, now) > 0) showDate();
+    if (eraReached) {
+      eraReached = false;
+      controls.refresh();
+      openEra();
+    }
   });
 }
 

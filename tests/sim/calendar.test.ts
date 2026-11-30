@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
   dateOf,
   DAYS_PER_YEAR,
+  ERA_END_DAY,
   formatDate,
   isMonthStart,
   isYearStart,
@@ -9,6 +10,10 @@ import {
 } from '../../src/sim/calendar';
 
 describe('calendar (D17)', () => {
+  test('the era summary day is 1 Jan 3000 BCE (D5)', () => {
+    expect(formatDate(ERA_END_DAY)).toBe('1 Jan 3000 BCE');
+  });
+
   test('day 0 is 1 Jan 3500 BCE', () => {
     expect(dateOf(0)).toEqual({ year: 3500, era: 'BCE', month: 1, day: 1 });
   });

@@ -4,6 +4,8 @@
  */
 
 export const DAYS_PER_YEAR = 365;
+/** 1 Jan 3000 BCE: the game pauses for the era summary (D5). */
+export const ERA_END_DAY = 500 * DAYS_PER_YEAR;
 export const MONTH_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31] as const;
 /** First day of each month within the year (0-based). */
 const MONTH_START: number[] = [];
