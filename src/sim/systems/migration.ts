@@ -6,6 +6,7 @@
  */
 import type { MapData } from '../map';
 import { Job, type SimState } from '../state';
+import { Cause } from '../ledger';
 import type { System } from '../tick';
 import { applyMoves, JOB_COUNT, planMove, wholePeople, type PopContext } from './context';
 
@@ -15,7 +16,7 @@ export function createMigrationSystem(ctx: PopContext): System {
     cadence: 'monthly',
     run: (state, map) => {
       planMigration(ctx, state, map);
-      applyMoves(ctx, state.pops);
+      applyMoves(ctx, state.pops, Cause.Migration);
     },
   };
 }

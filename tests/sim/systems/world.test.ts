@@ -16,7 +16,7 @@ function world(seed: number): SimState {
   return s;
 }
 
-function run(s: SimState, days: number, systems = createSystems(realContent)): SimState {
+function run(s: SimState, days: number, systems = createSystems(realContent).systems): SimState {
   for (let d = 0; d < days; d++) tick(s, map, systems);
   return s;
 }

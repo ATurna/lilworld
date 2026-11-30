@@ -13,6 +13,7 @@ import { lighten, modeColors, modeLegend, modeReadout, type MapMode } from './re
 import { buildPickIndex, pick } from './render/picking';
 import { dateOf, formatDate } from './sim/calendar';
 import { loadContent } from './sim/content';
+import { resetLedger } from './sim/ledger';
 import { parseMap } from './sim/map';
 import { deserializeState, serializeState } from './sim/save';
 import { populate } from './sim/setup';
@@ -22,6 +23,7 @@ import { tick } from './sim/tick';
 import { createClock, runFrame } from './ui/clock';
 import { createModeControls } from './ui/modes';
 import { createPanel } from './ui/panel';
+import { regionSummary } from './ui/region';
 import { createSaveLoadControls } from './ui/saveload';
 import { createSpeedControls } from './ui/speed';
 
@@ -93,7 +95,7 @@ async function start(root: HTMLElement): Promise<void> {
     setTint(prev);
     setTint(id);
     const province = asset.provinces[id];
-    if (province) panel.show(province);
+    if (province) panel.show(province, regionSummary(state, content, ledger, id));
     else panel.hide();
   };
   const panel = createPanel(root, () => {
@@ -165,7 +167,7 @@ async function start(root: HTMLElement): Promise<void> {
   // Sim clock: ticks run from the frame loop but at a rate set by the clock, not the frame rate.
   const simMap = parseMap(asset);
   const content = loadContent();
-  const systems = createSystems(content);
+  const { systems, ledger } = createSystems(content);
   let state = createState(simMap, SEED);
   populate(state, simMap, content);
   const clock = createClock();
@@ -179,6 +181,7 @@ async function start(root: HTMLElement): Promise<void> {
       setTint(id);
     }
     showReadout();
+    if (selected >= 0) panel.update(regionSummary(state, content, ledger, selected));
   };
   showReadout = () => {
     modeControls.setReadout(hovered < 0 ? '' : modeReadout(mode, state, simMap, content, hovered));
@@ -204,6 +207,7 @@ async function start(root: HTMLElement): Promise<void> {
     save: () => serializeState(state),
     load: (json) => {
       state = deserializeState(json, simMap);
+      resetLedger(ledger); // the ledger explains the old game; it refills within a month
       clock.paused = true;
       clock.carry = 0;
       controls.refresh();
