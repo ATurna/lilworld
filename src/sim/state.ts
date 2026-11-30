@@ -119,6 +119,8 @@ export interface PopStore {
  *   (NO_OWNER if unowned); `other` is NO_OWNER.
  * - invention: `polity` (capital `province`) was the first to learn tech `other` (a tech id, D34).
  * - monument: `polity` raised a monument in `province`, bringing it to level `other` (D30).
+ * - raid: `polity` raided `province` (owned by `other`, or NO_OWNER) and carried off slaves (D35).
+ * - slave-trade: `province` (owner `polity`) bought many slaves this past year; `other` is NO_OWNER.
  */
 export interface SimEvent {
   day: number;
@@ -131,7 +133,9 @@ export interface SimEvent {
     | 'famine'
     | 'migration'
     | 'invention'
-    | 'monument';
+    | 'monument'
+    | 'raid'
+    | 'slave-trade';
   province: number;
   polity: number;
   other: number;
@@ -146,6 +150,8 @@ export const EVENT_TYPES: readonly SimEvent['type'][] = [
   'migration',
   'invention',
   'monument',
+  'raid',
+  'slave-trade',
 ];
 
 /** An ongoing war (D32): warriors are counted at its start for the exhaustion check. */
@@ -174,6 +180,8 @@ export interface SimState {
     famine: Uint8Array;
     /** Net people who left by migration this year (negative = arrived), for mass-migration events. */
     emigrants: Float64Array;
+    /** Net slaves bought this year (negative = sold), for slave-trade events (D35). */
+    slaveImports: Float64Array;
     /** Levels of monuments and irrigation works built by owners (D30); they outlast the owner. */
     monuments: Uint8Array;
     irrigation: Uint8Array;
@@ -227,6 +235,7 @@ export function createState(map: MapData, seed: number): SimState {
       harvest: new Float64Array(map.provinces.length).fill(1),
       famine: new Uint8Array(map.provinces.length),
       emigrants: new Float64Array(map.provinces.length),
+      slaveImports: new Float64Array(map.provinces.length),
       monuments: new Uint8Array(map.provinces.length),
       irrigation: new Uint8Array(map.provinces.length),
     },
@@ -400,6 +409,7 @@ export function hashState(state: SimState): number {
   for (const h of state.provinces.harvest) hashF64(hs, h);
   for (const f of state.provinces.famine) hashU32(hs, f);
   for (const e of state.provinces.emigrants) hashF64(hs, e);
+  for (const e of state.provinces.slaveImports) hashF64(hs, e);
   for (const m of state.provinces.monuments) hashU32(hs, m);
   for (const i of state.provinces.irrigation) hashU32(hs, i);
   const p = state.pops;

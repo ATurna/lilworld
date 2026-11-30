@@ -53,7 +53,7 @@ Work top to bottom. Each item is one task/PR. A milestone is done when every acc
 - [x] Chronicle panel (D33)
 - [x] Tech tree: automatic research, spread from neighbours, bonuses (D11, D34)
 - [x] Treasury builds monuments and irrigation works (D30)
-- [ ] Slavery and slave trade (D9)
+- [x] Slavery and slave trade (D9, D35)
 - [ ] 3000 BCE era summary (reuses world demographics view); stop or continue (D5)
 
 **Accept:** 100-year run produces a readable chronicle; different seeds give different histories; no NaN/negative pops (invariant test); techs spread outward from where they appear (test).

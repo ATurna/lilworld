@@ -69,7 +69,10 @@ A living world in the browser: pops are born, work, starve, migrate, convert and
 ### 5. Slavery
 
 - Slavery and the slave trade are an economic and demographic mechanic that grows as states emerge.
-- Slaves are a pop job (§3). Conquest enslaves a share of a captured province's foreign pops in place (D32). Detailed rules (sources, trade, unrest, freedom) are designed before M4.
+- Slaves are a pop job (§3). They work at less than a free worker's output, where most needed: on the land when the province is short of food, otherwise making goods. They eat last (D35).
+- Sources: conquest enslaves a share of a captured province's foreign pops in place (D32); strong polities raid weaker foreign neighbours for captives; hungry producers in owned provinces sell themselves (debt slavery).
+- Trade: slaves are sold to neighbouring owned provinces where they are worth more; buyers pay the seller's treasury. Big slave markets appear in the chronicle.
+- Unrest and freedom: slaves resent bondage (an unrest part). A successful revolt frees a province's slaves, and a few are freed every month. Children of slaves are slaves.
 
 ### 6. Economy
 
@@ -141,4 +144,4 @@ Procedural world/history gen · global markets/trade/industry (except the slave 
 
 ## Open questions
 
-- Slavery rules (§5) → before M4.
+None.

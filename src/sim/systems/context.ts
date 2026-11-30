@@ -19,8 +19,9 @@ export const UnrestPart = {
   Feasts: 5,
   Tech: 6,
   Monuments: 7,
+  Bondage: 8,
 } as const;
-export const UNREST_PARTS = 8;
+export const UNREST_PARTS = 9;
 
 /** Job codes 0..JOB_COUNT-1 (D9). */
 export const JOB_COUNT = 8;
@@ -49,6 +50,8 @@ export interface PopContext {
   income: Float64Array;
   jobNeeds: Float64Array;
   jobFed: Float64Array;
+  /** 1 where slaves work the land this month, 0 where they make goods (D35). */
+  slavesFarm: Uint8Array;
   /** Food and goods taken as tax this month per province (D31). */
   tax: Float64Array;
   /**
@@ -60,8 +63,8 @@ export interface PopContext {
   offering: Float64Array;
   /**
    * Unrest per province (D31), people-weighted averages over its pops, indexed
-   * [province * UNREST_PARTS + part]: what pushes the target up (hunger, culture, religion, tax)
-   * and what warriors, feasts, techs (D34) and monuments (D30) take off it. Panel data, written by the unrest system.
+   * [province * UNREST_PARTS + part]: what pushes the target up (hunger, culture, religion, tax,
+   * bondage for slaves, D35) and what warriors, feasts, techs (D34) and monuments (D30) take off it. Panel data, written by the unrest system.
    */
   unrestParts: Float64Array;
   /** Planned moves, applied together after planning so the order of pops doesn't matter. */
@@ -95,6 +98,7 @@ export function createPopContext(content: Content): PopContext {
     income: new Float64Array(0),
     jobNeeds: new Float64Array(0),
     jobFed: new Float64Array(0),
+    slavesFarm: new Uint8Array(0),
     tax: new Float64Array(0),
     relief: new Float64Array(0),
     feast: new Float64Array(0),
@@ -121,6 +125,7 @@ export function fitContext(ctx: PopContext, map: MapData): void {
   ctx.income = new Float64Array(n * JOB_COUNT);
   ctx.jobNeeds = new Float64Array(n * JOB_COUNT);
   ctx.jobFed = new Float64Array(n * JOB_COUNT);
+  ctx.slavesFarm = new Uint8Array(n);
   ctx.tax = new Float64Array(n);
   ctx.relief = new Float64Array(n);
   ctx.feast = new Float64Array(n);

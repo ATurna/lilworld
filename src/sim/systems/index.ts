@@ -16,6 +16,7 @@ import { createHarvestSystem } from './harvest';
 import { createJobSystem } from './jobs';
 import { createMigrationSystem } from './migration';
 import { createRevoltSystem } from './revolt';
+import { createSlaverySystem } from './slavery';
 import { createTechSystem } from './tech';
 import { createTreasurySystem } from './treasury';
 import { createUnrestSystem } from './unrest';
@@ -64,6 +65,8 @@ export function createSystems(content: Content): PopSystems {
       // Unrest reads the month's needsMet; revolts read the new unrest.
       createUnrestSystem(ctx),
       createRevoltSystem(ctx),
+      // Freeing, debt slavery and the slave trade (D35), once revolts have freed theirs.
+      createSlaverySystem(ctx),
       // Wars are declared on 1 Jan and fought monthly, after revolts settle who owns what.
       war.declare,
       war.fight,

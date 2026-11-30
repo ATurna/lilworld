@@ -5,6 +5,8 @@
  *   `famineEndsAt`.
  * - Mass migration: on 1 Jan, a province whose net emigration over the past year reached
  *   `massMigration` of its people is logged; the yearly counts then restart.
+ * - Slave trade (D35): on 1 Jan, a province whose net slave imports over the past year reached
+ *   `slavery.largeTrade` of its people is logged; the yearly counts then restart.
  */
 import { isYearStart } from '../calendar';
 import { NO_OWNER } from '../state';
@@ -17,7 +19,7 @@ export function createChronicleSystem(ctx: PopContext): System {
     cadence: 'monthly',
     run: (state) => {
       const P = ctx.content.pops;
-      const { famine, emigrants, ownerId } = state.provinces;
+      const { famine, emigrants, slaveImports, ownerId } = state.provinces;
       const year = isYearStart(state.day);
       for (let p = 0; p < ctx.provinceCount; p++) {
         const people = ctx.people[p] ?? 0;
@@ -46,6 +48,19 @@ export function createChronicleSystem(ctx: PopContext): System {
           });
         }
         emigrants[p] = 0;
+        if (
+          people >= P.chronicleMinPeople &&
+          (slaveImports[p] ?? 0) >= P.slavery.largeTrade * people
+        ) {
+          state.events.push({
+            day: state.day,
+            type: 'slave-trade',
+            province: p,
+            polity: owner,
+            other: NO_OWNER,
+          });
+        }
+        slaveImports[p] = 0;
       }
     },
   };

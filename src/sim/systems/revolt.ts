@@ -3,7 +3,8 @@
  * rises with a monthly chance. Rebel strength is Σ size × unrest over its non-warrior pops; the
  * owner's is its warriors there × `warriorStrength` × its tech warrior bonus (D34); rebels win with probability
  * rebels / (rebels + warriors). Winners found a new polity of their (unrest-weighted) largest
- * culture and religion, and the province's unrest resets. Crushed rebels lose people and some
+ * culture and religion, the province's unrest resets and its slaves go free into its best producer
+ * job (D35). Crushed rebels lose people and some
  * unrest. Every revolt is logged in `state.events` for the chronicle.
  */
 import { TechBonus, type Content } from '../content';
@@ -12,7 +13,8 @@ import { kindForCulture, moveCapital, uniqueName } from '../polities';
 import { next } from '../rng';
 import { addPolity, Job, NO_OWNER, PolityKind, removePop, type SimState } from '../state';
 import type { System } from '../tick';
-import type { PopContext } from './context';
+import { applyMoves, planMove, type PopContext } from './context';
+import { bestProducer } from './slavery';
 import { polityBonus } from './tech';
 
 export function createRevoltSystem(ctx: PopContext): System {
@@ -56,6 +58,7 @@ export function createRevoltSystem(ctx: PopContext): System {
           owners[p] = newPolity;
           moveCapital(state, owner);
           for (let i = 0; i < list.length; i++) pops.unrest[list[i] ?? 0] = 0;
+          freeSlaves(ctx, state, p);
         } else {
           crush(ctx, state, p);
         }
@@ -69,6 +72,17 @@ export function createRevoltSystem(ctx: PopContext): System {
       }
     },
   };
+}
+
+/** A successful revolt frees the province's slaves into its best producer job (D35). */
+function freeSlaves(ctx: PopContext, state: SimState, p: number): void {
+  const pops = state.pops;
+  const job = bestProducer(ctx, p);
+  for (const id of pops.byProvince[p] ?? []) {
+    if (pops.job[id] !== Job.Slave) continue;
+    planMove(ctx, id, pops.size[id] ?? 0, p, pops.culture[id] ?? 0, pops.religion[id] ?? 0, job);
+  }
+  applyMoves(ctx, pops, Cause.Freed);
 }
 
 /** A new polity for the rebels of province `p`; it keeps the techs of `owner` (D34). Returns its id. */

@@ -84,6 +84,7 @@ function build(seed = 42): SimState {
   s.events.push({ day: 0, type: 'invention', province: 2, polity: tribe, other: 9 });
   s.provinces.famine[1] = 1;
   s.provinces.emigrants[0] = 12.25;
+  s.provinces.slaveImports[0] = -3.5;
   s.provinces.monuments[2] = 3;
   s.provinces.irrigation[1] = 5;
   s.events.push({ day: 0, type: 'monument', province: 2, polity: tribe, other: 3 });

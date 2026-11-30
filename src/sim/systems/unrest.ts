@@ -1,7 +1,7 @@
 /**
  * Unrest (DESIGN §3, D31): each month a pop's unrest moves `unrestMonthly` of the way toward a
- * target set by its owner: unmet needs, a culture or religion other than the owner's, and tax push
- * it up; the province's warriors calm it (× their share of its people), and so do feasts paid
+ * target set by its owner: unmet needs, a culture or religion other than the owner's, tax and,
+ * for slaves, bondage (D35) push it up; the province's warriors calm it (× their share of its people), and so do feasts paid
  * from the treasury (D30), the owner's techs (D34) and the province's monuments (D30). Unowned land has no owner
  * to resent, so unrest fades there. The parts are kept per province for the region panel.
  */
@@ -45,7 +45,8 @@ export function createUnrestSystem(ctx: PopContext): System {
             const hunger = P.unrestHunger * (1 - (pops.needsMet[id] ?? 1));
             const culture = pops.culture[id] === ownCulture ? 0 : P.unrestCulture;
             const religion = pops.religion[id] === ownReligion ? 0 : P.unrestReligion;
-            const raw = hunger + culture + religion + tax;
+            const bondage = pops.job[id] === Job.Slave ? P.slavery.unrest : 0;
+            const raw = hunger + culture + religion + tax + bondage;
             const calmed = Math.min(calm, raw);
             const feasted = Math.min(feast, raw - calmed);
             const teched = Math.min(tech, raw - calmed - feasted);
@@ -56,6 +57,7 @@ export function createUnrestSystem(ctx: PopContext): System {
             parts[b + UnrestPart.Religion] =
               (parts[b + UnrestPart.Religion] ?? 0) + size * religion;
             parts[b + UnrestPart.Tax] = (parts[b + UnrestPart.Tax] ?? 0) + size * tax;
+            parts[b + UnrestPart.Bondage] = (parts[b + UnrestPart.Bondage] ?? 0) + size * bondage;
             parts[b + UnrestPart.Warriors] = (parts[b + UnrestPart.Warriors] ?? 0) - size * calmed;
             parts[b + UnrestPart.Feasts] = (parts[b + UnrestPart.Feasts] ?? 0) - size * feasted;
             parts[b + UnrestPart.Tech] = (parts[b + UnrestPart.Tech] ?? 0) - size * teched;

@@ -13,6 +13,12 @@
  *   unrest jumps. A polity with no provinces left is destroyed.
  * - Peace: after `maxCaptures`, when either side falls below `exhaustion` of its warriors at the
  *   start, after `maxYears`, or when they no longer border each other.
+ * - Raids (yearly, after declaring; D35): a polity still at peace looks at the provinces it borders
+ *   (land or sea, owned by others or unowned) that hold people of another culture, and picks the
+ *   one with the weakest defence (its warriors × their owner's tech bonus). If its front is at least
+ *   `slavery.raidMinRatio` × that, it raids with chance `raidYearlyChance`, winning with
+ *   front / (front + defence). Both sides lose warriors as in a battle; a win carries off
+ *   `raidTaken` of the province's foreign non-warriors as slaves to the raider's bordering province.
  */
 import { TechBonus } from '../content';
 import { Cause, recordPop } from '../ledger';
@@ -75,6 +81,7 @@ export function createWarSystems(ctx: PopContext): { declare: System; fight: Sys
       cadence: 'yearly',
       run: (state, map) => {
         declareWars(ctx, tally(t, state), state, map);
+        raid(ctx, t, state, map);
       },
     },
     fight: {
@@ -155,6 +162,86 @@ export function declareWars(ctx: PopContext, t: Tally, state: SimState, map: Map
     atWar[best] = 1;
     state.events.push({ day: state.day, type: 'war', province: NO_OWNER, polity: a, other: best });
   }
+}
+
+export function raid(ctx: PopContext, t: Tally, state: SimState, map: MapData): void {
+  const W = ctx.content.pops.war;
+  const S = ctx.content.pops.slavery;
+  const pops = state.pops;
+  const owners = state.provinces.ownerId;
+  const count = state.polities.name.length;
+  const atWar = new Uint8Array(count);
+  for (const w of state.wars) {
+    atWar[w.attacker] = 1;
+    atWar[w.defender] = 1;
+  }
+  const bonus = (o: number): number => 1 + polityBonus(ctx.content, state, o, TechBonus.Warriors);
+  // Yearly, so plain arrays are fine: provinces per polity in id order.
+  const held: number[][] = Array.from({ length: count }, () => []);
+  for (let p = 0; p < owners.length; p++) {
+    const o = owners[p] ?? NO_OWNER;
+    if (o !== NO_OWNER) held[o]?.push(p);
+  }
+  for (let a = 0; a < count; a++) {
+    const front = (t.warriors[a] ?? 0) * W.frontShare * bonus(a);
+    if (atWar[a] === 1 || front <= 0) continue;
+    const culture = state.polities.culture[a] ?? 0;
+    let target = -1;
+    let home = -1;
+    let defence = 0;
+    for (const p of held[a] ?? []) {
+      const province = map.provinces[p];
+      if (!province) continue;
+      for (const links of [province.neighbours, province.seaNeighbours]) {
+        for (const q of links) {
+          const b = owners[q] ?? NO_OWNER;
+          if (b === a || (b !== NO_OWNER && atWar[b] === 1)) continue;
+          const d = (t.provinceWarriors[q] ?? 0) * bonus(b);
+          if (target >= 0 && (d > defence || (d === defence && q >= target))) continue;
+          if (foreigners(state, q, culture) * S.raidTaken < 1) continue;
+          target = q;
+          home = p;
+          defence = d;
+        }
+      }
+    }
+    if (target < 0 || front < S.raidMinRatio * defence) continue;
+    if (next(state.rng) >= S.raidYearlyChance) continue;
+    const won = next(state.rng) * (front + defence) < front;
+    const lossA = won ? W.winnerCasualties : W.loserCasualties;
+    const lossD = won ? W.loserCasualties : W.winnerCasualties;
+    killWarriors(ctx, t, state, a, lossA * W.frontShare, -1, 0);
+    const list = pops.byProvince[target] ?? [];
+    const b = owners[target] ?? NO_OWNER;
+    for (let i = list.length - 1; i >= 0; i--) {
+      const id = list[i] ?? 0;
+      if (pops.job[id] !== Job.Warrior) continue;
+      const lost = kill(ctx, state, id, lossD);
+      t.provinceWarriors[target] = (t.provinceWarriors[target] ?? 0) - lost;
+      if (b !== NO_OWNER) t.warriors[b] = (t.warriors[b] ?? 0) - lost;
+    }
+    if (!won) continue;
+    for (const id of list) {
+      const job = pops.job[id];
+      if (pops.culture[id] === culture || job === Job.Slave || job === Job.Warrior) continue;
+      const amount = (pops.size[id] ?? 0) * S.raidTaken;
+      planMove(ctx, id, amount, home, pops.culture[id] ?? 0, pops.religion[id] ?? 0, Job.Slave);
+    }
+    applyMoves(ctx, pops, Cause.Enslaved);
+    state.events.push({ day: state.day, type: 'raid', province: target, polity: a, other: b });
+  }
+}
+
+/** People in province `p` who could be carried off by a polity of `culture`: other cultures, not warriors or slaves. */
+function foreigners(state: SimState, p: number, culture: number): number {
+  const pops = state.pops;
+  let n = 0;
+  for (const id of pops.byProvince[p] ?? []) {
+    const job = pops.job[id];
+    if (pops.culture[id] === culture || job === Job.Slave || job === Job.Warrior) continue;
+    n += pops.size[id] ?? 0;
+  }
+  return n;
 }
 
 export function fightWars(ctx: PopContext, t: Tally, state: SimState, map: MapData): void {

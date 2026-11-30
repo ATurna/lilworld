@@ -7,6 +7,9 @@
  *   All food output is scaled by this year's harvest, less so where farmland is river-fed.
  *   Irrigation works (D30) add farmer capacity and shield more farmland, per level.
  * - Goods: each artisan makes `goodsPerArtisan`; a person needs one.
+ * - Slaves (D35) work at `slavery.output` of a free worker where most needed: if the province's
+ *   food without them is short of need, they join the farmers on the land (sharing its diminishing
+ *   returns); otherwise they make goods.
  * - Sharing: food and goods are pooled per province and split by job weight (`shares`), so
  *   chiefs eat first and slaves last. needsMet = foodNeedWeight × food + (1 − it) × goods, each
  *   capped at 1. Only food shortage kills (growth reads `jobFed`).
@@ -39,6 +42,20 @@ export function scarcityValue(ratio: number, surplus: number): number {
   if (ratio <= 0.9) return 1;
   if (ratio >= 1.1) return surplus;
   return 1 + ((ratio - 0.9) / 0.2) * (surplus - 1);
+}
+
+/** Food from `w` workers on land of capacity `cap` (each yields `feeds`, down to `o` of it once full). */
+function landFood(feeds: number, cap: number, w: number, o: number): number {
+  if (cap <= 0) return feeds * o * w;
+  const x = Math.min(w / cap, 1);
+  // Integral of the marginal yield from 0 to w.
+  return feeds * (cap * (x - ((1 - o) * x * x) / 2) + o * Math.max(0, w - cap));
+}
+
+/** Food from one more worker on that land. */
+function landMarginal(feeds: number, cap: number, w: number, o: number): number {
+  if (cap <= 0) return feeds * o;
+  return feeds * (1 - (1 - o) * Math.min(w / cap, 1));
 }
 
 export function computeEconomy(ctx: PopContext, state: SimState, map: MapData): void {
@@ -105,17 +122,28 @@ export function computeEconomy(ctx: PopContext, state: SimState, map: MapData): 
         (province.areaKm2 * f.perKm2 * open + province.riverKm * f.perRiverKm) *
         (j === Job.Farmer ? farmBoost : 1);
       capacity[k] = cap;
-      if (cap <= 0) {
-        marginal[k] = harvest * f.feeds * o;
-        food += harvest * f.feeds * o * w;
-        continue;
-      }
-      const x = Math.min(w / cap, 1);
-      marginal[k] = harvest * f.feeds * (1 - (1 - o) * x);
-      // Integral of the marginal yield from 0 to w.
-      food += harvest * f.feeds * (cap * (x - ((1 - o) * x * x) / 2) + o * Math.max(0, w - cap));
+      marginal[k] = landMarginal(harvest * f.feeds, cap, w, o);
+      food += landFood(harvest * f.feeds, cap, w, o);
     }
     let goods = (workers[base + Job.Artisan] ?? 0) * goodsPerArtisan;
+    // Slaves work where most needed (D35): on the land if food is short without them, else crafts.
+    const slaves = workers[base + Job.Slave] ?? 0;
+    const slaveOutput = params.slavery.output;
+    const farmFeeds = farmer ? harvest * farmer.feeds : 0;
+    const slavesFarm = farmer !== undefined && food < (people[p] ?? 0);
+    ctx.slavesFarm[p] = slavesFarm ? 1 : 0;
+    if (slavesFarm) {
+      const k = base + Job.Farmer;
+      const cap = capacity[k] ?? 0;
+      const free = workers[k] ?? 0;
+      const labour = free + slaveOutput * slaves;
+      food += landFood(farmFeeds, cap, labour, o) - landFood(farmFeeds, cap, free, o);
+      marginal[k] = landMarginal(farmFeeds, cap, labour, o);
+      marginal[base + Job.Slave] = slaveOutput * (marginal[k] ?? 0);
+    } else {
+      goods += slaveOutput * slaves * goodsPerArtisan;
+      marginal[base + Job.Slave] = slaveOutput * goodsPerArtisan;
+    }
     // Tax takes taxRate of output, but only from what's left once everyone has their full share.
     const taxRate =
       owner === NO_OWNER
@@ -150,11 +178,12 @@ export function computeEconomy(ctx: PopContext, state: SimState, map: MapData): 
       jobNeeds[k] = wFood * fed + (1 - wFood) * supplied;
       met += (workers[k] ?? 0) * (jobNeeds[k] ?? 0);
       fedSum += (workers[k] ?? 0) * fed;
-      income[k] = params.foodJobs[j]
-        ? (marginal[k] ?? 0) * foodValue
-        : j === Job.Artisan
-          ? (marginal[k] ?? 0) * goodsValue
-          : 0;
+      income[k] =
+        params.foodJobs[j] || (j === Job.Slave && slavesFarm)
+          ? (marginal[k] ?? 0) * foodValue
+          : j === Job.Artisan || j === Job.Slave
+            ? (marginal[k] ?? 0) * goodsValue
+            : 0;
     }
     needsMet[p] = n > 0 ? met / n : 1;
     ctx.avgFed[p] = n > 0 ? fedSum / n : 1;

@@ -173,6 +173,8 @@ export interface PopParams {
   readonly revoltCrushedUnrest: number;
   /** Wars (D32): see `war` in pops.json and systems/war.ts. */
   readonly war: WarParams;
+  /** Slavery and the slave trade (D35): see `slavery` in pops.json and systems/slavery.ts. */
+  readonly slavery: SlaveryParams;
   /**
    * Chronicle events (D33): provinces with at least `minPeople`. A famine begins when food falls
    * below `famineBelow` of need and ends at `famineEndsAt`; mass migration when net emigration in a
@@ -231,6 +233,28 @@ export interface WarParams {
   readonly maxCaptures: number;
   readonly exhaustion: number;
   readonly maxYears: number;
+}
+
+export interface SlaveryParams {
+  /** A slave's output as a share of a free worker's. */
+  readonly output: number;
+  /** Monthly share of hungry producers (× food shortfall) sold into slavery in owned provinces. */
+  readonly debtMonthly: number;
+  /** Monthly share of a pop's slaves traded (× min(1, gain)); least gain; factor for sea routes. */
+  readonly tradeMonthly: number;
+  readonly tradeMinGain: number;
+  readonly tradeSeaFactor: number;
+  /** Treasury cost per slave bought. */
+  readonly price: number;
+  /** Yearly net imports, as a share of a province's people, logged in the chronicle. */
+  readonly largeTrade: number;
+  readonly manumissionMonthly: number;
+  /** Added to a slave's unrest target. */
+  readonly unrest: number;
+  /** Raids: yearly chance; least front ÷ defence; share of foreign non-warriors carried off. */
+  readonly raidYearlyChance: number;
+  readonly raidMinRatio: number;
+  readonly raidTaken: number;
 }
 
 /** A historically attested starting polity, placed by hand (D28). */
@@ -570,6 +594,8 @@ function parsePops(s: Record<string, unknown>, jobKeys: readonly string[]): PopP
   const revolt = section('revolt');
   const war = section('war');
   const chronicle = section('chronicle');
+  const slavery = section('slavery');
+  const raid = obj(slavery.raid, 'pops.json slavery.raid');
   const treasury = section('treasury');
   return {
     foodJobs: jobKeys.map((k) => {
@@ -639,6 +665,20 @@ function parsePops(s: Record<string, unknown>, jobKeys: readonly string[]): PopP
     famineBelow: rate(chronicle, 'famineBelow', 'chronicle'),
     famineEndsAt: rate(chronicle, 'famineEndsAt', 'chronicle'),
     massMigration: rate(chronicle, 'massMigration', 'chronicle'),
+    slavery: {
+      output: rate(slavery, 'output', 'slavery', 10),
+      debtMonthly: rate(slavery, 'debtMonthly', 'slavery'),
+      tradeMonthly: rate(slavery, 'tradeMonthly', 'slavery'),
+      tradeMinGain: rate(slavery, 'tradeMinGain', 'slavery', 10),
+      tradeSeaFactor: rate(slavery, 'tradeSeaFactor', 'slavery'),
+      price: rate(slavery, 'price', 'slavery', 1000),
+      largeTrade: rate(slavery, 'largeTrade', 'slavery'),
+      manumissionMonthly: rate(slavery, 'manumissionMonthly', 'slavery'),
+      unrest: rate(slavery, 'unrest', 'slavery'),
+      raidYearlyChance: rate(raid, 'yearlyChance', 'slavery.raid'),
+      raidMinRatio: rate(raid, 'minRatio', 'slavery.raid', 100),
+      raidTaken: rate(raid, 'taken', 'slavery.raid'),
+    },
     war: {
       minRatio: rate(war, 'minRatio', 'war', 100),
       yearlyChance: rate(war, 'yearlyChance', 'war'),
