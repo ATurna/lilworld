@@ -1,0 +1,51 @@
+import { describe, expect, test } from 'vitest';
+import {
+  dateOf,
+  DAYS_PER_YEAR,
+  isMonthStart,
+  isYearStart,
+  MONTH_DAYS,
+} from '../../src/sim/calendar';
+
+describe('calendar (D17)', () => {
+  test('day 0 is 1 Jan 3500 BCE', () => {
+    expect(dateOf(0)).toEqual({ year: 3500, era: 'BCE', month: 1, day: 1 });
+  });
+
+  test('months have real lengths and the year has 365 days', () => {
+    expect(MONTH_DAYS.reduce((a, b) => a + b, 0)).toBe(DAYS_PER_YEAR);
+    expect(dateOf(30)).toEqual({ year: 3500, era: 'BCE', month: 1, day: 31 });
+    expect(dateOf(31)).toEqual({ year: 3500, era: 'BCE', month: 2, day: 1 });
+    expect(dateOf(58)).toEqual({ year: 3500, era: 'BCE', month: 2, day: 28 });
+    expect(dateOf(59)).toEqual({ year: 3500, era: 'BCE', month: 3, day: 1 });
+    expect(dateOf(364)).toEqual({ year: 3500, era: 'BCE', month: 12, day: 31 });
+  });
+
+  test('BCE years count down; 1 BCE is followed by 1 CE (no year 0)', () => {
+    expect(dateOf(365).year).toBe(3499);
+    expect(dateOf(500 * 365)).toEqual({ year: 3000, era: 'BCE', month: 1, day: 1 });
+    expect(dateOf(3499 * 365)).toEqual({ year: 1, era: 'BCE', month: 1, day: 1 });
+    expect(dateOf(3500 * 365)).toEqual({ year: 1, era: 'CE', month: 1, day: 1 });
+  });
+
+  test('every day of a year maps to a valid, increasing date', () => {
+    let prev = 0;
+    for (let d = 0; d < DAYS_PER_YEAR; d++) {
+      const { month, day } = dateOf(d);
+      expect(day).toBeGreaterThanOrEqual(1);
+      expect(day).toBeLessThanOrEqual(MONTH_DAYS[month - 1] ?? 0);
+      const key = month * 100 + day;
+      expect(key).toBeGreaterThan(prev);
+      prev = key;
+    }
+  });
+
+  test('month and year starts', () => {
+    const starts = [];
+    for (let d = 0; d < DAYS_PER_YEAR; d++) if (isMonthStart(d)) starts.push(dateOf(d).month);
+    expect(starts).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(isYearStart(0)).toBe(true);
+    expect(isYearStart(365)).toBe(true);
+    expect(isYearStart(366)).toBe(false);
+  });
+});

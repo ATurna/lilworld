@@ -41,7 +41,8 @@ A living world in the browser: pops are born, work, starve, migrate, convert and
 ### 2. Time
 
 - Tick = 1 day. Systems declare cadence: daily / monthly / yearly.
-- Sim speed independent of frame rate.
+- Sim speed independent of frame rate: pause, speeds 1–4 = 1, 3, 10, 30 days/s, speed 5 = as fast as possible within a per-frame budget (D17). Starts paused.
+- Calendar: 365-day years, real month lengths, no leap years (D17). Monthly systems run on the 1st, yearly on 1 Jan; the first tick (1 Jan 3500 BCE) runs all of them.
 - Dates shown as BCE/CE, e.g. "1 Jan 3500 BCE". No year 0 (1 BCE → 1 CE).
 
 ### 3. Pops
@@ -120,5 +121,4 @@ Procedural world/history gen · global markets/trade/industry (except the slave 
 - Religion spread and mixing rules → before M3.
 - Slavery rules (§5) → before M4.
 - Tech numbers (research cost, bonus sizes) and what counts as a "trade link" / tin region → before M4.
-- Calendar details (leap years, month lengths) → M2.
 - Max pops per province → set by benchmark in M3.
