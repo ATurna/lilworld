@@ -192,3 +192,15 @@ describe('province index and moves', () => {
     expect(pops.size[a]).toBe(10);
   });
 });
+
+test('movePeople respects the province pop cap; merging into an existing pop is always allowed', () => {
+  const pops = createPopStore();
+  const a = addPop(pops, pop({ province: 1, culture: 1, size: 10 }));
+  addPop(pops, pop({ province: 1, culture: 2, size: 10 }));
+  const src = addPop(pops, pop({ province: 0, culture: 3, size: 10 }));
+  // Province 1 is full at 2 pops: a new culture-3 pop there would be a third.
+  expect(movePeople(pops, src, 5, 1, 3, 2, Job.Farmer, 2)).toBe(src);
+  expect(pops.size[src]).toBe(10);
+  expect(movePeople(pops, src, 5, 1, 1, 2, Job.Farmer, 2)).toBe(a);
+  expect(pops.size[a]).toBe(15);
+});

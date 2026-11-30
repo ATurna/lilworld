@@ -1,22 +1,62 @@
-/** The pop systems (DESIGN §3, D22) in run order (CLAUDE.md rule 5). Food must run first. */
+/**
+ * The pop systems (DESIGN §3, D22) in run order (CLAUDE.md rule 5). Harvest (yearly) and economy run first; the
+ * ledger closes the month last, so after a month-start tick `last` holds that month's changes.
+ */
 import type { Content } from '../content';
+import { createHistory, recordYear, type History } from '../history';
+import { closeMonth, type Ledger } from '../ledger';
 import type { System } from '../tick';
 import { createAssimilationSystem } from './assimilation';
-import { createPopContext } from './context';
+import { createPopContext, type PopContext } from './context';
 import { createConversionSystem } from './conversion';
-import { createFoodSystem } from './food';
+import { createEconomySystem } from './economy';
 import { createGrowthSystem } from './growth';
+import { createHarvestSystem } from './harvest';
 import { createJobSystem } from './jobs';
 import { createMigrationSystem } from './migration';
 
-export function createSystems(content: Content): System[] {
+export interface PopSystems {
+  systems: System[];
+  /** Why numbers change (D24); the systems write it, the region panel reads it. */
+  ledger: Ledger;
+  /** Yearly population samples for charts (D25). */
+  history: History;
+  /** This month's economy per province (D29), for the region panel. Read only. */
+  economy: Readonly<PopContext>;
+}
+
+export function createSystems(content: Content): PopSystems {
   const ctx = createPopContext(content);
-  return [
-    createFoodSystem(ctx),
-    createGrowthSystem(ctx),
-    createJobSystem(ctx),
-    createMigrationSystem(ctx),
-    createAssimilationSystem(ctx),
-    createConversionSystem(ctx),
-  ];
+  const ledger: System = {
+    name: 'ledger',
+    cadence: 'monthly',
+    run: () => {
+      closeMonth(ctx.ledger);
+    },
+  };
+  const history = createHistory();
+  const historySystem: System = {
+    name: 'history',
+    cadence: 'yearly',
+    run: (state, map) => {
+      recordYear(history, state, map.provinces.length, content.cultures.length);
+    },
+  };
+  return {
+    systems: [
+      // Yearly, so on 1 Jan it runs before the month's economy uses the new harvest.
+      createHarvestSystem(ctx),
+      createEconomySystem(ctx),
+      createGrowthSystem(ctx),
+      createJobSystem(ctx),
+      createMigrationSystem(ctx),
+      createAssimilationSystem(ctx),
+      createConversionSystem(ctx),
+      ledger,
+      historySystem,
+    ],
+    ledger: ctx.ledger,
+    history,
+    economy: ctx,
+  };
 }

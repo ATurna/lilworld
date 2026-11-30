@@ -24,12 +24,14 @@ body {
   position: fixed;
   top: 1rem;
   right: 1rem;
-  width: 18rem;
+  width: 21rem;
   padding: 1rem 1.25rem;
   background: rgb(20 26 34 / 92%);
   border: 1px solid #3a4350;
   border-radius: 6px;
   box-shadow: 0 4px 16px rgb(0 0 0 / 40%);
+  max-height: calc(100vh - 7rem);
+  overflow-y: auto;
 }
 
 .panel[hidden] {
@@ -122,4 +124,183 @@ body {
   min-width: 8.5rem;
   font-variant-numeric: tabular-nums;
   color: #a9b3c1;
+}
+
+.modes {
+  position: fixed;
+  top: 1rem;
+  left: 1rem;
+  max-width: 20rem;
+  padding: 0.5rem 0.6rem;
+  background: rgb(20 26 34 / 92%);
+  border: 1px solid #3a4350;
+  border-radius: 6px;
+  font-size: 0.85rem;
+}
+
+.modes-buttons {
+  display: flex;
+  gap: 2px;
+}
+
+.modes-buttons button {
+  height: 1.8rem;
+  padding: 0 0.5rem;
+  border: 1px solid #3a4350;
+  border-radius: 4px;
+  background: #222b36;
+  color: #e6e6e6;
+  cursor: pointer;
+}
+
+.modes-buttons .modes-world {
+  margin-left: 0.4rem;
+}
+
+.modes-buttons button[aria-pressed='true'] {
+  background: #4a6fa5;
+  border-color: #6d8fc4;
+}
+
+.modes-legend {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: #c9d1dc;
+}
+
+.modes-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  line-height: 1.4;
+}
+
+.modes-swatch {
+  flex: none;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 2px;
+}
+
+.modes-readout {
+  margin: 0.4rem 0 0;
+  color: #e6e6e6;
+}
+
+.modes-readout:empty {
+  display: none;
+}
+
+.panel-body h3 {
+  margin: 0.8rem 0 0.2rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #a9b3c1;
+}
+
+.region-row summary {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.1rem 0;
+  cursor: pointer;
+  list-style: none;
+  font-size: 0.9rem;
+}
+
+.region-row summary::-webkit-details-marker {
+  display: none;
+}
+
+.region-row summary:hover {
+  background: rgb(255 255 255 / 5%);
+}
+
+.region-swatch {
+  flex: none;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 2px;
+}
+
+.region-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.region-people,
+.region-change {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.region-change {
+  min-width: 4.5rem;
+  color: #a9b3c1;
+}
+
+.region-why {
+  margin: 0.1rem 0 0.3rem 1.1rem;
+  font-size: 0.8rem;
+  color: #a9b3c1;
+}
+
+.panel-body > .region-row summary {
+  margin-top: 0.6rem;
+  font-weight: 600;
+}
+
+.chart {
+  margin: 0.3rem 0 0.4rem;
+}
+
+.chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  cursor: crosshair;
+}
+
+.chart-line {
+  fill: none;
+  stroke: #e7a35a;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart-cross {
+  stroke: #6b7685;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart-dot {
+  fill: #e7a35a;
+  stroke: #141a22;
+  stroke-width: 2;
+}
+
+.chart-axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  color: #7d8796;
+}
+
+.chart-readout,
+.chart-empty {
+  font-size: 0.75rem;
+  color: #a9b3c1;
+  font-variant-numeric: tabular-nums;
+}
+
+.region-economy {
+  margin-left: 0;
 }

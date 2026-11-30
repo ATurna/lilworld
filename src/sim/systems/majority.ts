@@ -2,6 +2,7 @@
  * Shared by assimilation and conversion (D22): each pop drifts toward its province's largest
  * culture (or religion), at a yearly rate scaled by that majority's share of the province.
  */
+import { Cause } from '../ledger';
 import type { SimState } from '../state';
 import { applyMoves, planMove, wholePeople, type PopContext } from './context';
 
@@ -61,5 +62,5 @@ export function runMajorityDrift(
       );
     }
   }
-  applyMoves(ctx, pops);
+  applyMoves(ctx, pops, drift.culture ? Cause.Assimilation : Cause.Conversion);
 }

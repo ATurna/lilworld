@@ -113,7 +113,7 @@ Choice: cultures are placed by anchors + spread. Each culture lists 1–4 homela
 Why: compact, tunable data that survives map rebuilds; cultures follow geography (they don't jump deserts or seas); the total matches the usual ~7–14M world estimates for 3500–3000 BCE, with the river valleys densest.
 Trade-off: anchors resolve to the province with the nearest centre, so big provinces need care (a test rejects two cultures sharing an anchor province). Densities are rough guesses, to be tuned in the balance pass. A small, non-zero number of slaves start in urban cultures.
 
-**D22 — Monthly pop systems** · Proposed (2026-11-30, made without review; please confirm)
+**D22 — Monthly pop systems** · Accepted (2026-11-30); food model, job-change signal and growth rates superseded by D29
 Choice: six monthly systems in this order, all parameters in `src/data/pops.json`:
 
 1. _Food_ (interim until M4 production): farmers, herders and hunter-gatherers farm land with diminishing returns. Each food job has a land capacity per km² of open land and per km of major river, scaled by how well it copes with desert, mountains and steppe (steppe is poor for farming, rich for herding). One more worker yields `feeds` on empty land, falling linearly to 30% of it once the land is full. needsMet = food / people (max 1), set on every pop in the province.
@@ -126,3 +126,46 @@ Choice: six monthly systems in this order, all parameters in `src/data/pops.json
 Moves are planned for all pops, then applied together. Fractional moves are rounded with the seeded RNG, so small pops still change and seeds diverge. Foraging cultures start with no farmers or herders.
 Why: smallest rules that give the D14 core (assimilation, migration, job change, who lives where) with believable rates; the food model gives needsMet a meaning before the M4 economy and is easy to replace.
 Trade-off: assimilation pulls toward the local majority until polities (M4) let owners pull instead. Herding cultures on good farmland drift to farming (75% → ~40% herders within a century), probably too fast: a balance question. Rates are guesses for the balance pass. Measured: ~18 ms per sim-year in Node; 47 years in 4 s at max speed in the browser.
+
+**D23 — Map modes** · Accepted (2026-11-30)
+Choice: modes Map (plain land), Population, Culture, Religion. Population is people per km² in 8 classed steps (< 0.05 … 5+, roughly log-spaced) on a single-hue orange ramp, light = sparse to dark = dense; orange, not blue, because the sea is blue. Culture and religion colour each province by its largest culture/religion using the data colours; the culture legend lists the 12 groups (cultures are shades of their group's hue). Empty provinces are grey. A hover readout names the value behind the colour, so colour is never the only cue. Colours are computed by a pure function (`render/modes.ts`) and applied as tints only where they changed, at most once per sim month or on a mode or game change; geometry is never rebuilt.
+Why: follows data-viz practice (sequential magnitude = one hue; identity backed by text); cheap enough to recolour 733 provinces every month at max speed.
+Trade-off: 65 cultures and 12 religions exceed what colour alone can distinguish; the readout and group legend carry identity. Some group hues are close (filed as an idea).
+
+**D24 — Change ledger for explanations** · Accepted (2026-11-30)
+Choice: the pop systems record every change by cause (births, deaths, migration, assimilation, conversion, job change) into a ledger: per province, per key (the total, or one culture/religion/job), deltas for the current month, the last full month, and a smoothed monthly trend (weight 1/n for the first n months, then 1/12). Moves record only the dimensions they change (a job change doesn't appear under culture). The ledger is UI data: sim logic never reads it, and it is not saved or hashed; after a load it starts empty and fills within a month. The region panel shows the trend × 12 as "/yr", and each row expands to its causes.
+Why: D14 requires every number to explain its change, with the parts adding up. Recording at the point of change makes that exact by construction (tested on the real map: for every province and key, last month's causes sum to the actual change). Smoothing hides the ±1-person RNG rounding.
+Trade-off: a few MB of sparse per-province maps; explanations are blank for the first month after a load.
+
+**D25 — Population history and charts** · Accepted (2026-11-30)
+Choice: a yearly `history` system samples people per province, per (province, culture), and per culture across the map. It is UI data like the ledger (D24): not read by sim logic, and not saved or hashed. Past 1,000 samples, every other sample is dropped and the interval doubles, so memory stays bounded however long a game runs (~1.5M numbers at most). Charts are hand-written SVG (no chart library, per D14): one series, 2px line, padded min–max y range shown as text, dates at both ends, hover crosshair with a date and value readout.
+Why: yearly is fine-grained enough for centuries-long trends and cheap (one pass over ~9k pops a year). A min–max range shows slow changes that a zero-based axis would flatten.
+Trade-off: history and ledger are lost on load until saves include them (filed as an idea). Charts are per province and culture only; world charts come with the demographics view.
+
+**D26 — World demographics view** · Accepted (2026-11-30)
+Choice: the world view has the same shape as a region summary and opens in the same side panel (World button, key W), replacing any selected province. It shows world population with its chart, the 10 biggest cultures (the rest as one "+N smaller" line), all religions and all jobs. Each row has its yearly change from the ledger summed over provinces (migration nets to zero), its causes, and a chart for the total and top cultures.
+Why: one panel and one rendering path for province and world; 10 cultures keeps the list readable out of 65.
+Trade-off: the world view and a province can't be open side by side.
+
+**D27 — Pop cap per province** · Accepted (2026-11-30)
+Choice: at most 64 pops per province (`pops.json` limits.maxPopsPerProvince). A move that would create a new pop in a full province doesn't happen that month; moves into existing pops are always allowed. Benchmarks in `bench/sim.perf.test.ts` (run by `npm test` and `npm run bench`) enforce the M3 target of one sim year in < 2 s.
+Why: measured over a 500-year run, the pop count stays at 6,500–9,000 (max 45 in one province) because assimilation and conversion merge small groups, so the cap is a safety net for extreme cases (god tools, mass migration). Measured (Node, this machine): starting world 6,608 pops, 35 ms per sim year; every inhabited province at the cap, 46,720 pops, 269 ms per sim year. Population reaches 13.3M by 3000 BCE, close to the ~14M world estimates.
+Trade-off: in a full province, new minorities can't appear until pops merge or die out. CI timing can vary, but the margin is ~7× even at the cap.
+
+**D28 — Starting polities and names** · Accepted (2026-11-30)
+Choice: hybrid formation. 25 attested sites around 3500 BCE are placed by hand in `polities.json` (one per province, each with a note), and all claim their capitals before any grows. The rest are generated, densest provinces first, from the culture's lifestyle: urban → city-state (1 province), farming → chiefdom (up to 3 provinces, ≥ 0.2 people/km²), herding → tribe (up to 6, ≥ 0.04/km²), foraging → none. A polity grows greedily into the densest unowned land neighbour of its culture. A polity's culture is its capital's largest culture, and its religion that culture's religion. Generated names join syllables from `names.json` per culture group (start + optional middle + end; a vowel meeting a vowel drops the second; at least 4 letters; unique), seeded by the capital's province id, so the starting world stays independent of the game seed (D21). Polities are saved (save format v2) and hashed. Political map mode (key L): culture colour, shaded by polity id; unowned land in the plain colour.
+Why: attested names where history has them, consistent invented names elsewhere; generation keeps ~245 polities believable and cheap to retune. Result: 25 city-states, 162 chiefdoms, 58 tribes on 581 of 733 provinces.
+Trade-off: modern province shapes make "one city-state = one province" coarse; v1 saves are rejected; polity borders are only shown by shade (filed as an idea).
+
+**D29 — Economy: food, goods, sharing and harvests** · Accepted (2026-11-30; replaces the D22 food model)
+Choice: a monthly `economy` system per province.
+
+- Food comes from farmers, herders and hunter-gatherers on land with diminishing returns (as in D22; farmer river capacity raised to 800/km), × this year's harvest. Goods come from artisans (12 people's worth each).
+- Output is pooled per province and shared by job weight: chief 2, priest 1.5, warrior 1.2, producers 1, slave 0.9. Chiefs eat first and slaves last; food and goods are conserved.
+- needsMet = 0.8 × food eaten + 0.2 × goods (each capped at 1), per job. Only food shortage kills.
+- Job change: producers (food jobs and artisans) move toward the job whose next worker adds the most value, valued by local scarcity: full below 0.9× need, then falling to 30% for food and 5% for goods above 1.1×. Surplus food keeps value (stores, fodder, tribute) while surplus goods barely do, so artisans level off near demand (~9% of people) instead of absorbing all surplus. Priests, warriors, chiefs and slaves grow and die at their province's average food rate, so their shares hold until tax, war and slavery (M4) drive them. This prevents a feedback loop seen in testing where well-fed specialists crowded out starving producers.
+- Migration compares the same job across provinces: needs met there × output of one more worker (producers), or needs met (others).
+- Harvest: drawn yearly on a 5° grid (8% bad years at 0.65, 8% good at 1.15, otherwise ±8%) and blended between grid points, so neighbours share droughts and bumper years. River-fed farmland is damped by 0.7 × its river share (irrigation, floods). Stored in state, saved and hashed (save v3).
+- Growth: births 3.7%, deaths 3.5%: +0.2%/yr when fed, with famines pulling the long-run average down.
+  Why: makes artisans and inequality matter, gives job change a real income signal, and produces regional famines and recoveries, so seeds diverge visibly. Measured over 500 years: 8.45M → 15.6M (estimate ~14M); Mesopotamia 1.6×, Egypt 1.15×, Europe and India ~2.2×; artisans ~9%; specialists steady.
+  Trade-off: more parameters (all in `pops.json`). The Nile grows slower than history suggests. Herders still drift to farming on good land (#31). Slaves shrink with the over-crowded cities they live in until the slavery mechanic (D9) exists.

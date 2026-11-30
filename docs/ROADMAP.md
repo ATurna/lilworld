@@ -35,18 +35,18 @@ Work top to bottom. Each item is one task/PR. A milestone is done when every acc
 - [x] Culture/religion/job data (historical where known, invented elsewhere; D4, D8) with validation
 - [x] Starting pops per province
 - [x] Systems: growth, job change, migration, assimilation, religion spread/mixing (tested individually)
-- [ ] Map modes: population, culture, religion
-- [ ] Region panel: population by culture, religion and job; each number explains why it's changing (D14)
-- [ ] Population-over-time charts per region and culture (D14)
-- [ ] World demographics view: biggest cultures, religions, jobs (D14)
-- [ ] Benchmark → set pop cap per province
+- [x] Map modes: population, culture, religion
+- [x] Region panel: population by culture, religion and job; each number explains why it's changing (D14)
+- [x] Population-over-time charts per region and culture (D14)
+- [x] World demographics view: biggest cultures, religions, jobs (D14)
+- [x] Benchmark → set pop cap per province
 
 **Accept:** 1 sim-year at max speed in < 2 s; populations visibly change over time; every panel number's explanation adds up to its change (test).
 
 ## M4 — Nations, economy, history
 
-- [ ] Polities (city-states, chiefdoms, tribes; D10) own provinces; unowned land; political map mode
-- [ ] Production/consumption → `needsMet`
+- [x] Polities (city-states, chiefdoms, tribes; D10) own provinces; unowned land; political map mode
+- [x] Production/consumption → `needsMet`
 - [ ] Tax, unrest, revolts
 - [ ] War AI + border changes
 - [ ] Chronicle panel

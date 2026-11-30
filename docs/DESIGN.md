@@ -37,7 +37,7 @@ A living world in the browser: pops are born, work, starve, migrate, convert and
 - Terrain includes desert: sparsely populated and slow to cross, never impassable.
 - Terrain is stored as measurements from the map build (D20): desert, mountain and steppe shares (0–1) and km of major rivers. Systems derive what they need from these (e.g. density, crossing cost) instead of a single terrain label.
 - Adjacency = shared land borders (`neighbours`) + sea crossings (`seaNeighbours`, kept separate so sea travel can cost more). Sea crossings are straits (coasts ≤ 50 km apart across open sea, found by the map build) plus named routes in `src/data/sea-routes.json`: Aegean islands, Crete, Cyprus, Gulf–Indus coast (Mesopotamia–Dilmun–Magan–Indus delta), English Channel, Irish Sea, Sicily–Tunisia. Islands beyond both stay isolated on purpose (Balearics, Gotland, Socotra).
-- Map modes: political, population, culture, religion, unrest.
+- Map modes: political, population, culture, religion, unrest. Population, culture and religion exist since M3 (D23): toolbar buttons and keys M/P/C/R, a legend, and a hover readout naming the value behind each colour (e.g. "Basra: Sumerian 100%").
 
 ### 2. Time
 
@@ -48,16 +48,16 @@ A living world in the browser: pops are born, work, starve, migrate, convert and
 
 ### 3. Pops
 
-- Pop = unique (province, culture, religion, job).
+- Pop = unique (province, culture, religion, job). At most 64 pops per province (D27); a move that would create one more waits.
 - Fields: `size, cultureId, religionId, job, wealth, needsMet (0–1), unrest (0–1)`.
 - Jobs: farmer, herder, hunter-gatherer, artisan, warrior, priest, chief, slave.
-- Monthly (D22): food → growth/decline from `needsMet`; job change toward better income; migration to better neighbouring provinces; slow assimilation/conversion toward owner's culture/religion (the local majority until polities exist in M4). Until the M4 economy, needsMet comes from a simple land-and-food model: food jobs farm land with diminishing returns that depend on terrain.
+- Monthly (D22): food → growth/decline from `needsMet`; job change toward better income; migration to better neighbouring provinces; slow assimilation/conversion toward owner's culture/religion (the local majority until polities exist in M4). needsMet comes from the economy (§6, D29); job change follows the value of a worker's output.
 - Unrest rises from unmet needs and culture/religion mismatch with owner.
 - **Starting world (D21):** each culture has homeland anchor points and a lifestyle (urban, farming, herding, foraging). Cultures spread from their anchors over the adjacency graph (distance, made dearer by desert, mountains and sea); each province takes the nearest culture, and the runner-up becomes a minority near borders. Province population = area × lifestyle density × open-land factor (desert and mountains thin it) + km of major river × river bonus, split into one pop per job by the lifestyle's job mix, with the culture's religion. ~8.5M people in ~6,900 pops. Numbers live in `src/data/start.json`. Isolated islands start empty.
 - **Priorities (D14):** assimilation, migration, job changes and seeing who lives where are the core of the pop system. When trading off M3 work, these come first.
-- **Region panel:** population broken down by culture, religion and job. Every number is clickable and explains why it is changing (e.g. "+120/yr: births +300, migration −150, assimilation −30").
-- **Population charts:** small population-over-time charts per region and per culture. History is sampled at a fixed interval (set by benchmark in M3), not every tick.
-- **World demographics view:** biggest cultures, religions and jobs across the map. The era summary (Setting) reuses it.
+- **Region panel:** population broken down by culture, religion and job. Every number is clickable and explains why it is changing (e.g. "+120/yr: births +300, migration −150, assimilation −30"). Changes are a smoothed yearly trend (≈ last 12 months) from a change ledger the systems write (D24); causes are births, deaths, migration, assimilation, conversion, job change.
+- **Population charts:** small population-over-time charts per region and per culture. History is sampled yearly (D25), not every tick; the region panel shows the province total and, in an expanded culture row, that culture in the province. World totals per culture are kept for the world demographics view.
+- **World demographics view:** biggest cultures, religions and jobs across the map. The era summary (Setting) reuses it. Opened with the World button or key W, in the side panel (D26): world population with chart, the 10 biggest cultures (the rest summed), all religions and jobs, each with its yearly change, causes and chart.
 
 ### 4. Cultures and religions
 
@@ -73,14 +73,16 @@ A living world in the browser: pops are born, work, starve, migrate, convert and
 
 ### 6. Economy
 
-- Province output (food, goods) = f(pops by job, terrain).
-- Pops consume locally → `needsMet`. No global market in v1.
+- Province output (food, goods) = f(pops by job, terrain, harvest) (D29). Food from farmers, herders and hunter-gatherers on land with diminishing returns; goods from artisans.
+- Pops consume locally → `needsMet`. Output is pooled per province and shared by job weight (chiefs eat first, slaves last); needsMet = 80% food + 20% goods. Only food shortage kills. No global market in v1.
+- Harvests vary yearly by region (shared droughts and bumper years); river-fed farmland is partly shielded. The region panel shows harvest, food and goods as shares of need.
 
 ### 7. Nations
 
 - A few hundred polities at start: city-states, chiefdoms and tribes.
 - `id, name, kind (city-state | chiefdom | tribe), primaryCultureId, religionId, provinceIds[], treasury`.
 - Known tribes are fierce, loosely organised nations. Remote areas are unowned.
+- Starting polities (D28): ~25 attested sites placed by hand (Uruk, Ur, Kish, Susa, Nekhen, Pe, Nagar, Byblos, Harappa, Maykop, Talianki…), then generated from the starting pops: urban cultures found city-states (1 province), farming cultures chiefdoms (≤ 3 provinces), herding cultures tribes (≤ 6), grown over dense neighbouring provinces of the same culture; foragers and sparse land stay unowned. ~245 polities on ~80% of provinces. Names are generated from per-culture-group syllables (`names.json`). Political map mode (key L).
 - Everyone starts at peace.
 - Tax from pops. Simple AI: strong vs weaker neighbour → chance of war; resolved by warrior strength over time; provinces transfer.
 - High-unrest provinces can revolt and form new nations.
@@ -124,4 +126,3 @@ Procedural world/history gen · global markets/trade/industry (except the slave 
 
 - Slavery rules (§5) → before M4.
 - Tech numbers (research cost, bonus sizes) and what counts as a "trade link" / tin region → before M4.
-- Max pops per province → set by benchmark in M3.

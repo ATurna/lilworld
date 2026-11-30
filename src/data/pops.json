@@ -5,7 +5,7 @@
       "farmer": {
         "feeds": 1.5,
         "perKm2": 2.0,
-        "perRiverKm": 500,
+        "perRiverKm": 800,
         "desert": 0.02,
         "mountain": 0.3,
         "steppe": 0.05
@@ -28,9 +28,36 @@
       }
     }
   },
+  "economy": {
+    "foodNeedWeight": 0.8,
+    "goodsPerArtisan": 12,
+    "surplusValue": {
+      "food": 0.3,
+      "goods": 0.05
+    },
+    "shares": {
+      "farmer": 1,
+      "herder": 1,
+      "hunter_gatherer": 1,
+      "artisan": 1,
+      "warrior": 1.2,
+      "priest": 1.5,
+      "chief": 2,
+      "slave": 0.9
+    }
+  },
+  "harvest": {
+    "cellDegrees": 5,
+    "spread": 0.08,
+    "badChance": 0.08,
+    "bad": 0.65,
+    "goodChance": 0.08,
+    "good": 1.15,
+    "riverDamping": 0.7
+  },
   "growth": {
-    "birthRate": 0.035,
-    "deathRate": 0.034,
+    "birthRate": 0.037,
+    "deathRate": 0.035,
     "hungerDeathRate": 0.3
   },
   "jobChange": {
@@ -48,5 +75,8 @@
   },
   "conversion": {
     "yearlyRate": 0.005
+  },
+  "limits": {
+    "maxPopsPerProvince": 64
   }
 }

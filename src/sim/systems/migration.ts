@@ -1,11 +1,13 @@
 /**
- * Migration (DESIGN §3, D22): people move to the neighbouring province with the best prospects
- * for their job (needsMet × food from one more worker; needsMet alone for other jobs). Sea
+ * Migration (DESIGN §3, D22, D29): people move to the neighbouring province with the best
+ * prospects for their job (needs met there × output of one more worker for producers; needs met
+ * alone for other jobs). Sea
  * crossings and desert destinations slow it; empty land counts as fully fed, so it draws settlers.
  * Slaves don't migrate.
  */
 import type { MapData } from '../map';
 import { Job, type SimState } from '../state';
+import { Cause } from '../ledger';
 import type { System } from '../tick';
 import { applyMoves, JOB_COUNT, planMove, wholePeople, type PopContext } from './context';
 
@@ -15,16 +17,16 @@ export function createMigrationSystem(ctx: PopContext): System {
     cadence: 'monthly',
     run: (state, map) => {
       planMigration(ctx, state, map);
-      applyMoves(ctx, state.pops);
+      applyMoves(ctx, state.pops, Cause.Migration);
     },
   };
 }
 
 function prospects(ctx: PopContext, province: number, job: number): number {
-  const fed = ctx.needsMet[province] ?? 0;
-  return ctx.content.pops.foodJobs[job]
-    ? fed * (ctx.marginal[province * JOB_COUNT + job] ?? 0)
-    : fed;
+  const k = province * JOB_COUNT + job;
+  const met = ctx.jobNeeds[k] ?? 0;
+  // Producers also weigh what one more worker makes there (free land, scarce goods).
+  return job === Job.Artisan || ctx.content.pops.foodJobs[job] ? met * (ctx.marginal[k] ?? 0) : met;
 }
 
 function planMigration(ctx: PopContext, state: SimState, map: MapData): void {

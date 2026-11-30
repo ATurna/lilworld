@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { createState, findPop, Job } from '../../../src/sim/state';
 import { createPopContext } from '../../../src/sim/systems/context';
-import { createFoodSystem } from '../../../src/sim/systems/food';
+import { createEconomySystem as createFoodSystem } from '../../../src/sim/systems/economy';
 import { createJobSystem } from '../../../src/sim/systems/jobs';
 import { add, people, realContent, rowMap, withPopParams } from '../helpers';
 
@@ -38,6 +38,23 @@ describe('job change', () => {
       add(s, { job: Job.Herder, size: 100 });
     });
     expect(people(s, (id) => s.pops.job[id] === Job.Herder)).toBeGreaterThan(100);
+  });
+
+  test('farmers take up crafts while goods are short, and stop once there are enough', () => {
+    const artisans = (months_: number) => {
+      const s = months(
+        months_,
+        (s) => {
+          add(s, { job: Job.Farmer, size: 10_000 });
+          add(s, { job: Job.Artisan, size: 10 });
+        },
+        0.05,
+      );
+      return people(s, (id) => s.pops.job[id] === Job.Artisan);
+    };
+    const enough = 10_000 / realContent.pops.goodsPerArtisan;
+    expect(artisans(6)).toBeGreaterThan(100);
+    expect(artisans(240)).toBeLessThan(enough * 1.5);
   });
 
   test('specialists and slaves keep their jobs', () => {
