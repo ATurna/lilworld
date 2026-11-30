@@ -88,11 +88,20 @@ describe('planMerges', () => {
     expect(groups[0]).toBe(groups[1]);
   });
 
-  test('a same-country option beats a cross-country one', () => {
+  test('tiny enclaves join the land around them, not their country across the sea', () => {
     const groups = planMerges([
-      region(500, 'A', 'tiny', [1], [2]), // touches B, near A across the sea
+      region(500, 'A', 'enclave', [1], [2]), // touches B by land, near A across the sea (Ceuta)
       region(10_000, 'B', 'b', [0]),
       region(30_000, 'A', 'a', []),
+    ]);
+    expect(groups[0]).toBe(groups[1]);
+  });
+
+  test('a same-country land neighbour beats everything', () => {
+    const groups = planMerges([
+      region(500, 'A', 'tiny', [1, 2]),
+      region(10_000, 'B', 'b', [0]),
+      region(30_000, 'A', 'a', [0]),
     ]);
     expect(groups[0]).toBe(groups[2]);
   });

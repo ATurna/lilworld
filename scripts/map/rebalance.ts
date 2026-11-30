@@ -70,13 +70,14 @@ export interface MergeRegion {
 /**
  * Greedy merge: repeatedly take the smallest group under MERGE_BELOW_KM2 and join it to its
  * smallest same-country neighbour group. Tiny groups (< TINY_BELOW_KM2) fall back to, in order:
- * same-country across the sea, any country by land, any country across the sea. Returns a group
+ * any country by land, same country across the sea, any country across the sea. Returns a group
  * index per region (0..groups-1, in order of first appearance). Regions with no option stay alone.
  */
+/** Land beats sea for tiny regions, so enclaves (Ceuta) join the land around them. */
 const MERGE_PASSES = [
   { key: 'neighbours', sameCountry: true, tinyOnly: false },
-  { key: 'nearby', sameCountry: true, tinyOnly: true },
   { key: 'neighbours', sameCountry: false, tinyOnly: true },
+  { key: 'nearby', sameCountry: true, tinyOnly: true },
   { key: 'nearby', sameCountry: false, tinyOnly: true },
 ] as const;
 

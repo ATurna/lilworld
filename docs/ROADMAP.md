@@ -17,7 +17,7 @@ Work top to bottom. Each item is one task/PR. A milestone is done when every acc
 - [x] PixiJS render, pan/zoom
 - [x] Region size rebalance toward ~20–40k km² in the map build (D7)
 - [x] Hover highlight; click → province panel (name, country)
-- [ ] Adjacency (land borders + straits/sea routes, D7) computed at build time, stored with the asset
+- [x] Adjacency (land borders + straits/sea routes, D7) computed at build time, stored with the asset
 
 **Accept:** whole map scope at 60 fps pan/zoom on a mid-range PC; asset < 5 MB gzipped.
 
