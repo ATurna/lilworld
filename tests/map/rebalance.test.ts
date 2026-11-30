@@ -4,6 +4,7 @@ import {
   polygonsAreaKm2,
   ringAreaKm2,
   splitCount,
+  type Density,
   type MergeRegion,
 } from '../../scripts/map/rebalance';
 
@@ -31,14 +32,25 @@ describe('area', () => {
 
 describe('split rules', () => {
   test('normal regions split above 60k km² into ~30k pieces', () => {
-    expect(splitCount(59_000, false)).toBe(1);
-    expect(splitCount(61_000, false)).toBe(2);
-    expect(splitCount(150_000, false)).toBe(5);
+    expect(splitCount(59_000, 'normal')).toBe(1);
+    expect(splitCount(61_000, 'normal')).toBe(2);
+    expect(splitCount(150_000, 'normal')).toBe(5);
   });
 
   test('deserts may stay larger', () => {
-    expect(splitCount(150_000, true)).toBe(1);
-    expect(splitCount(600_000, true)).toBe(5);
+    expect(splitCount(150_000, 'desert')).toBe(1);
+    expect(splitCount(600_000, 'desert')).toBe(5);
+  });
+
+  test('river valleys split fine (~7.5k pieces)', () => {
+    expect(splitCount(11_000, 'valley')).toBe(1);
+    expect(splitCount(13_000, 'valley')).toBe(2);
+    expect(splitCount(75_000, 'valley')).toBe(10);
+  });
+
+  test('steppe stays coarse (~80k pieces)', () => {
+    expect(splitCount(110_000, 'steppe')).toBe(1);
+    expect(splitCount(240_000, 'steppe')).toBe(3);
   });
 });
 
@@ -49,7 +61,8 @@ describe('planMerges', () => {
     code: string,
     neighbours: number[],
     nearby: number[] = [],
-  ): MergeRegion => ({ areaKm2, country, code, neighbours, nearby });
+    density: Density = 'normal',
+  ): MergeRegion => ({ areaKm2, country, density, code, neighbours, nearby });
 
   test('merges small regions into the smallest same-country neighbour', () => {
     // 0 (5k) touches 1 (30k) and 2 (10k); all same country → 0 joins 2, then 2+0 (15k) joins 1.
@@ -108,6 +121,30 @@ describe('planMerges', () => {
 
   test('large regions are left alone', () => {
     const groups = planMerges([region(25_000, 'A', 'a', [1]), region(25_000, 'A', 'b', [0])]);
+    expect(groups[0]).not.toBe(groups[1]);
+  });
+
+  test('merge thresholds follow density: valleys stay small, steppe grows', () => {
+    const valley = planMerges([
+      region(6_000, 'A', 'a', [1], [], 'valley'),
+      region(6_000, 'A', 'b', [0], [], 'valley'),
+    ]);
+    expect(valley[0]).not.toBe(valley[1]);
+    const steppe = planMerges([
+      region(30_000, 'A', 'a', [1], [], 'steppe'),
+      region(30_000, 'A', 'b', [0], [], 'steppe'),
+    ]);
+    expect(steppe[0]).toBe(steppe[1]);
+  });
+
+  test('prefers a same-density neighbour over a smaller one of another density', () => {
+    // n1 (15k, normal) touches v (10k, valley) and n2 (40k, normal): it joins n2.
+    const groups = planMerges([
+      region(15_000, 'A', 'n1', [1, 2]),
+      region(10_000, 'A', 'v', [0], [], 'valley'),
+      region(40_000, 'A', 'n2', [0]),
+    ]);
+    expect(groups[0]).toBe(groups[2]);
     expect(groups[0]).not.toBe(groups[1]);
   });
 
