@@ -6,14 +6,14 @@ Docs: `docs/DESIGN.md` (what), `docs/ROADMAP.md` (order + acceptance criteria), 
 ## Communication
 
 - Ask before implementing when a requirement is ambiguous or a design choice isn't covered by the docs. Batch questions; offer options with a recommended one.
-- Don't invent features or expand scope. Out-of-scope ideas go in the final report under "Suggestions", not into code.
+- Don't invent features or expand scope. Out-of-scope ideas become GitHub issues labelled `idea` (check for duplicates first), not code; list their links under "Suggestions". Approved ideas move into ROADMAP.md.
 - Final report for every task, in this format and nothing more:
   ```
   Done: <1–3 lines>
   Files: <changed files>
   Checks: lint/typecheck/test/build — pass/fail
   Decisions needed: <none | list>
-  Suggestions: <none | list>
+  Suggestions: <none | idea issue links>
   ```
 
 ## Working style
