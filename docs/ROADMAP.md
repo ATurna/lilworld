@@ -52,7 +52,7 @@ Work top to bottom. Each item is one task/PR. A milestone is done when every acc
 - [x] Treasury spending: warrior upkeep, feeding dependants, famine relief, feasting, offerings (D30)
 - [x] Chronicle panel (D33)
 - [x] Tech tree: automatic research, spread from neighbours, bonuses (D11, D34)
-- [ ] Treasury builds monuments and irrigation works (D30)
+- [x] Treasury builds monuments and irrigation works (D30)
 - [ ] Slavery and slave trade (D9)
 - [ ] 3000 BCE era summary (reuses world demographics view); stop or continue (D5)
 

@@ -102,6 +102,16 @@ describe('chronicle entries (D33)', () => {
     expect(chronicleEntries(t, map, all(['war']), ['Farming', 'Irrigation'])).toEqual([]);
   });
 
+  test('monuments: raised, then enlarged (D30)', () => {
+    const t = world([ev(31, 'monument', 1, 0, 1), ev(62, 'monument', 1, 0, 2)]);
+    const entries = chronicleEntries(t, map, all(['monument']));
+    expect(entries.map(lineText)).toEqual([
+      '4 Mar 3500 BCE: Uruk enlarged the monuments of P1',
+      '1 Feb 3500 BCE: Uruk raised a monument at P1',
+    ]);
+    expect(chronicleEntries(t, map, all(['war']))).toEqual([]);
+  });
+
   test('formatDuration', () => {
     expect(formatDuration(0)).toBe('under a month');
     expect(formatDuration(31)).toBe('1 mo');

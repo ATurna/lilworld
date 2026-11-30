@@ -97,8 +97,9 @@ Polities spend their treasury on what early states did, in a fixed monthly prior
 - Granaries / famine relief: in bad harvests, treasury food goes to starving provinces (raises needsMet, lowers unrest).
 - Feasting / gifts: spend to lower unrest in a restless province (shown as "feasts" in the unrest breakdown).
 - Offerings: paid per person; they pull pops of other religions toward the polity's religion.
-- Monuments (needs monumental building, §8): a permanent small unrest reduction in the province; logged in the chronicle.
-- Irrigation works (needs irrigation, §8): raise a province's farmland capacity.
+- Monuments (needs monumental building, §8): levels 1–5 in a province, each a small unrest reduction ("monuments" in the unrest breakdown); logged in the chronicle.
+- Irrigation works (needs irrigation, §8): levels 1–5, each raising a province's farmland capacity and shielding its harvest; a captured province loses a level.
+- Both cost monthly upkeep per level; unkept works (or works on unowned land) may lose a level. One work a month per polity, only while it keeps a reserve of a year's upkeep.
 - Long-distance trade and tribute are out of v1 scope (Later).
 
 ### 8. Technology

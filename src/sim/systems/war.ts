@@ -304,6 +304,9 @@ function capture(
   const W = ctx.content.pops.war;
   const pops = state.pops;
   state.provinces.ownerId[p] = attacker;
+  // Fighting wrecks irrigation works (D30).
+  const irrigation = state.provinces.irrigation;
+  irrigation[p] = Math.max(0, (irrigation[p] ?? 0) - ctx.content.pops.building.captureLoss);
   t.provinces[attacker] = (t.provinces[attacker] ?? 0) + 1;
   t.provinces[defender] = (t.provinces[defender] ?? 0) - 1;
   state.events.push({

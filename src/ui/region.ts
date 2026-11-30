@@ -46,7 +46,7 @@ export interface ProvinceEconomy {
 /** Province unrest (D31): current average and the parts of the target it is moving toward. */
 export interface ProvinceUnrest {
   level: number;
-  /** Signed, in UnrestPart order (hunger, culture, religion, tax, warriors, feasts). */
+  /** Signed, in UnrestPart order (hunger, culture, religion, tax, warriors, feasts, tech, monuments). */
   parts: readonly number[];
 }
 
@@ -58,6 +58,7 @@ const UNREST_PART_NAMES = [
   'warriors',
   'feasts',
   'tech',
+  'monuments',
 ];
 
 /** The owner's techs (D34): names of those learned since the start, and total bonuses. */
@@ -102,6 +103,8 @@ export interface RegionSummary {
   unrest?: ProvinceUnrest;
   /** The owner's techs (D34); absent for unowned land and the world view. */
   techs?: ProvinceTechs;
+  /** "Monuments 2 · irrigation 3" (D30); absent when the province has neither. */
+  works?: string;
   /** Sim day of each history sample. */
   days: readonly number[];
   total: RegionRow;
@@ -160,6 +163,12 @@ export function regionSummary(
             .map((t) => t.name),
           bonus: TECH_BONUS_KEYS.map((_, k) => techBonus(techList, mask, k as TechBonusKind)),
         };
+  const monuments = state.provinces.monuments[province] ?? 0;
+  const irrigation = state.provinces.irrigation[province] ?? 0;
+  const works =
+    monuments + irrigation > 0
+      ? `Monuments ${String(monuments)} · irrigation ${String(irrigation)}`
+      : undefined;
   const cultures = rows(Dim.Culture, content.cultures);
   for (const c of cultures)
     c.series = provinceCultureSeries(history, province, c.key - ledgerKey(Dim.Culture, 0));
@@ -167,6 +176,7 @@ export function regionSummary(
     ...(economy ? { economy } : {}),
     ...(unrest ? { unrest } : {}),
     ...(techs ? { techs } : {}),
+    ...(works ? { works } : {}),
     days: history.days,
     total: {
       ...row(TOTAL_KEY, 'Population', '', total),

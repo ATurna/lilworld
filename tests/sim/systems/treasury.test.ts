@@ -161,3 +161,126 @@ describe('treasury spending (D30)', () => {
     }
   });
 });
+
+describe('treasury building (D30)', () => {
+  const B = realContent.pops.building;
+  const T = realContent.tech;
+  const IRRIGATION = 1 << T.irrigationTech;
+  const MONUMENTS = 1 << T.monumentTech;
+  const build = (over: Partial<typeof B> = {}) =>
+    params({ building: { ...B, ...over }, offeringCost: 0, feastCost: 0 });
+
+  /** Polity 0 with 1,000 farmers in crowded province 0 and 2,000 in roomy province 1. */
+  function towns(treasury: number, techs: number): SimState {
+    const s = polity(treasury);
+    s.polities.techs[0] = techs;
+    add(s, { province: 0, size: 1000 });
+    add(s, { province: 1, size: 2000 });
+    return s;
+  }
+
+  test('nothing is built without the techs', () => {
+    const s = towns(1e9, 0);
+    spend(s, build());
+    expect(Array.from(s.provinces.irrigation)).toEqual([0, 0, 0]);
+    expect(Array.from(s.provinces.monuments)).toEqual([0, 0, 0]);
+  });
+
+  test('irrigation goes to the most crowded farmland, one work a month, priced by people × level', () => {
+    const s = towns(1e9, IRRIGATION | MONUMENTS);
+    s.provinces.irrigation[0] = 2;
+    const before = s.polities.treasury[0] ?? 0;
+    const { ctx } = spend(s, build({ irrigationUpkeep: 0 }));
+    expect(Array.from(s.provinces.irrigation)).toEqual([3, 0, 0]);
+    expect(Array.from(s.provinces.monuments)).toEqual([0, 0, 0]);
+    // Besides the work, only famine relief for crowded province 0 was paid.
+    const relief = (ctx.relief[0] ?? 0) + (ctx.relief[1] ?? 0);
+    expect(before - (s.polities.treasury[0] ?? 0) - relief).toBeCloseTo(
+      1000 * B.irrigationCost * 3,
+      6,
+    );
+  });
+
+  test('a monument in the most populous province when no farmland is crowded enough; logged', () => {
+    const s = towns(1e9, IRRIGATION | MONUMENTS);
+    spend(s, build({ irrigateAbove: 10 }));
+    expect(Array.from(s.provinces.monuments)).toEqual([0, 1, 0]);
+    expect(s.events).toEqual([{ day: 0, type: 'monument', province: 1, polity: 0, other: 1 }]);
+  });
+
+  test('works stop at maxLevel', () => {
+    const s = towns(1e9, IRRIGATION | MONUMENTS);
+    s.provinces.irrigation[0] = B.maxLevel;
+    s.provinces.irrigation[1] = B.maxLevel;
+    s.provinces.monuments[0] = B.maxLevel;
+    s.provinces.monuments[1] = B.maxLevel;
+    spend(s, build({ irrigationUpkeep: 0 }));
+    expect(Array.from(s.provinces.irrigation)).toEqual([B.maxLevel, B.maxLevel, 0]);
+    expect(Array.from(s.provinces.monuments)).toEqual([B.maxLevel, B.maxLevel, 0]);
+  });
+
+  test('a reserve of reserveMonths of upkeep is kept', () => {
+    const upkeep = 100 * realContent.pops.warriorUpkeep;
+    // 2,100 people in roomy province 1 (no relief needed): the monument costs this.
+    const cost = 2100 * B.monumentCost;
+    const run = (extra: number) => {
+      const s = polity(upkeep + B.reserveMonths * upkeep + cost + extra);
+      s.polities.techs[0] = MONUMENTS;
+      add(s, { province: 1, size: 2000 });
+      add(s, { province: 1, job: Job.Warrior, size: 100 });
+      spend(s, build());
+      return s.provinces.monuments[1];
+    };
+    expect(run(-1)).toBe(0);
+    expect(run(1)).toBe(1);
+  });
+
+  test('unkept works lose levels; paid works stay; unowned land always decays', () => {
+    const run = (treasury: number) => {
+      const s = towns(treasury, 0);
+      s.provinces.irrigation[0] = 3;
+      s.provinces.irrigation[2] = 2;
+      s.provinces.monuments[1] = 4;
+      s.provinces.monuments[2] = 1;
+      spend(s, build({ irrigationDecay: 1, monumentDecay: 1 }));
+      return [Array.from(s.provinces.irrigation), Array.from(s.provinces.monuments)];
+    };
+    expect(run(1e9)).toEqual([
+      [3, 0, 1],
+      [0, 4, 0],
+    ]);
+    expect(run(0)).toEqual([
+      [2, 0, 1],
+      [0, 3, 0],
+    ]);
+    // Decay is not a chronicle event.
+    const s = towns(0, 0);
+    s.provinces.monuments[1] = 2;
+    spend(s, build({ monumentDecay: 1 }));
+    expect(s.events).toEqual([]);
+  });
+
+  test('upkeep is charged per level per person for irrigation and monuments', () => {
+    const s = polity(1e6);
+    add(s, { province: 1, size: 2000 });
+    s.provinces.irrigation[1] = 3;
+    s.provinces.monuments[1] = 2;
+    spend(s, build());
+    expect(1e6 - (s.polities.treasury[0] ?? 0)).toBeCloseTo(
+      2000 * (3 * B.irrigationUpkeep + 2 * B.monumentUpkeep),
+      6,
+    );
+  });
+
+  test('monuments take monumentCalm per level off the unrest target', () => {
+    const s = polity(0);
+    s.provinces.monuments[1] = 2;
+    add(s, { province: 1, culture: 5, size: 1000 });
+    const { ctx } = spend(s);
+    createUnrestSystem(ctx).run(s, map);
+    expect(ctx.unrestParts[1 * UNREST_PARTS + UnrestPart.Monuments]).toBeCloseTo(
+      -2 * B.monumentCalm,
+      9,
+    );
+  });
+});

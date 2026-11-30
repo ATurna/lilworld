@@ -117,3 +117,17 @@ describe('techs line (D34)', () => {
     );
   });
 });
+
+describe('works line (D30)', () => {
+  test('monument and irrigation levels, only when a province has either', () => {
+    const map = rowMap(2, []);
+    const s = createState(map, 1);
+    add(s, { size: 100 });
+    add(s, { province: 1, size: 100 });
+    s.provinces.monuments[0] = 2;
+    const works = (p: number) =>
+      regionSummary(s, realContent, createLedger(), createHistory(), p).works;
+    expect(works(0)).toBe('Monuments 2 · irrigation 0');
+    expect(works(1)).toBeUndefined();
+  });
+});

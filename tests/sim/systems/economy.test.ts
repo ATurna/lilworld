@@ -73,6 +73,26 @@ describe('economy: food (land, diminishing returns, harvest)', () => {
     expect(drop(0)).toBeCloseTo(0.4);
     expect(drop(200)).toBeLessThan(0.4 * (1 - P.harvestRiverDamping * 0.5));
   });
+
+  test('irrigation works add farmer capacity and shield the harvest (D30)', () => {
+    const B = P.building;
+    const at2 = (level: number, harvest = 1) =>
+      run(rowMap(1, []), (s) => {
+        s.provinces.irrigation[0] = level;
+        s.provinces.harvest[0] = harvest;
+        add(s, { size: 1000 });
+        add(s, { job: Job.Herder, size: 10 });
+      }).ctx;
+    const base = at2(0);
+    const irrigated = at2(3);
+    expect(at(irrigated.capacity, 0, Job.Farmer) / at(base.capacity, 0, Job.Farmer)).toBeCloseTo(
+      1 + 3 * B.irrigationCapacity,
+    );
+    expect(at(irrigated.capacity, 0, Job.Herder)).toBe(at(base.capacity, 0, Job.Herder));
+    const drop = (level: number) =>
+      1 - (at2(level, 0.6).foodRatio[0] ?? 0) / (at2(level, 1).foodRatio[0] ?? 0);
+    expect(drop(3)).toBeLessThan(drop(0));
+  });
 });
 
 describe('economy: goods, sharing and needs (D29)', () => {

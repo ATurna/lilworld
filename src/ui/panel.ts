@@ -133,11 +133,15 @@ export function createPanel(root: HTMLElement, onClose: () => void): Panel {
     const techs = document.createElement('p');
     techs.className = 'region-why region-economy';
     if (region.techs) techs.textContent = formatTechs(region.techs);
+    const works = document.createElement('p');
+    works.className = 'region-why region-economy';
+    if (region.works) works.textContent = region.works;
     body.replaceChildren(
       rowEl('total', region.total),
       ...(region.economy ? [econ] : []),
       ...(region.unrest ? [unrest] : []),
       ...(region.techs ? [techs] : []),
+      ...(region.works ? [works] : []),
       chart(region.total.series ?? []),
       section('Cultures', 'culture', region.cultures, region.otherCultures),
       section('Religions', 'religion', region.religions),
