@@ -14,7 +14,7 @@ Work top to bottom. Each item is one task/PR. A milestone is done when every acc
 ## M1 — Map
 
 - [x] Natural Earth admin-1 within the map scope (D7) → simplified compact asset in `public/` (scripted, reproducible)
-- [ ] PixiJS render, pan/zoom
+- [x] PixiJS render, pan/zoom
 - [ ] Hover highlight; click → province panel (name, country)
 - [ ] Adjacency (land borders + straits/sea routes, D7) computed at build time, stored with the asset
 

@@ -1,12 +1,21 @@
+html,
 body {
   margin: 0;
+  height: 100%;
+  overflow: hidden;
   font-family: system-ui, sans-serif;
-  background: #10141a;
+  background: #1d3557;
   color: #e6e6e6;
 }
 
-#app {
+#app canvas {
+  display: block;
+  touch-action: none;
+}
+
+#app.error {
   display: grid;
   place-items: center;
-  min-height: 100vh;
+  height: 100%;
+  padding: 2rem;
 }
