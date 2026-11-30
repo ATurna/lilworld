@@ -8,6 +8,7 @@ import {
   recordMove,
   recordPop,
 } from '../../src/sim/ledger';
+import { createHistory, recordYear } from '../../src/sim/history';
 import { createState, Job } from '../../src/sim/state';
 import { formatChange, formatPeople, regionSummary } from '../../src/ui/region';
 import { add, realContent, rowMap } from '../sim/helpers';
@@ -22,7 +23,10 @@ describe('region summary', () => {
   recordPop(ledger, 0, 2, 1, Job.Farmer, Cause.Deaths, -8);
   recordMove(ledger, Cause.Assimilation, 1, 0, 5, 1, Job.Herder, 0, 2, 1, Job.Herder);
   closeMonth(ledger);
-  const r = regionSummary(s, realContent, ledger, 0);
+  const history = createHistory();
+  recordYear(history, s, 2, realContent.cultures.length);
+  recordYear(history, s, 2, realContent.cultures.length);
+  const r = regionSummary(s, realContent, ledger, history, 0);
 
   test('rows by culture, religion and job, largest first, with data names and colours', () => {
     expect(r.total.people).toBe(1000);
@@ -51,8 +55,15 @@ describe('region summary', () => {
     expect(ledger.provinces[0]?.has(ledgerKey(Dim.Job, Job.Farmer))).toBe(true);
   });
 
+  test('charts: total and culture series from history', () => {
+    expect(r.days).toEqual([0, 0]);
+    expect(r.total.series).toEqual([1000, 1000]);
+    expect(r.cultures[0]?.series).toEqual([700, 700]);
+    expect(r.jobs[0]?.series).toBeUndefined();
+  });
+
   test('empty province', () => {
-    const e = regionSummary(s, realContent, ledger, 1);
+    const e = regionSummary(s, realContent, ledger, history, 1);
     expect(e.total.people).toBe(0);
     expect(e.cultures).toEqual([]);
   });

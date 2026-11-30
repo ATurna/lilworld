@@ -30,7 +30,7 @@ body {
   border: 1px solid #3a4350;
   border-radius: 6px;
   box-shadow: 0 4px 16px rgb(0 0 0 / 40%);
-  max-height: calc(100vh - 6rem);
+  max-height: calc(100vh - 7rem);
   overflow-y: auto;
 }
 
@@ -249,4 +249,50 @@ body {
 .panel-body > .region-row summary {
   margin-top: 0.6rem;
   font-weight: 600;
+}
+
+.chart {
+  margin: 0.3rem 0 0.4rem;
+}
+
+.chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  cursor: crosshair;
+}
+
+.chart-line {
+  fill: none;
+  stroke: #e7a35a;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart-cross {
+  stroke: #6b7685;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart-dot {
+  fill: #e7a35a;
+  stroke: #141a22;
+  stroke-width: 2;
+}
+
+.chart-axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  color: #7d8796;
+}
+
+.chart-readout,
+.chart-empty {
+  font-size: 0.75rem;
+  color: #a9b3c1;
+  font-variant-numeric: tabular-nums;
 }

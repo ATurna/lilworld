@@ -3,6 +3,7 @@
  * each with its yearly change and the causes behind it. Pure; reads sim state and the ledger.
  */
 import type { Content } from '../sim/content';
+import { provinceCultureSeries, provinceSeries, type History } from '../sim/history';
 import {
   CAUSE_COUNT,
   CAUSE_NAMES,
@@ -25,9 +26,13 @@ export interface RegionRow {
   /** Smoothed change per year, and its parts (only causes with a visible effect). */
   yearly: number;
   causes: { name: string; yearly: number }[];
+  /** People per history sample, for the chart (total and cultures only). */
+  series?: readonly number[];
 }
 
 export interface RegionSummary {
+  /** Sim day of each history sample. */
+  days: readonly number[];
   total: RegionRow;
   cultures: RegionRow[];
   religions: RegionRow[];
@@ -38,6 +43,7 @@ export function regionSummary(
   state: SimState,
   content: Content,
   ledger: Ledger,
+  history: History,
   province: number,
 ): RegionSummary {
   const pops = state.pops;
@@ -75,9 +81,16 @@ export function regionSummary(
     });
     return out.sort((a, b) => b.people - a.people || a.key - b.key);
   };
+  const cultures = rows(Dim.Culture, content.cultures);
+  for (const c of cultures)
+    c.series = provinceCultureSeries(history, province, c.key - ledgerKey(Dim.Culture, 0));
   return {
-    total: row(TOTAL_KEY, 'Population', '', total),
-    cultures: rows(Dim.Culture, content.cultures),
+    days: history.days,
+    total: {
+      ...row(TOTAL_KEY, 'Population', '', total),
+      series: provinceSeries(history, province),
+    },
+    cultures,
     religions: rows(Dim.Religion, content.religions),
     jobs: rows(Dim.Job, content.jobs),
   };

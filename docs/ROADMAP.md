@@ -37,7 +37,7 @@ Work top to bottom. Each item is one task/PR. A milestone is done when every acc
 - [x] Systems: growth, job change, migration, assimilation, religion spread/mixing (tested individually)
 - [x] Map modes: population, culture, religion
 - [x] Region panel: population by culture, religion and job; each number explains why it's changing (D14)
-- [ ] Population-over-time charts per region and culture (D14)
+- [x] Population-over-time charts per region and culture (D14)
 - [ ] World demographics view: biggest cultures, religions, jobs (D14)
 - [ ] Benchmark → set pop cap per province
 
