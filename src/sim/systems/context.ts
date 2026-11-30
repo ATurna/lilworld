@@ -4,6 +4,7 @@
  * moves. Nothing here is saved; it is recomputed from SimState every month.
  */
 import type { Content } from '../content';
+import { createLedger, recordMove, type Cause, type Ledger } from '../ledger';
 import type { MapData } from '../map';
 import { next, type Rng } from '../rng';
 import { movePeople, type Job, type PopStore } from '../state';
@@ -24,6 +25,8 @@ export interface PopContext {
   marginal: Float64Array;
   /** Planned moves, applied together after planning so the order of pops doesn't matter. */
   moves: Moves;
+  /** Why numbers change, for the region panel (UI data; sim logic never reads it). */
+  ledger: Ledger;
 }
 
 export interface Moves {
@@ -46,6 +49,7 @@ export function createPopContext(content: Content): PopContext {
     capacity: new Float64Array(0),
     marginal: new Float64Array(0),
     moves: createMoves(256),
+    ledger: createLedger(),
   };
 }
 
@@ -104,19 +108,24 @@ export function planMove(
   m.job[i] = job;
 }
 
-/** Applies and clears the planned moves, in the order they were planned. */
-export function applyMoves(ctx: PopContext, pops: PopStore): void {
+/** Applies and clears the planned moves, in the order they were planned, recording each. */
+export function applyMoves(ctx: PopContext, pops: PopStore, cause: Cause): void {
   const m = ctx.moves;
   for (let i = 0; i < m.n; i++) {
-    movePeople(
-      pops,
-      m.from[i] ?? 0,
-      m.amount[i] ?? 0,
-      m.province[i] ?? 0,
-      m.culture[i] ?? 0,
-      m.religion[i] ?? 0,
-      (m.job[i] ?? 0) as Job,
-    );
+    const from = m.from[i] ?? 0;
+    const before = pops.size[from] ?? 0;
+    const fp = pops.province[from] ?? 0;
+    const fc = pops.culture[from] ?? 0;
+    const fr = pops.religion[from] ?? 0;
+    const fj = pops.job[from] ?? 0;
+    const tp = m.province[i] ?? 0;
+    const tc = m.culture[i] ?? 0;
+    const tr = m.religion[i] ?? 0;
+    const tj = m.job[i] ?? 0;
+    movePeople(pops, from, m.amount[i] ?? 0, tp, tc, tr, tj as Job);
+    // The whole pop moves when under one person would stay, so measure what actually moved.
+    const moved = before - (pops.alive[from] === 1 ? (pops.size[from] ?? 0) : 0);
+    if (moved > 0) recordMove(ctx.ledger, cause, moved, fp, fc, fr, fj, tp, tc, tr, tj);
   }
   m.n = 0;
 }

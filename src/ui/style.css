@@ -30,6 +30,8 @@ body {
   border: 1px solid #3a4350;
   border-radius: 6px;
   box-shadow: 0 4px 16px rgb(0 0 0 / 40%);
+  max-height: calc(100vh - 6rem);
+  overflow-y: auto;
 }
 
 .panel[hidden] {
@@ -184,4 +186,67 @@ body {
 
 .modes-readout:empty {
   display: none;
+}
+
+.panel-body h3 {
+  margin: 0.8rem 0 0.2rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #a9b3c1;
+}
+
+.region-row summary {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.1rem 0;
+  cursor: pointer;
+  list-style: none;
+  font-size: 0.9rem;
+}
+
+.region-row summary::-webkit-details-marker {
+  display: none;
+}
+
+.region-row summary:hover {
+  background: rgb(255 255 255 / 5%);
+}
+
+.region-swatch {
+  flex: none;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 2px;
+}
+
+.region-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.region-people,
+.region-change {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.region-change {
+  min-width: 4.5rem;
+  color: #a9b3c1;
+}
+
+.region-why {
+  margin: 0.1rem 0 0.3rem 1.1rem;
+  font-size: 0.8rem;
+  color: #a9b3c1;
+}
+
+.panel-body > .region-row summary {
+  margin-top: 0.6rem;
+  font-weight: 600;
 }
