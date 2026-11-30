@@ -1,0 +1,74 @@
+{
+  "lifestyles": [
+    {
+      "key": "urban",
+      "name": "Urban",
+      "density": 1.0,
+      "riverPerKm": 250,
+      "jobs": {
+        "farmer": 0.7,
+        "herder": 0.08,
+        "artisan": 0.08,
+        "warrior": 0.04,
+        "priest": 0.05,
+        "chief": 0.02,
+        "slave": 0.03
+      }
+    },
+    {
+      "key": "farming",
+      "name": "Farming",
+      "density": 0.5,
+      "riverPerKm": 60,
+      "jobs": {
+        "farmer": 0.82,
+        "herder": 0.08,
+        "hunter_gatherer": 0.03,
+        "artisan": 0.03,
+        "warrior": 0.02,
+        "priest": 0.01,
+        "chief": 0.01
+      }
+    },
+    {
+      "key": "herding",
+      "name": "Herding",
+      "density": 0.15,
+      "riverPerKm": 20,
+      "jobs": {
+        "herder": 0.75,
+        "farmer": 0.1,
+        "hunter_gatherer": 0.05,
+        "artisan": 0.02,
+        "warrior": 0.05,
+        "priest": 0.01,
+        "chief": 0.02
+      }
+    },
+    {
+      "key": "foraging",
+      "name": "Foraging",
+      "density": 0.03,
+      "riverPerKm": 4,
+      "jobs": {
+        "hunter_gatherer": 0.9,
+        "herder": 0.03,
+        "farmer": 0.02,
+        "warrior": 0.03,
+        "priest": 0.01,
+        "chief": 0.01
+      }
+    }
+  ],
+  "terrain": {
+    "desertDensity": 0.03,
+    "mountainDensity": 0.4
+  },
+  "spread": {
+    "desertCost": 3,
+    "mountainCost": 2,
+    "seaCost": 2.5,
+    "minorityKm": 250,
+    "maxMinorityShare": 0.3
+  }
+}

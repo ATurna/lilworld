@@ -18,6 +18,8 @@ const map = parseMap({
     name: `P${String(id)}`,
     country: 'A',
     areaKm2: 10_000,
+    lon: 0,
+    lat: 0,
     desert: 0,
     mountain: 0,
     riverKm: 0,

@@ -68,6 +68,12 @@
       "group": "two_rivers",
       "color": "#8e6e29",
       "historical": true,
+      "religion": "city_gods",
+      "lifestyle": "urban",
+      "anchors": [
+        [45.6, 31.3],
+        [47.5, 30.5]
+      ],
       "note": "Southern Mesopotamia; Uruk-period city builders, attested in their own texts by ~3200 BCE."
     },
     {
@@ -76,6 +82,12 @@
       "group": "two_rivers",
       "color": "#c8a641",
       "historical": true,
+      "religion": "city_gods",
+      "lifestyle": "farming",
+      "anchors": [
+        [43.1, 36.3],
+        [41.0, 36.5]
+      ],
       "note": "Northern Mesopotamia; 'Subartu' is the later Sumerian name for the north."
     },
     {
@@ -84,6 +96,12 @@
       "group": "two_rivers",
       "color": "#daca81",
       "historical": false,
+      "religion": "city_gods",
+      "lifestyle": "farming",
+      "anchors": [
+        [44.5, 32.6],
+        [44.8, 33.8]
+      ],
       "note": "Central Mesopotamia around Kish; stands in for early East Semitic speakers."
     },
     {
@@ -92,6 +110,12 @@
       "group": "highland_iranian",
       "color": "#8e3729",
       "historical": true,
+      "religion": "mountain_lords",
+      "lifestyle": "urban",
+      "anchors": [
+        [48.3, 32.2],
+        [52.5, 30.0]
+      ],
       "note": "Susiana and the southwest Iranian plateau; proto-Elamite period."
     },
     {
@@ -100,6 +124,9 @@
       "group": "highland_iranian",
       "color": "#a3472f",
       "historical": true,
+      "religion": "mountain_lords",
+      "lifestyle": "herding",
+      "anchors": [[46.0, 35.0]],
       "note": "Central Zagros highlands; Lullubi are attested later (~2300 BCE)."
     },
     {
@@ -108,6 +135,12 @@
       "group": "highland_iranian",
       "color": "#b85836",
       "historical": true,
+      "religion": "mountain_lords",
+      "lifestyle": "farming",
+      "anchors": [
+        [51.4, 34.0],
+        [55.0, 36.0]
+      ],
       "note": "Northern and central plateau; Aratta is the far highland land of Sumerian epics."
     },
     {
@@ -116,6 +149,12 @@
       "group": "highland_iranian",
       "color": "#c86e41",
       "historical": true,
+      "religion": "mountain_lords",
+      "lifestyle": "farming",
+      "anchors": [
+        [57.7, 28.7],
+        [60.5, 27.0]
+      ],
       "note": "Southeast Iran (Kerman, Jiroft); Marhashi is attested in 3rd-millennium texts."
     },
     {
@@ -124,6 +163,12 @@
       "group": "highland_iranian",
       "color": "#ce8656",
       "historical": false,
+      "religion": "great_mother",
+      "lifestyle": "farming",
+      "anchors": [
+        [58.5, 37.9],
+        [61.8, 37.6]
+      ],
       "note": "Kopet Dag foothills of Turkmenistan; inspired by the Namazga farming villages."
     },
     {
@@ -132,6 +177,12 @@
       "group": "highland_iranian",
       "color": "#d49c6b",
       "historical": false,
+      "religion": "animal_spirits",
+      "lifestyle": "foraging",
+      "anchors": [
+        [61.0, 42.0],
+        [65.5, 40.0]
+      ],
       "note": "Oxus (Amu Darya) valley and Kyzylkum fringes; inspired by Kelteminar hunter-fishers."
     },
     {
@@ -140,6 +191,13 @@
       "group": "highland_iranian",
       "color": "#dab081",
       "historical": false,
+      "religion": "mountain_lords",
+      "lifestyle": "farming",
+      "anchors": [
+        [65.6, 31.6],
+        [61.5, 30.9],
+        [69.2, 34.5]
+      ],
       "note": "Helmand basin and Afghan uplands; inspired by Mundigak and Shahr-i Sokhta."
     },
     {
@@ -148,6 +206,13 @@
       "group": "nile",
       "color": "#8e7f29",
       "historical": true,
+      "religion": "falcon_sun",
+      "lifestyle": "urban",
+      "anchors": [
+        [33.49, 25.17],
+        [30.24, 28.51],
+        [32.31, 24.42]
+      ],
       "note": "Nile valley south of the delta; Naqada culture."
     },
     {
@@ -156,6 +221,12 @@
       "group": "nile",
       "color": "#c8bd41",
       "historical": true,
+      "religion": "falcon_sun",
+      "lifestyle": "urban",
+      "anchors": [
+        [30.77, 30.72],
+        [29.5, 28.85]
+      ],
       "note": "Nile delta; Buto-Maadi culture."
     },
     {
@@ -164,6 +235,13 @@
       "group": "nile",
       "color": "#dad981",
       "historical": true,
+      "religion": "cattle_rain",
+      "lifestyle": "farming",
+      "anchors": [
+        [31.8, 21.8],
+        [30.5, 19.5],
+        [32.5, 15.8]
+      ],
       "note": "Lower Nubia; Ta-Seti is the Egyptian name for Nubia (A-Group culture)."
     },
     {
@@ -172,6 +250,12 @@
       "group": "saharan",
       "color": "#8e5529",
       "historical": true,
+      "religion": "cattle_rain",
+      "lifestyle": "herding",
+      "anchors": [
+        [22.0, 32.0],
+        [26.0, 29.0]
+      ],
       "note": "Western desert and Cyrenaica; Egyptian name for western neighbours."
     },
     {
@@ -180,6 +264,13 @@
       "group": "saharan",
       "color": "#b87736",
       "historical": false,
+      "religion": "cattle_rain",
+      "lifestyle": "herding",
+      "anchors": [
+        [10.0, 36.0],
+        [3.0, 36.5],
+        [-5.5, 34.5]
+      ],
       "note": "Maghreb coast and Tell; inspired by Capsian-descended Neolithic herders."
     },
     {
@@ -188,6 +279,12 @@
       "group": "saharan",
       "color": "#ce9a56",
       "historical": false,
+      "religion": "cattle_rain",
+      "lifestyle": "herding",
+      "anchors": [
+        [-6.5, 31.5],
+        [6.0, 35.3]
+      ],
       "note": "Atlas highlands; Berber-style invented name."
     },
     {
@@ -196,6 +293,13 @@
       "group": "saharan",
       "color": "#dab981",
       "historical": false,
+      "religion": "cattle_rain",
+      "lifestyle": "herding",
+      "anchors": [
+        [-4.0, 29.0],
+        [5.5, 24.0],
+        [13.0, 26.0]
+      ],
       "note": "Saharan oases and wadis; pastoralists of a drying Sahara."
     },
     {
@@ -204,6 +308,12 @@
       "group": "semitic",
       "color": "#7d8e29",
       "historical": false,
+      "religion": "storm_lord",
+      "lifestyle": "farming",
+      "anchors": [
+        [35.3, 31.8],
+        [35.7, 34.1]
+      ],
       "note": "Southern Levant; inspired by Ghassulian and Early Bronze I villages."
     },
     {
@@ -212,6 +322,12 @@
       "group": "semitic",
       "color": "#8ca831",
       "historical": false,
+      "religion": "storm_lord",
+      "lifestyle": "farming",
+      "anchors": [
+        [38.5, 35.5],
+        [36.8, 35.8]
+      ],
       "note": "Syria and the middle Euphrates; named in the style of later Amorites."
     },
     {
@@ -220,6 +336,12 @@
       "group": "semitic",
       "color": "#98c138",
       "historical": true,
+      "religion": "moon_father",
+      "lifestyle": "farming",
+      "anchors": [
+        [50.5, 26.1],
+        [49.5, 25.4]
+      ],
       "note": "Eastern Arabia and Bahrain; Dilmun appears in the earliest Sumerian texts."
     },
     {
@@ -228,6 +350,12 @@
       "group": "semitic",
       "color": "#9ecc4e",
       "historical": true,
+      "religion": "moon_father",
+      "lifestyle": "farming",
+      "anchors": [
+        [57.5, 23.0],
+        [56.3, 25.3]
+      ],
       "note": "Oman peninsula; Magan is attested in Mesopotamian texts as a copper source."
     },
     {
@@ -236,6 +364,13 @@
       "group": "semitic",
       "color": "#a4d367",
       "historical": false,
+      "religion": "moon_father",
+      "lifestyle": "herding",
+      "anchors": [
+        [43.0, 15.5],
+        [40.5, 19.0],
+        [39.6, 24.0]
+      ],
       "note": "Red Sea coast of Arabia and Yemen."
     },
     {
@@ -244,6 +379,12 @@
       "group": "semitic",
       "color": "#adda81",
       "historical": false,
+      "religion": "moon_father",
+      "lifestyle": "herding",
+      "anchors": [
+        [46.7, 24.7],
+        [41.5, 27.5]
+      ],
       "note": "Inner Arabian steppe and oases; herders."
     },
     {
@@ -252,6 +393,12 @@
       "group": "anatolian",
       "color": "#8e2937",
       "historical": true,
+      "religion": "storm_lord",
+      "lifestyle": "farming",
+      "anchors": [
+        [33.5, 39.9],
+        [36.0, 40.5]
+      ],
       "note": "Central Anatolia; indigenous Hattians are attested later (2nd millennium)."
     },
     {
@@ -260,6 +407,12 @@
       "group": "anatolian",
       "color": "#ae323b",
       "historical": true,
+      "religion": "storm_lord",
+      "lifestyle": "farming",
+      "anchors": [
+        [41.5, 38.5],
+        [39.0, 38.3]
+      ],
       "note": "Eastern Anatolia and the upper Tigris; Hurrians are attested from ~2300 BCE."
     },
     {
@@ -268,6 +421,13 @@
       "group": "anatolian",
       "color": "#c84141",
       "historical": true,
+      "religion": "great_mother",
+      "lifestyle": "farming",
+      "anchors": [
+        [27.5, 40.0],
+        [28.5, 38.5],
+        [30.5, 37.5]
+      ],
       "note": "Western Anatolia and the Troad; Assuwa is a later attested western league."
     },
     {
@@ -276,6 +436,13 @@
       "group": "anatolian",
       "color": "#d16861",
       "historical": false,
+      "religion": "great_mother",
+      "lifestyle": "farming",
+      "anchors": [
+        [44.5, 40.2],
+        [47.0, 40.5],
+        [46.3, 38.1]
+      ],
       "note": "South Caucasus and Armenian highland; inspired by Kura-Araxes."
     },
     {
@@ -284,6 +451,13 @@
       "group": "anatolian",
       "color": "#da8c81",
       "historical": false,
+      "religion": "sky_father",
+      "lifestyle": "herding",
+      "anchors": [
+        [40.1, 44.6],
+        [44.5, 43.0],
+        [47.5, 42.5]
+      ],
       "note": "North Caucasus; inspired by the Maykop culture."
     },
     {
@@ -292,6 +466,9 @@
       "group": "old_european",
       "color": "#8e2970",
       "historical": true,
+      "religion": "great_mother",
+      "lifestyle": "farming",
+      "anchors": [[24.9, 35.3]],
       "note": "Crete; Keftiu is the Egyptian name for Cretans (Pre-palatial Minoan)."
     },
     {
@@ -300,6 +477,12 @@
       "group": "old_european",
       "color": "#a32f79",
       "historical": true,
+      "religion": "great_mother",
+      "lifestyle": "farming",
+      "anchors": [
+        [22.33, 38.02],
+        [21.58, 39.79]
+      ],
       "note": "Mainland Greece; legendary pre-Greek people of later Greek writers."
     },
     {
@@ -308,6 +491,9 @@
       "group": "old_european",
       "color": "#b83680",
       "historical": true,
+      "religion": "great_mother",
+      "lifestyle": "farming",
+      "anchors": [[27.95, 36.19]],
       "note": "Aegean islands; Leleges are a legendary pre-Greek island people (Cycladic culture)."
     },
     {
@@ -316,6 +502,13 @@
       "group": "old_european",
       "color": "#c84185",
       "historical": false,
+      "religion": "great_mother",
+      "lifestyle": "farming",
+      "anchors": [
+        [24.7, 42.6],
+        [21.5, 41.7],
+        [20.5, 44.0]
+      ],
       "note": "Balkan ranges and Thrace; named after the Haemus mountains."
     },
     {
@@ -324,6 +517,12 @@
       "group": "old_european",
       "color": "#ce568a",
       "historical": false,
+      "religion": "great_mother",
+      "lifestyle": "farming",
+      "anchors": [
+        [27.5, 44.3],
+        [25.5, 44.6]
+      ],
       "note": "Lower Danube; named after the Ister (Danube); inspired by Cernavodă."
     },
     {
@@ -332,6 +531,12 @@
       "group": "old_european",
       "color": "#d46b92",
       "historical": false,
+      "religion": "great_mother",
+      "lifestyle": "farming",
+      "anchors": [
+        [27.0, 47.5],
+        [30.5, 48.8]
+      ],
       "note": "Moldavia and right-bank Ukraine; inspired by Cucuteni-Trypillia mega-settlements."
     },
     {
@@ -340,6 +545,13 @@
       "group": "old_european",
       "color": "#da819b",
       "historical": false,
+      "religion": "great_mother",
+      "lifestyle": "farming",
+      "anchors": [
+        [19.5, 47.0],
+        [17.5, 45.5],
+        [14.5, 46.0]
+      ],
       "note": "Carpathian basin; named after the Tisza; inspired by the Baden culture."
     },
     {
@@ -348,6 +560,12 @@
       "group": "steppe",
       "color": "#528e29",
       "historical": false,
+      "religion": "sky_father",
+      "lifestyle": "herding",
+      "anchors": [
+        [33.5, 47.5],
+        [36.0, 47.0]
+      ],
       "note": "Pontic steppe west of the Dnieper; inspired by Sredny Stog herders."
     },
     {
@@ -356,6 +574,12 @@
       "group": "steppe",
       "color": "#6ec841",
       "historical": false,
+      "religion": "sky_father",
+      "lifestyle": "herding",
+      "anchors": [
+        [50.1, 53.2],
+        [55.0, 52.0]
+      ],
       "note": "Middle Volga steppe; inspired by Samara and Khvalynsk."
     },
     {
@@ -364,6 +588,13 @@
       "group": "steppe",
       "color": "#98da81",
       "historical": false,
+      "religion": "sky_father",
+      "lifestyle": "herding",
+      "anchors": [
+        [46.5, 48.0],
+        [44.0, 46.5],
+        [52.0, 47.0]
+      ],
       "note": "Lower Volga and Caspian steppe; early wagon and horse herders."
     },
     {
@@ -372,6 +603,13 @@
       "group": "northern",
       "color": "#297d8e",
       "historical": false,
+      "religion": "stone_keepers",
+      "lifestyle": "farming",
+      "anchors": [
+        [7.0, 50.5],
+        [5.0, 51.5],
+        [8.5, 48.5]
+      ],
       "note": "Rhine and Low Countries; inspired by Michelsberg."
     },
     {
@@ -380,6 +618,12 @@
       "group": "northern",
       "color": "#318ca8",
       "historical": false,
+      "religion": "stone_keepers",
+      "lifestyle": "farming",
+      "anchors": [
+        [11.0, 52.5],
+        [10.0, 53.5]
+      ],
       "note": "North German plain; inspired by Funnelbeaker farmers."
     },
     {
@@ -388,6 +632,12 @@
       "group": "northern",
       "color": "#3898c1",
       "historical": false,
+      "religion": "great_mother",
+      "lifestyle": "farming",
+      "anchors": [
+        [19.5, 51.5],
+        [17.0, 52.5]
+      ],
       "note": "Vistula basin; inspired by eastern Funnelbeaker."
     },
     {
@@ -396,6 +646,13 @@
       "group": "northern",
       "color": "#4e9ecc",
       "historical": false,
+      "religion": "stone_keepers",
+      "lifestyle": "farming",
+      "anchors": [
+        [10.0, 56.0],
+        [13.5, 55.8],
+        [12.0, 58.5]
+      ],
       "note": "Denmark and southern Scandinavia; inspired by Funnelbeaker dolmen builders."
     },
     {
@@ -404,6 +661,13 @@
       "group": "northern",
       "color": "#67a4d3",
       "historical": false,
+      "religion": "animal_spirits",
+      "lifestyle": "foraging",
+      "anchors": [
+        [24.0, 58.5],
+        [25.0, 56.8],
+        [17.0, 60.5]
+      ],
       "note": "Baltic shore and forest; inspired by Narva and Comb Ware hunter-fishers."
     },
     {
@@ -412,6 +676,12 @@
       "group": "northern",
       "color": "#81adda",
       "historical": false,
+      "religion": "animal_spirits",
+      "lifestyle": "foraging",
+      "anchors": [
+        [30.5, 51.5],
+        [28.0, 53.5]
+      ],
       "note": "Forest-steppe of the upper Dnieper; inspired by Dnieper-Donets fishers."
     },
     {
@@ -420,6 +690,12 @@
       "group": "western",
       "color": "#298e30",
       "historical": true,
+      "religion": "stone_keepers",
+      "lifestyle": "farming",
+      "anchors": [
+        [-1.5, 52.5],
+        [-3.5, 56.5]
+      ],
       "note": "Britain; Albion is the oldest recorded name for the island. Early Neolithic farmers."
     },
     {
@@ -428,6 +704,9 @@
       "group": "western",
       "color": "#2e9e3d",
       "historical": false,
+      "religion": "stone_keepers",
+      "lifestyle": "farming",
+      "anchors": [[-7.5, 53.3]],
       "note": "Ireland; named after Ériu; passage-tomb builders."
     },
     {
@@ -436,6 +715,12 @@
       "group": "western",
       "color": "#32ae4b",
       "historical": false,
+      "religion": "stone_keepers",
+      "lifestyle": "farming",
+      "anchors": [
+        [-3.0, 48.0],
+        [-0.5, 46.5]
+      ],
       "note": "Brittany and western France; named after Armorica; megalith builders."
     },
     {
@@ -444,6 +729,13 @@
       "group": "western",
       "color": "#37be5b",
       "historical": false,
+      "religion": "stone_keepers",
+      "lifestyle": "farming",
+      "anchors": [
+        [-8.5, 39.5],
+        [-8.0, 42.5],
+        [-5.5, 37.5]
+      ],
       "note": "Atlantic Iberia; named after the Tagus; megalith builders."
     },
     {
@@ -452,6 +744,13 @@
       "group": "western",
       "color": "#41c86e",
       "historical": false,
+      "religion": "stone_keepers",
+      "lifestyle": "farming",
+      "anchors": [
+        [-0.9, 41.6],
+        [-1.5, 38.3],
+        [2.0, 41.8]
+      ],
       "note": "Eastern and southern Iberia; named after the Ebro."
     },
     {
@@ -460,6 +759,13 @@
       "group": "western",
       "color": "#51cd82",
       "historical": false,
+      "religion": "stone_keepers",
+      "lifestyle": "farming",
+      "anchors": [
+        [4.8, 44.5],
+        [2.5, 43.5],
+        [2.5, 48.5]
+      ],
       "note": "Rhône and southern France; inspired by Chasséen villages."
     },
     {
@@ -468,6 +774,13 @@
       "group": "western",
       "color": "#61d195",
       "historical": false,
+      "religion": "great_mother",
+      "lifestyle": "farming",
+      "anchors": [
+        [10.5, 45.3],
+        [8.0, 45.0],
+        [8.5, 46.8]
+      ],
       "note": "Po valley and the Alps; named after the Padus (Po); inspired by Remedello."
     },
     {
@@ -476,6 +789,14 @@
       "group": "western",
       "color": "#71d6a7",
       "historical": false,
+      "religion": "great_mother",
+      "lifestyle": "farming",
+      "anchors": [
+        [12.5, 42.0],
+        [15.5, 40.8],
+        [16.5, 39.0],
+        [14.0, 37.5]
+      ],
       "note": "Central and southern Italy; named after the Tiber."
     },
     {
@@ -484,6 +805,12 @@
       "group": "western",
       "color": "#81dab6",
       "historical": false,
+      "religion": "stone_keepers",
+      "lifestyle": "farming",
+      "anchors": [
+        [9.0, 40.0],
+        [9.0, 42.2]
+      ],
       "note": "Sardinia and Corsica; inspired by the Ozieri culture."
     },
     {
@@ -492,6 +819,13 @@
       "group": "indic",
       "color": "#44298e",
       "historical": true,
+      "religion": "pure_waters",
+      "lifestyle": "farming",
+      "anchors": [
+        [68.77, 26.03],
+        [72.8, 30.6],
+        [75.5, 29.0]
+      ],
       "note": "Indus valley; Meluhha is the Mesopotamian name for the Indus lands (Early Harappan)."
     },
     {
@@ -500,6 +834,13 @@
       "group": "indic",
       "color": "#542fa0",
       "historical": false,
+      "religion": "pure_waters",
+      "lifestyle": "farming",
+      "anchors": [
+        [67.5, 29.5],
+        [66.0, 27.0],
+        [71.5, 34.0]
+      ],
       "note": "Baluchistan; named after the Bolan pass; inspired by Mehrgarh."
     },
     {
@@ -508,6 +849,12 @@
       "group": "indic",
       "color": "#6634b2",
       "historical": false,
+      "religion": "pure_waters",
+      "lifestyle": "farming",
+      "anchors": [
+        [70.8, 22.3],
+        [72.6, 23.0]
+      ],
       "note": "Gujarat coast; named after Saurashtra."
     },
     {
@@ -516,6 +863,13 @@
       "group": "indic",
       "color": "#7a39c4",
       "historical": false,
+      "religion": "serpent_grove",
+      "lifestyle": "farming",
+      "anchors": [
+        [81.8, 25.4],
+        [85.0, 25.6],
+        [78.0, 27.5]
+      ],
       "note": "Ganges plain; early rice and millet farmers."
     },
     {
@@ -524,6 +878,12 @@
       "group": "indic",
       "color": "#8f4acb",
       "historical": false,
+      "religion": "serpent_grove",
+      "lifestyle": "foraging",
+      "anchors": [
+        [90.4, 23.8],
+        [88.4, 22.6]
+      ],
       "note": "Bengal delta; named after the epic land of Vanga."
     },
     {
@@ -532,6 +892,13 @@
       "group": "indic",
       "color": "#a25cd0",
       "historical": false,
+      "religion": "serpent_grove",
+      "lifestyle": "foraging",
+      "anchors": [
+        [79.0, 23.5],
+        [82.0, 22.0],
+        [85.5, 21.5]
+      ],
       "note": "Central Indian hills; named after the Vindhya range; hunter-gatherers."
     },
     {
@@ -540,6 +907,13 @@
       "group": "indic",
       "color": "#b36ed5",
       "historical": false,
+      "religion": "serpent_grove",
+      "lifestyle": "herding",
+      "anchors": [
+        [76.5, 18.5],
+        [79.5, 17.5],
+        [74.0, 19.5]
+      ],
       "note": "Deccan plateau; named after the Godavari; early herders."
     },
     {
@@ -548,6 +922,13 @@
       "group": "indic",
       "color": "#c281da",
       "historical": false,
+      "religion": "serpent_grove",
+      "lifestyle": "foraging",
+      "anchors": [
+        [77.5, 12.0],
+        [78.5, 10.0],
+        [76.5, 9.5]
+      ],
       "note": "South India; named after the Kaveri; hunter-gatherers and early herders."
     },
     {
@@ -556,6 +937,12 @@
       "group": "horn",
       "color": "#8e3829",
       "historical": true,
+      "religion": "cattle_rain",
+      "lifestyle": "herding",
+      "anchors": [
+        [35.5, 20.0],
+        [36.5, 17.5]
+      ],
       "note": "Eastern desert and Red Sea hills; Egyptian name for eastern desert people."
     },
     {
@@ -564,6 +951,13 @@
       "group": "horn",
       "color": "#b85236",
       "historical": true,
+      "religion": "cattle_rain",
+      "lifestyle": "herding",
+      "anchors": [
+        [39.0, 15.5],
+        [43.0, 11.5],
+        [45.0, 10.0]
+      ],
       "note": "Eritrea and the Horn coast; Punt is the Egyptian name for a southern trade land."
     },
     {
@@ -572,6 +966,13 @@
       "group": "horn",
       "color": "#ce7856",
       "historical": false,
+      "religion": "cattle_rain",
+      "lifestyle": "herding",
+      "anchors": [
+        [38.0, 13.2],
+        [38.7, 9.0],
+        [37.0, 7.0]
+      ],
       "note": "Ethiopian highlands; named after the Simien mountains."
     },
     {
@@ -580,6 +981,14 @@
       "group": "horn",
       "color": "#daa081",
       "historical": false,
+      "religion": "animal_spirits",
+      "lifestyle": "foraging",
+      "anchors": [
+        [45.3, 2.0],
+        [39.7, -4.0],
+        [39.0, -6.8],
+        [40.5, -0.5]
+      ],
       "note": "East African coast; Azania is the Greco-Roman name for that coast; hunter-gatherers."
     }
   ]

@@ -10,6 +10,9 @@ export interface MapProvince {
   readonly name: string;
   readonly country: string;
   readonly areaKm2: number;
+  /** Centre, degrees (D21). */
+  readonly lon: number;
+  readonly lat: number;
   /** Share of the area that is desert, 0–1 (D20). */
   readonly desert: number;
   /** Share of the area that is mountains, 0–1 (D20). */
@@ -43,6 +46,10 @@ export function parseMap(json: unknown): MapData {
       if (typeof v !== 'number' || !(v >= 0 && v <= 1)) throw new Error(`${where}: bad ${field}`);
       return v;
     };
+    if (typeof p.lon !== 'number' || !(p.lon >= -180 && p.lon <= 180))
+      throw new Error(`${where}: bad lon`);
+    if (typeof p.lat !== 'number' || !(p.lat >= -90 && p.lat <= 90))
+      throw new Error(`${where}: bad lat`);
     if (typeof p.riverKm !== 'number' || !(p.riverKm >= 0))
       throw new Error(`${where}: bad riverKm`);
     provinces.push({
@@ -50,6 +57,8 @@ export function parseMap(json: unknown): MapData {
       name: p.name,
       country: p.country,
       areaKm2: p.areaKm2,
+      lon: p.lon,
+      lat: p.lat,
       desert: share(p.desert, 'desert'),
       mountain: share(p.mountain, 'mountain'),
       riverKm: p.riverKm,
@@ -92,6 +101,8 @@ export function hashMap(map: MapData): number {
     hashString(hs, p.name);
     hashString(hs, p.country);
     hashF64(hs, p.areaKm2);
+    hashF64(hs, p.lon);
+    hashF64(hs, p.lat);
     hashF64(hs, p.desert);
     hashF64(hs, p.mountain);
     hashF64(hs, p.riverKm);
