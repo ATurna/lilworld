@@ -24,7 +24,7 @@ body {
   position: fixed;
   top: 1rem;
   right: 1rem;
-  width: 18rem;
+  width: 21rem;
   padding: 1rem 1.25rem;
   background: rgb(20 26 34 / 92%);
   border: 1px solid #3a4350;
@@ -130,7 +130,7 @@ body {
   position: fixed;
   top: 1rem;
   left: 1rem;
-  max-width: 16rem;
+  max-width: 20rem;
   padding: 0.5rem 0.6rem;
   background: rgb(20 26 34 / 92%);
   border: 1px solid #3a4350;
@@ -151,6 +151,10 @@ body {
   background: #222b36;
   color: #e6e6e6;
   cursor: pointer;
+}
+
+.modes-buttons .modes-world {
+  margin-left: 0.4rem;
 }
 
 .modes-buttons button[aria-pressed='true'] {

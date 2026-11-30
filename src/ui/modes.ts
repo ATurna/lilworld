@@ -1,4 +1,7 @@
-/** Map mode controls: mode buttons (keys M/P/C/R), legend, and a hover readout. Plain DOM. */
+/**
+ * Map mode controls: mode buttons (keys M/P/C/R), legend, a hover readout, and the World view
+ * button (key W). Plain DOM.
+ */
 import { MAP_MODES, type LegendItem, type MapMode } from '../render/modes';
 
 const LABELS: Record<MapMode, { label: string; key: string }> = {
@@ -16,6 +19,7 @@ export interface ModeControls {
 export function createModeControls(
   root: HTMLElement,
   initial: MapMode,
+  onWorld: () => void,
   onChange: (mode: MapMode) => void,
 ): ModeControls {
   const el = document.createElement('div');
@@ -49,8 +53,19 @@ export function createModeControls(
     byMode.set(m, b);
     buttons.append(b);
   }
+  const worldButton = document.createElement('button');
+  worldButton.type = 'button';
+  worldButton.className = 'modes-world';
+  worldButton.textContent = 'World';
+  worldButton.title = 'World demographics (key W)';
+  worldButton.addEventListener('click', onWorld);
+  buttons.append(worldButton);
   window.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key.toLowerCase() === 'w') {
+      onWorld();
+      return;
+    }
     const m = MAP_MODES.find((x) => LABELS[x].key === e.key.toLowerCase());
     if (m) select(m);
   });

@@ -57,7 +57,7 @@ A living world in the browser: pops are born, work, starve, migrate, convert and
 - **Priorities (D14):** assimilation, migration, job changes and seeing who lives where are the core of the pop system. When trading off M3 work, these come first.
 - **Region panel:** population broken down by culture, religion and job. Every number is clickable and explains why it is changing (e.g. "+120/yr: births +300, migration −150, assimilation −30"). Changes are a smoothed yearly trend (≈ last 12 months) from a change ledger the systems write (D24); causes are births, deaths, migration, assimilation, conversion, job change.
 - **Population charts:** small population-over-time charts per region and per culture. History is sampled yearly (D25), not every tick; the region panel shows the province total and, in an expanded culture row, that culture in the province. World totals per culture are kept for the world demographics view.
-- **World demographics view:** biggest cultures, religions and jobs across the map. The era summary (Setting) reuses it.
+- **World demographics view:** biggest cultures, religions and jobs across the map. The era summary (Setting) reuses it. Opened with the World button or key W, in the side panel (D26): world population with chart, the 10 biggest cultures (the rest summed), all religions and jobs, each with its yearly change, causes and chart.
 
 ### 4. Cultures and religions
 
