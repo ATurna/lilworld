@@ -2,7 +2,8 @@
  * Sim state (D3): only what changes. Static map data lives in MapData (map.ts). Pops are stored as
  * struct-of-arrays indexed by pop id (CLAUDE.md performance rules); freed ids are reused.
  */
-import { createHasher, hashF64, hashU32 } from './hash';
+import type { LoggedCommand } from './commands';
+import { createHasher, hashF64, hashString, hashU32 } from './hash';
 import { hashMap, type MapData } from './map';
 import { createRng, type Rng } from './rng';
 
@@ -53,6 +54,8 @@ export interface SimState {
     ownerId: Int32Array;
   };
   pops: PopStore;
+  /** Commands applied so far, in order (D3); saved so a run can be replayed. */
+  commandLog: LoggedCommand[];
 }
 
 export interface NewPop {
@@ -90,6 +93,7 @@ export function createState(map: MapData, seed: number): SimState {
     mapHash: hashMap(map),
     provinces: { ownerId: new Int32Array(map.provinces.length).fill(NO_OWNER) },
     pops: createPopStore(),
+    commandLog: [],
   };
 }
 
@@ -151,7 +155,8 @@ function grow(pops: PopStore, capacity: number): void {
 
 /**
  * Hash of everything that affects future ticks: seed, RNG state, day, map, owners, pops (slots
- * 0..length-1, so capacity never matters) and the free list (it decides the next pop id).
+ * 0..length-1, so capacity never matters), the free list (it decides the next pop id) and the
+ * command log (so a save→load round trip is checked in full).
  */
 export function hashState(state: SimState): number {
   const hs = createHasher();
@@ -177,5 +182,10 @@ export function hashState(state: SimState): number {
   }
   hashU32(hs, p.free.length);
   for (const id of p.free) hashU32(hs, id);
+  hashU32(hs, state.commandLog.length);
+  for (const c of state.commandLog) {
+    hashU32(hs, c.day);
+    hashString(hs, c.command.type);
+  }
   return hs.h;
 }

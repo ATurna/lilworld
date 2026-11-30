@@ -123,6 +123,9 @@ describe('hashState', () => {
       (s) => {
         removePop(s.pops, 1);
       },
+      (s) => {
+        s.commandLog.push({ day: 0, command: { type: 'noop' } });
+      },
     ];
     for (const mutate of mutations) {
       const s = build();

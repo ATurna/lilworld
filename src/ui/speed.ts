@@ -4,6 +4,8 @@ import { MAX_SPEED, setSpeed, type Clock } from './clock';
 export interface SpeedControls {
   /** Updates the date readout. */
   setDate(text: string): void;
+  /** Re-reads the clock (after it was changed elsewhere, e.g. paused on load). */
+  refresh(): void;
 }
 
 export function createSpeedControls(root: HTMLElement, clock: Clock): SpeedControls {
@@ -60,5 +62,6 @@ export function createSpeedControls(root: HTMLElement, clock: Clock): SpeedContr
     setDate(text) {
       date.textContent = text;
     },
+    refresh,
   };
 }

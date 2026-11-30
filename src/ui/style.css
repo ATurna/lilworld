@@ -59,7 +59,8 @@ body {
   cursor: pointer;
 }
 
-.speed {
+.speed,
+.saveload {
   position: fixed;
   left: 1rem;
   bottom: 1rem;
@@ -73,7 +74,13 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.speed button {
+.saveload {
+  left: auto;
+  right: 1rem;
+}
+
+.speed button,
+.saveload button {
   min-width: 2rem;
   height: 1.8rem;
   border: 1px solid #3a4350;
@@ -81,6 +88,24 @@ body {
   background: #222b36;
   color: #e6e6e6;
   cursor: pointer;
+}
+
+.saveload button {
+  padding: 0 0.6rem;
+}
+
+.saveload-status {
+  order: -1;
+  max-width: 24rem;
+  color: #a9b3c1;
+}
+
+.saveload-status:empty {
+  display: none;
+}
+
+.saveload-status.error {
+  color: #f08a8a;
 }
 
 .speed-levels {

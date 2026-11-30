@@ -26,7 +26,7 @@ Work top to bottom. Each item is one task/PR. A milestone is done when every acc
 - [x] State types, seeded RNG
 - [x] Tick loop (daily/monthly/yearly cadence), pause + 1–5x, decoupled from render
 - [x] Date display (BCE/CE, D12)
-- [ ] Save/load JSON (state + seed + command log)
+- [x] Save/load JSON (state + seed + command log)
 
 **Accept:** determinism test (same seed + commands → identical state hash after 10 years); save→load round-trips exactly.
 

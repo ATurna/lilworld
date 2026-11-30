@@ -1,0 +1,136 @@
+import { describe, expect, test } from 'vitest';
+import { parseMap } from '../../src/sim/map';
+import { int } from '../../src/sim/rng';
+import { deserializeState, SAVE_VERSION, serializeState } from '../../src/sim/save';
+import { addPop, createState, hashState, Job, removePop, type SimState } from '../../src/sim/state';
+import { tick, type System } from '../../src/sim/tick';
+
+const mapOf = (names: string[]) =>
+  parseMap({
+    provinces: names.map((name, id) => ({
+      id,
+      name,
+      country: 'A',
+      areaKm2: 10_000,
+      neighbours: [],
+      seaNeighbours: [],
+    })),
+  });
+const map = mapOf(['P0', 'P1', 'P2']);
+
+/** Random walk on pop sizes and wealth, driven by the sim RNG. */
+const noisy: System = {
+  name: 'noisy',
+  cadence: 'daily',
+  run: (state) => {
+    const id = int(state.rng, state.pops.length);
+    state.pops.size[id] = (state.pops.size[id] ?? 0) + int(state.rng, 10);
+    state.pops.wealth[id] = (state.pops.wealth[id] ?? 0) * 1.001 + 0.1;
+  },
+};
+
+function build(seed = 42): SimState {
+  const s = createState(map, seed);
+  for (let i = 0; i < 4; i++) {
+    addPop(s.pops, {
+      province: i % 3,
+      culture: i,
+      religion: 7,
+      job: Job.Farmer,
+      size: 100 + i / 3,
+      wealth: 0.1 * i,
+      needsMet: 1,
+      unrest: 0,
+    });
+  }
+  removePop(s.pops, 1);
+  removePop(s.pops, 3);
+  s.provinces.ownerId[2] = 5;
+  return s;
+}
+
+const roundTrip = (s: SimState): SimState => deserializeState(serializeState(s), map);
+
+describe('save/load', () => {
+  test('round-trips exactly', () => {
+    const s = build();
+    for (let i = 0; i < 400; i++) tick(s, map, [noisy]);
+    s.commandLog.push(
+      { day: 3, command: { type: 'noop' } },
+      { day: 399, command: { type: 'noop' } },
+    );
+    s.pops.unrest[0] = -0;
+    const loaded = roundTrip(s);
+    expect(hashState(loaded)).toBe(hashState(s));
+    expect(serializeState(loaded)).toBe(serializeState(s));
+    expect(Object.is(loaded.pops.unrest[0], -0)).toBe(true);
+    expect(loaded.pops.free).toEqual([1, 3]);
+  });
+
+  test('a loaded game continues exactly like the original (10 years)', () => {
+    const straight = build();
+    for (let i = 0; i < 3650; i++) tick(straight, map, [noisy]);
+
+    let resumed = build();
+    for (let i = 0; i < 1234; i++) tick(resumed, map, [noisy]);
+    resumed = roundTrip(resumed);
+    for (let i = 1234; i < 3650; i++) tick(resumed, map, [noisy]);
+
+    expect(hashState(resumed)).toBe(hashState(straight));
+    expect(hashState(straight)).not.toBe(hashState(build(43)));
+  });
+
+  test('loaded pops can still be added (arrays have room to grow)', () => {
+    const s = roundTrip(createState(map, 1));
+    for (let i = 0; i < 100; i++) {
+      addPop(s.pops, {
+        province: 0,
+        culture: 0,
+        religion: 0,
+        job: Job.Herder,
+        size: 1,
+        wealth: 0,
+        needsMet: 1,
+        unrest: 0,
+      });
+    }
+    expect(s.pops.length).toBe(100);
+  });
+
+  test('rejects another map or version', () => {
+    const json = serializeState(build());
+    expect(() => deserializeState(json, mapOf(['P0', 'P1', 'X']))).toThrow(/different map/);
+    const old = { ...JSON.parse(json), version: SAVE_VERSION + 1 } as unknown;
+    expect(() => deserializeState(JSON.stringify(old), map)).toThrow(/version/);
+    expect(() => deserializeState('{', map)).toThrow(/JSON/);
+  });
+
+  test('rejects malformed fields', () => {
+    const base = JSON.parse(serializeState(build())) as {
+      day: number;
+      rng: number[];
+      ownerId: number[];
+      pops: Record<string, unknown>;
+      commandLog: unknown[];
+    };
+    type Save = typeof base;
+    const cases: [(d: Save) => void, RegExp][] = [
+      [(d) => (d.rng = [1, 2, 3]), /rng/],
+      [(d) => (d.ownerId = [0, 0]), /ownerId/],
+      [(d) => (d.day = 1.5), /day/],
+      [(d) => (d.pops.province = [0, 0, 9, 0]), /pops\.province/],
+      [(d) => (d.pops.size = [1, 2, 3]), /pops\.size/],
+      [(d) => (d.pops.wealth = [1, null, 0, 0]), /pops\.wealth/],
+      [(d) => (d.pops.free = [1]), /pops\.free/],
+      [(d) => (d.pops.free = [0, 1]), /pops\.free/],
+      [(d) => (d.pops.free = [1, 1]), /pops\.free/],
+      [(d) => (d.commandLog = [{ day: 0, command: { type: 'nuke' } }]), /unknown command/],
+      [(d) => (d.commandLog = [{ day: 5, command: { type: 'noop' } }]), /commandLog/],
+    ];
+    for (const [mutate, error] of cases) {
+      const d = structuredClone(base);
+      mutate(d);
+      expect(() => deserializeState(JSON.stringify(d), map)).toThrow(error);
+    }
+  });
+});
