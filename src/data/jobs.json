@@ -1,0 +1,44 @@
+{
+  "jobs": [
+    {
+      "key": "farmer",
+      "name": "Farmer",
+      "color": "#75bf40"
+    },
+    {
+      "key": "herder",
+      "name": "Herder",
+      "color": "#bf9540"
+    },
+    {
+      "key": "hunter_gatherer",
+      "name": "Hunter-gatherer",
+      "color": "#40bf80"
+    },
+    {
+      "key": "artisan",
+      "name": "Artisan",
+      "color": "#4095bf"
+    },
+    {
+      "key": "warrior",
+      "name": "Warrior",
+      "color": "#bf4040"
+    },
+    {
+      "key": "priest",
+      "name": "Priest",
+      "color": "#9540bf"
+    },
+    {
+      "key": "chief",
+      "name": "Chief",
+      "color": "#bfaa40"
+    },
+    {
+      "key": "slave",
+      "name": "Slave",
+      "color": "#737b8c"
+    }
+  ]
+}

@@ -1,0 +1,586 @@
+{
+  "groups": [
+    {
+      "key": "two_rivers",
+      "name": "Two Rivers",
+      "color": "#c6a339"
+    },
+    {
+      "key": "highland_iranian",
+      "name": "Highland Iranian",
+      "color": "#c66839"
+    },
+    {
+      "key": "nile",
+      "name": "Nile",
+      "color": "#c6ba39"
+    },
+    {
+      "key": "saharan",
+      "name": "Saharan",
+      "color": "#c68439"
+    },
+    {
+      "key": "semitic",
+      "name": "Semitic",
+      "color": "#97c639"
+    },
+    {
+      "key": "anatolian",
+      "name": "Anatolian",
+      "color": "#c63939"
+    },
+    {
+      "key": "old_european",
+      "name": "Old European",
+      "color": "#c63980"
+    },
+    {
+      "key": "steppe",
+      "name": "Steppe",
+      "color": "#68c639"
+    },
+    {
+      "key": "northern",
+      "name": "Northern",
+      "color": "#3997c6"
+    },
+    {
+      "key": "western",
+      "name": "Western",
+      "color": "#39c668"
+    },
+    {
+      "key": "indic",
+      "name": "Indic",
+      "color": "#7f39c6"
+    },
+    {
+      "key": "horn",
+      "name": "Horn",
+      "color": "#c65c39"
+    }
+  ],
+  "cultures": [
+    {
+      "key": "sumerian",
+      "name": "Sumerian",
+      "group": "two_rivers",
+      "color": "#8e6e29",
+      "historical": true,
+      "note": "Southern Mesopotamia; Uruk-period city builders, attested in their own texts by ~3200 BCE."
+    },
+    {
+      "key": "subarian",
+      "name": "Subarian",
+      "group": "two_rivers",
+      "color": "#c8a641",
+      "historical": true,
+      "note": "Northern Mesopotamia; 'Subartu' is the later Sumerian name for the north."
+    },
+    {
+      "key": "kishite",
+      "name": "Kishite",
+      "group": "two_rivers",
+      "color": "#daca81",
+      "historical": false,
+      "note": "Central Mesopotamia around Kish; stands in for early East Semitic speakers."
+    },
+    {
+      "key": "elamite",
+      "name": "Elamite",
+      "group": "highland_iranian",
+      "color": "#8e3729",
+      "historical": true,
+      "note": "Susiana and the southwest Iranian plateau; proto-Elamite period."
+    },
+    {
+      "key": "lullubian",
+      "name": "Lullubian",
+      "group": "highland_iranian",
+      "color": "#a3472f",
+      "historical": true,
+      "note": "Central Zagros highlands; Lullubi are attested later (~2300 BCE)."
+    },
+    {
+      "key": "arattan",
+      "name": "Arattan",
+      "group": "highland_iranian",
+      "color": "#b85836",
+      "historical": true,
+      "note": "Northern and central plateau; Aratta is the far highland land of Sumerian epics."
+    },
+    {
+      "key": "marhashian",
+      "name": "Marhashian",
+      "group": "highland_iranian",
+      "color": "#c86e41",
+      "historical": true,
+      "note": "Southeast Iran (Kerman, Jiroft); Marhashi is attested in 3rd-millennium texts."
+    },
+    {
+      "key": "kopetian",
+      "name": "Kopetian",
+      "group": "highland_iranian",
+      "color": "#ce8656",
+      "historical": false,
+      "note": "Kopet Dag foothills of Turkmenistan; inspired by the Namazga farming villages."
+    },
+    {
+      "key": "oxian",
+      "name": "Oxian",
+      "group": "highland_iranian",
+      "color": "#d49c6b",
+      "historical": false,
+      "note": "Oxus (Amu Darya) valley and Kyzylkum fringes; inspired by Kelteminar hunter-fishers."
+    },
+    {
+      "key": "hilmandi",
+      "name": "Hilmandi",
+      "group": "highland_iranian",
+      "color": "#dab081",
+      "historical": false,
+      "note": "Helmand basin and Afghan uplands; inspired by Mundigak and Shahr-i Sokhta."
+    },
+    {
+      "key": "upper_egyptian",
+      "name": "Upper Egyptian",
+      "group": "nile",
+      "color": "#8e7f29",
+      "historical": true,
+      "note": "Nile valley south of the delta; Naqada culture."
+    },
+    {
+      "key": "lower_egyptian",
+      "name": "Lower Egyptian",
+      "group": "nile",
+      "color": "#c8bd41",
+      "historical": true,
+      "note": "Nile delta; Buto-Maadi culture."
+    },
+    {
+      "key": "ta_setian",
+      "name": "Ta-Setian",
+      "group": "nile",
+      "color": "#dad981",
+      "historical": true,
+      "note": "Lower Nubia; Ta-Seti is the Egyptian name for Nubia (A-Group culture)."
+    },
+    {
+      "key": "tjehenu",
+      "name": "Tjehenu",
+      "group": "saharan",
+      "color": "#8e5529",
+      "historical": true,
+      "note": "Western desert and Cyrenaica; Egyptian name for western neighbours."
+    },
+    {
+      "key": "imsaren",
+      "name": "Imsaren",
+      "group": "saharan",
+      "color": "#b87736",
+      "historical": false,
+      "note": "Maghreb coast and Tell; inspired by Capsian-descended Neolithic herders."
+    },
+    {
+      "key": "izgharen",
+      "name": "Izgharen",
+      "group": "saharan",
+      "color": "#ce9a56",
+      "historical": false,
+      "note": "Atlas highlands; Berber-style invented name."
+    },
+    {
+      "key": "tafilan",
+      "name": "Tafilan",
+      "group": "saharan",
+      "color": "#dab981",
+      "historical": false,
+      "note": "Saharan oases and wadis; pastoralists of a drying Sahara."
+    },
+    {
+      "key": "kenani",
+      "name": "Kenani",
+      "group": "semitic",
+      "color": "#7d8e29",
+      "historical": false,
+      "note": "Southern Levant; inspired by Ghassulian and Early Bronze I villages."
+    },
+    {
+      "key": "ammuri",
+      "name": "Ammuri",
+      "group": "semitic",
+      "color": "#8ca831",
+      "historical": false,
+      "note": "Syria and the middle Euphrates; named in the style of later Amorites."
+    },
+    {
+      "key": "dilmunite",
+      "name": "Dilmunite",
+      "group": "semitic",
+      "color": "#98c138",
+      "historical": true,
+      "note": "Eastern Arabia and Bahrain; Dilmun appears in the earliest Sumerian texts."
+    },
+    {
+      "key": "maganite",
+      "name": "Maganite",
+      "group": "semitic",
+      "color": "#9ecc4e",
+      "historical": true,
+      "note": "Oman peninsula; Magan is attested in Mesopotamian texts as a copper source."
+    },
+    {
+      "key": "tihamite",
+      "name": "Tihamite",
+      "group": "semitic",
+      "color": "#a4d367",
+      "historical": false,
+      "note": "Red Sea coast of Arabia and Yemen."
+    },
+    {
+      "key": "najdi",
+      "name": "Najdi",
+      "group": "semitic",
+      "color": "#adda81",
+      "historical": false,
+      "note": "Inner Arabian steppe and oases; herders."
+    },
+    {
+      "key": "hattian",
+      "name": "Hattian",
+      "group": "anatolian",
+      "color": "#8e2937",
+      "historical": true,
+      "note": "Central Anatolia; indigenous Hattians are attested later (2nd millennium)."
+    },
+    {
+      "key": "hurrian",
+      "name": "Hurrian",
+      "group": "anatolian",
+      "color": "#ae323b",
+      "historical": true,
+      "note": "Eastern Anatolia and the upper Tigris; Hurrians are attested from ~2300 BCE."
+    },
+    {
+      "key": "assuwan",
+      "name": "Assuwan",
+      "group": "anatolian",
+      "color": "#c84141",
+      "historical": true,
+      "note": "Western Anatolia and the Troad; Assuwa is a later attested western league."
+    },
+    {
+      "key": "arranian",
+      "name": "Arranian",
+      "group": "anatolian",
+      "color": "#d16861",
+      "historical": false,
+      "note": "South Caucasus and Armenian highland; inspired by Kura-Araxes."
+    },
+    {
+      "key": "kubanite",
+      "name": "Kubanite",
+      "group": "anatolian",
+      "color": "#da8c81",
+      "historical": false,
+      "note": "North Caucasus; inspired by the Maykop culture."
+    },
+    {
+      "key": "keftian",
+      "name": "Keftian",
+      "group": "old_european",
+      "color": "#8e2970",
+      "historical": true,
+      "note": "Crete; Keftiu is the Egyptian name for Cretans (Pre-palatial Minoan)."
+    },
+    {
+      "key": "pelasgian",
+      "name": "Pelasgian",
+      "group": "old_european",
+      "color": "#a32f79",
+      "historical": true,
+      "note": "Mainland Greece; legendary pre-Greek people of later Greek writers."
+    },
+    {
+      "key": "lelegian",
+      "name": "Lelegian",
+      "group": "old_european",
+      "color": "#b83680",
+      "historical": true,
+      "note": "Aegean islands; Leleges are a legendary pre-Greek island people (Cycladic culture)."
+    },
+    {
+      "key": "haemian",
+      "name": "Haemian",
+      "group": "old_european",
+      "color": "#c84185",
+      "historical": false,
+      "note": "Balkan ranges and Thrace; named after the Haemus mountains."
+    },
+    {
+      "key": "istran",
+      "name": "Istran",
+      "group": "old_european",
+      "color": "#ce568a",
+      "historical": false,
+      "note": "Lower Danube; named after the Ister (Danube); inspired by Cernavodă."
+    },
+    {
+      "key": "ternovan",
+      "name": "Ternovan",
+      "group": "old_european",
+      "color": "#d46b92",
+      "historical": false,
+      "note": "Moldavia and right-bank Ukraine; inspired by Cucuteni-Trypillia mega-settlements."
+    },
+    {
+      "key": "tisan",
+      "name": "Tisan",
+      "group": "old_european",
+      "color": "#da819b",
+      "historical": false,
+      "note": "Carpathian basin; named after the Tisza; inspired by the Baden culture."
+    },
+    {
+      "key": "ingulan",
+      "name": "Ingulan",
+      "group": "steppe",
+      "color": "#528e29",
+      "historical": false,
+      "note": "Pontic steppe west of the Dnieper; inspired by Sredny Stog herders."
+    },
+    {
+      "key": "samaran",
+      "name": "Samaran",
+      "group": "steppe",
+      "color": "#6ec841",
+      "historical": false,
+      "note": "Middle Volga steppe; inspired by Samara and Khvalynsk."
+    },
+    {
+      "key": "khvalyn",
+      "name": "Khvalyn",
+      "group": "steppe",
+      "color": "#98da81",
+      "historical": false,
+      "note": "Lower Volga and Caspian steppe; early wagon and horse herders."
+    },
+    {
+      "key": "rhenan",
+      "name": "Rhenan",
+      "group": "northern",
+      "color": "#297d8e",
+      "historical": false,
+      "note": "Rhine and Low Countries; inspired by Michelsberg."
+    },
+    {
+      "key": "elbian",
+      "name": "Elbian",
+      "group": "northern",
+      "color": "#318ca8",
+      "historical": false,
+      "note": "North German plain; inspired by Funnelbeaker farmers."
+    },
+    {
+      "key": "vistulan",
+      "name": "Vistulan",
+      "group": "northern",
+      "color": "#3898c1",
+      "historical": false,
+      "note": "Vistula basin; inspired by eastern Funnelbeaker."
+    },
+    {
+      "key": "skagan",
+      "name": "Skagan",
+      "group": "northern",
+      "color": "#4e9ecc",
+      "historical": false,
+      "note": "Denmark and southern Scandinavia; inspired by Funnelbeaker dolmen builders."
+    },
+    {
+      "key": "narvan",
+      "name": "Narvan",
+      "group": "northern",
+      "color": "#67a4d3",
+      "historical": false,
+      "note": "Baltic shore and forest; inspired by Narva and Comb Ware hunter-fishers."
+    },
+    {
+      "key": "dnipran",
+      "name": "Dnipran",
+      "group": "northern",
+      "color": "#81adda",
+      "historical": false,
+      "note": "Forest-steppe of the upper Dnieper; inspired by Dnieper-Donets fishers."
+    },
+    {
+      "key": "albionic",
+      "name": "Albionic",
+      "group": "western",
+      "color": "#298e30",
+      "historical": true,
+      "note": "Britain; Albion is the oldest recorded name for the island. Early Neolithic farmers."
+    },
+    {
+      "key": "ernan",
+      "name": "Ernan",
+      "group": "western",
+      "color": "#2e9e3d",
+      "historical": false,
+      "note": "Ireland; named after Ériu; passage-tomb builders."
+    },
+    {
+      "key": "armorican",
+      "name": "Armorican",
+      "group": "western",
+      "color": "#32ae4b",
+      "historical": false,
+      "note": "Brittany and western France; named after Armorica; megalith builders."
+    },
+    {
+      "key": "tagan",
+      "name": "Tagan",
+      "group": "western",
+      "color": "#37be5b",
+      "historical": false,
+      "note": "Atlantic Iberia; named after the Tagus; megalith builders."
+    },
+    {
+      "key": "ebrian",
+      "name": "Ebrian",
+      "group": "western",
+      "color": "#41c86e",
+      "historical": false,
+      "note": "Eastern and southern Iberia; named after the Ebro."
+    },
+    {
+      "key": "rhodanian",
+      "name": "Rhodanian",
+      "group": "western",
+      "color": "#51cd82",
+      "historical": false,
+      "note": "Rhône and southern France; inspired by Chasséen villages."
+    },
+    {
+      "key": "padan",
+      "name": "Padan",
+      "group": "western",
+      "color": "#61d195",
+      "historical": false,
+      "note": "Po valley and the Alps; named after the Padus (Po); inspired by Remedello."
+    },
+    {
+      "key": "tiberine",
+      "name": "Tiberine",
+      "group": "western",
+      "color": "#71d6a7",
+      "historical": false,
+      "note": "Central and southern Italy; named after the Tiber."
+    },
+    {
+      "key": "sardan",
+      "name": "Sardan",
+      "group": "western",
+      "color": "#81dab6",
+      "historical": false,
+      "note": "Sardinia and Corsica; inspired by the Ozieri culture."
+    },
+    {
+      "key": "meluhhan",
+      "name": "Meluhhan",
+      "group": "indic",
+      "color": "#44298e",
+      "historical": true,
+      "note": "Indus valley; Meluhha is the Mesopotamian name for the Indus lands (Early Harappan)."
+    },
+    {
+      "key": "bolani",
+      "name": "Bolani",
+      "group": "indic",
+      "color": "#542fa0",
+      "historical": false,
+      "note": "Baluchistan; named after the Bolan pass; inspired by Mehrgarh."
+    },
+    {
+      "key": "saurashtran",
+      "name": "Saurashtran",
+      "group": "indic",
+      "color": "#6634b2",
+      "historical": false,
+      "note": "Gujarat coast; named after Saurashtra."
+    },
+    {
+      "key": "gangan",
+      "name": "Gangan",
+      "group": "indic",
+      "color": "#7a39c4",
+      "historical": false,
+      "note": "Ganges plain; early rice and millet farmers."
+    },
+    {
+      "key": "vangan",
+      "name": "Vangan",
+      "group": "indic",
+      "color": "#8f4acb",
+      "historical": false,
+      "note": "Bengal delta; named after the epic land of Vanga."
+    },
+    {
+      "key": "vindhyan",
+      "name": "Vindhyan",
+      "group": "indic",
+      "color": "#a25cd0",
+      "historical": false,
+      "note": "Central Indian hills; named after the Vindhya range; hunter-gatherers."
+    },
+    {
+      "key": "godavaran",
+      "name": "Godavaran",
+      "group": "indic",
+      "color": "#b36ed5",
+      "historical": false,
+      "note": "Deccan plateau; named after the Godavari; early herders."
+    },
+    {
+      "key": "kaveran",
+      "name": "Kaveran",
+      "group": "indic",
+      "color": "#c281da",
+      "historical": false,
+      "note": "South India; named after the Kaveri; hunter-gatherers and early herders."
+    },
+    {
+      "key": "medjay",
+      "name": "Medjay",
+      "group": "horn",
+      "color": "#8e3829",
+      "historical": true,
+      "note": "Eastern desert and Red Sea hills; Egyptian name for eastern desert people."
+    },
+    {
+      "key": "puntite",
+      "name": "Puntite",
+      "group": "horn",
+      "color": "#b85236",
+      "historical": true,
+      "note": "Eritrea and the Horn coast; Punt is the Egyptian name for a southern trade land."
+    },
+    {
+      "key": "semenite",
+      "name": "Semenite",
+      "group": "horn",
+      "color": "#ce7856",
+      "historical": false,
+      "note": "Ethiopian highlands; named after the Simien mountains."
+    },
+    {
+      "key": "azanian",
+      "name": "Azanian",
+      "group": "horn",
+      "color": "#daa081",
+      "historical": false,
+      "note": "East African coast; Azania is the Greco-Roman name for that coast; hunter-gatherers."
+    }
+  ]
+}
