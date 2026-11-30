@@ -59,8 +59,10 @@ A living world in the browser: pops are born, work, starve, migrate, convert and
 
 ### 4. Cultures and religions
 
-- Cultures: historical where known (e.g. Sumerian, Egyptian), invented elsewhere.
-- Religions: ~10–15 invented belief groups that spread and mix.
+- Cultures: historical where known (e.g. Sumerian, Egyptian), invented elsewhere (D19). ~50–65 cultures in ~12 culture groups; groups drive map shading and make assimilation within a group easier.
+- Names: attested names (historical or legendary) where they exist; elsewhere invented, archaeology-inspired names, each with a note on what inspired it.
+- Religions: a fixed set of ~12 invented belief groups (D19). They spread and mix by coexisting in provinces and converting pops gradually; no new religions appear in v1.
+- Data: `src/data/cultures.json`, `religions.json`, `jobs.json`, validated on load; a record's index is its id.
 
 ### 5. Slavery
 
@@ -118,7 +120,7 @@ Procedural world/history gen · global markets/trade/industry (except the slave 
 
 ## Open questions
 
-- Religion spread and mixing rules → before M3.
+- Religion spread and conversion rates → with the M3 systems item (structure decided in D19).
 - Slavery rules (§5) → before M4.
 - Tech numbers (research cost, bonus sizes) and what counts as a "trade link" / tin region → before M4.
 - Max pops per province → set by benchmark in M3.

@@ -1,0 +1,76 @@
+{
+  "religions": [
+    {
+      "key": "city_gods",
+      "name": "Temples of the City Gods",
+      "color": "#d1b647",
+      "note": "Each city serves its patron god in a great temple; inspired by Uruk-period Mesopotamia."
+    },
+    {
+      "key": "falcon_sun",
+      "name": "Way of the Falcon and Sun",
+      "color": "#d1cd47",
+      "note": "Divine kingship, the sun's daily rebirth and care for the dead; inspired by Predynastic Egypt."
+    },
+    {
+      "key": "great_mother",
+      "name": "Rites of the Great Mother",
+      "color": "#d1478c",
+      "note": "Hearth and fertility goddess cults; inspired by Old European and Anatolian figurines."
+    },
+    {
+      "key": "sky_father",
+      "name": "Way of the Sky Father",
+      "color": "#75d147",
+      "note": "A shining sky god, oaths and horse sacrifice; inspired by reconstructed steppe beliefs."
+    },
+    {
+      "key": "storm_lord",
+      "name": "Lord of the Storm",
+      "color": "#d14747",
+      "note": "A storm and rain god who defeats the sea serpent; inspired by Levantine and Anatolian myths."
+    },
+    {
+      "key": "mountain_lords",
+      "name": "Lords of the Mountain",
+      "color": "#d17a47",
+      "note": "Highland spirits, serpents and sacred peaks; inspired by Elamite and Zagros beliefs."
+    },
+    {
+      "key": "moon_father",
+      "name": "Moon Father",
+      "color": "#478cd1",
+      "note": "An astral triad led by the moon; inspired by later Arabian beliefs."
+    },
+    {
+      "key": "stone_keepers",
+      "name": "Keepers of the Stones",
+      "color": "#47d18c",
+      "note": "Ancestors housed in great stone tombs, solstice alignments; inspired by Atlantic megaliths."
+    },
+    {
+      "key": "animal_spirits",
+      "name": "Animal Spirits",
+      "color": "#47c6d1",
+      "note": "Hunters' covenant with elk, bear and fish spirits; inspired by northern forest peoples."
+    },
+    {
+      "key": "pure_waters",
+      "name": "Rite of Pure Waters",
+      "color": "#8c47d1",
+      "note": "Ritual bathing and a horned lord of beasts; inspired by Indus seals and bath complexes."
+    },
+    {
+      "key": "serpent_grove",
+      "name": "Serpent and Grove",
+      "color": "#ba47d1",
+      "note": "Village goddesses, sacred trees and serpents; inspired by South Asian folk worship."
+    },
+    {
+      "key": "cattle_rain",
+      "name": "Cattle and Rain",
+      "color": "#d19847",
+      "note": "Cattle as sacred wealth and rain-making rites; inspired by Saharan and Nilotic herders."
+    }
+  ]
+}
