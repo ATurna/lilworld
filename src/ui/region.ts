@@ -34,6 +34,8 @@ export interface RegionSummary {
   /** Sim day of each history sample. */
   days: readonly number[];
   total: RegionRow;
+  /** Cultures left out of `cultures` (the world view lists only the biggest). */
+  otherCultures?: { count: number; people: number };
   cultures: RegionRow[];
   religions: RegionRow[];
   jobs: RegionRow[];
@@ -61,17 +63,8 @@ export function regionSummary(
       sums.set(key, (sums.get(key) ?? 0) + size);
     }
   }
-  const row = (key: number, name: string, color: string, people: number): RegionRow => {
-    const trend = yearlyTrend(ledger, province, key);
-    const causes: RegionRow['causes'] = [];
-    let yearly = 0;
-    for (let c = 0; c < CAUSE_COUNT; c++) {
-      const v = trend[c] ?? 0;
-      yearly += v;
-      if (Math.abs(v) >= 0.5) causes.push({ name: CAUSE_NAMES[c as Cause], yearly: v });
-    }
-    return { key, name, color, people, yearly, causes };
-  };
+  const row = (key: number, name: string, color: string, people: number): RegionRow =>
+    makeRow(key, name, color, people, yearlyTrend(ledger, province, key));
   const rows = (dim: Dim, records: readonly { name: string; color: string }[]): RegionRow[] => {
     const out: RegionRow[] = [];
     records.forEach((r, id) => {
@@ -94,6 +87,24 @@ export function regionSummary(
     religions: rows(Dim.Religion, content.religions),
     jobs: rows(Dim.Job, content.jobs),
   };
+}
+
+/** A row from its yearly trend per cause; only causes with a visible effect are listed. */
+export function makeRow(
+  key: number,
+  name: string,
+  color: string,
+  people: number,
+  trend: readonly number[],
+): RegionRow {
+  const causes: RegionRow['causes'] = [];
+  let yearly = 0;
+  for (let c = 0; c < CAUSE_COUNT; c++) {
+    const v = trend[c] ?? 0;
+    yearly += v;
+    if (Math.abs(v) >= 0.5) causes.push({ name: CAUSE_NAMES[c as Cause], yearly: v });
+  }
+  return { key, name, color, people, yearly, causes };
 }
 
 /** "12,345". */

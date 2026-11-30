@@ -23,8 +23,9 @@ import { createState } from './sim/state';
 import { tick } from './sim/tick';
 import { createClock, runFrame } from './ui/clock';
 import { createModeControls } from './ui/modes';
-import { createPanel } from './ui/panel';
+import { createPanel, provinceSummary } from './ui/panel';
 import { regionSummary } from './ui/region';
+import { worldSummary } from './ui/world';
 import { createSaveLoadControls } from './ui/saveload';
 import { createSpeedControls } from './ui/speed';
 
@@ -96,12 +97,22 @@ async function start(root: HTMLElement): Promise<void> {
     setTint(prev);
     setTint(id);
     const province = asset.provinces[id];
-    if (province) panel.show(province, regionSummary(state, content, ledger, history, id));
-    else panel.hide();
+    worldOpen = false;
+    if (province) {
+      panel.show(provinceSummary(province), regionSummary(state, content, ledger, history, id));
+    } else panel.hide();
   };
+  // The side panel shows the selected province or, instead, the world view.
+  let worldOpen = false;
   const panel = createPanel(root, () => {
     select(-1);
   });
+  const world = () => worldSummary(state, content, ledger, history, asset.provinces.length);
+  const openWorld = (): void => {
+    select(-1);
+    worldOpen = true;
+    panel.show({ title: 'World', subtitle: 'All provinces on the map' }, world());
+  };
 
   const canvas = app.canvas;
   const provinceAt = (e: PointerEvent): number => {
@@ -182,12 +193,13 @@ async function start(root: HTMLElement): Promise<void> {
       setTint(id);
     }
     showReadout();
-    if (selected >= 0) panel.update(regionSummary(state, content, ledger, history, selected));
+    if (worldOpen) panel.update(world());
+    else if (selected >= 0) panel.update(regionSummary(state, content, ledger, history, selected));
   };
   showReadout = () => {
     modeControls.setReadout(hovered < 0 ? '' : modeReadout(mode, state, simMap, content, hovered));
   };
-  const modeControls = createModeControls(root, mode, (next) => {
+  const modeControls = createModeControls(root, mode, openWorld, (next) => {
     mode = next;
     modeControls.setLegend(modeLegend(mode, content));
     for (let id = 0; id < colors.length; id++) setTint(id);
