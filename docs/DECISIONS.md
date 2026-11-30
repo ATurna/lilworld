@@ -68,11 +68,17 @@ Choice: map asset built by a script with mapshaper (MPL-2.0, build-time dev depe
 Why: mapshaper handles simplification without slivers and shared-border detection; committing the asset keeps CI and Pages offline from external downloads; modern names always exist, era names don't.
 Trade-off: extra dev dependency; regenerating the asset is a manual step.
 
+**D14 — Pop focus and demographic views** · Accepted (2026-11-30)
+Choice: assimilation, migration, job changes and who-lives-where are the core of the pop system. Region panel shows population by culture, religion and job, each number clickable to explain its change. Small population-over-time charts per region and culture. World demographics view (biggest cultures, religions, jobs) that also feeds the 3000 BCE summary.
+Why: this is what makes Victoria 2-style pops worth watching; explanations serve the Inspectable pillar.
+Trade-off: expands v1 scope: two new UI views, explanation breakdowns stored per change, and population history (memory grows over long runs; sampling interval set by benchmark). Charts drawn without a chart library unless one is approved.
+
 **D15 — Map data sources and licences** · Accepted (2026-11-30)
 Choice: Natural Earth v5.1.2 (nvkelso/natural-earth-vector), each file pinned by sha256 in `scripts/map/build.ts`:
 
 - `ne_10m_admin_1_states_provinces` — region shapes (D4)
 - `ne_10m_geography_regions_polys` — mountain ranges (`Range/mtn`) and deserts (`Desert`, excluding the misclassified "PUNJAB")
 - `ne_10m_rivers_lake_centerlines` — rivers (scalerank ≤ 7) as split barriers
-  Licence: public domain, verified 2026-11-30 from the repo's LICENSE.md at v5.1.2 ("Everything here is public domain… No permission is needed"). No attribution required; credited in the asset's `source` field anyway.
-  Not used yet: ETOPO elevation (NOAA) for real ridge lines — verify and log its licence before use.
+
+Licence: public domain, verified 2026-11-30 from the repo's LICENSE.md at v5.1.2 ("Everything here is public domain… No permission is needed"). No attribution required; credited in the asset's `source` field anyway.
+Not used yet: ETOPO elevation (NOAA) for real ridge lines — verify and log its licence before use.
