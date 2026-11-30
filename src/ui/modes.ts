@@ -1,11 +1,12 @@
 /**
- * Map mode controls: mode buttons (keys M/P/C/R), legend, a hover readout, and the World view
+ * Map mode controls: mode buttons (keys M/L/P/C/R), legend, a hover readout, and the World view
  * button (key W). Plain DOM.
  */
 import { MAP_MODES, type LegendItem, type MapMode } from '../render/modes';
 
 const LABELS: Record<MapMode, { label: string; key: string }> = {
   plain: { label: 'Map', key: 'm' },
+  political: { label: 'Political', key: 'l' },
   population: { label: 'Population', key: 'p' },
   culture: { label: 'Culture', key: 'c' },
   religion: { label: 'Religion', key: 'r' },

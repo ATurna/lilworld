@@ -2,7 +2,16 @@ import { describe, expect, test } from 'vitest';
 import { parseMap } from '../../src/sim/map';
 import { int } from '../../src/sim/rng';
 import { deserializeState, SAVE_VERSION, serializeState } from '../../src/sim/save';
-import { addPop, createState, hashState, Job, removePop, type SimState } from '../../src/sim/state';
+import {
+  addPolity,
+  addPop,
+  PolityKind,
+  createState,
+  hashState,
+  Job,
+  removePop,
+  type SimState,
+} from '../../src/sim/state';
 import { tick, type System } from '../../src/sim/tick';
 
 const mapOf = (names: string[]) =>
@@ -51,7 +60,22 @@ function build(seed = 42): SimState {
   }
   removePop(s.pops, 1);
   removePop(s.pops, 3);
-  s.provinces.ownerId[2] = 5;
+  addPolity(s.polities, {
+    name: 'Uruk',
+    kind: PolityKind.CityState,
+    culture: 1,
+    religion: 7,
+    capital: 0,
+  });
+  const tribe = addPolity(s.polities, {
+    name: 'Werkos',
+    kind: PolityKind.Tribe,
+    culture: 2,
+    religion: 3,
+    capital: 2,
+  });
+  s.polities.treasury[tribe] = 12.5;
+  s.provinces.ownerId[2] = tribe;
   return s;
 }
 
@@ -116,6 +140,7 @@ describe('save/load', () => {
       day: number;
       rng: number[];
       ownerId: number[];
+      polities: Record<string, unknown[]>;
       pops: Record<string, unknown>;
       commandLog: unknown[];
     };
@@ -123,6 +148,10 @@ describe('save/load', () => {
     const cases: [(d: Save) => void, RegExp][] = [
       [(d) => (d.rng = [1, 2, 3]), /rng/],
       [(d) => (d.ownerId = [0, 0]), /ownerId/],
+      [(d) => (d.ownerId = [0, 0, 2]), /no polity 2/],
+      [(d) => (d.polities.kind = [0, 3]), /polities\.kind/],
+      [(d) => (d.polities.name = ['Uruk']), /polities\.kind/],
+      [(d) => (d.polities.capital = [0, 9]), /polities\.capital/],
       [(d) => (d.day = 1.5), /day/],
       [(d) => (d.pops.province = [0, 0, 9, 0]), /pops\.province/],
       [(d) => (d.pops.size = [1, 2, 3]), /pops\.size/],

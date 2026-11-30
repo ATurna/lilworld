@@ -23,6 +23,46 @@ export type Job = (typeof Job)[keyof typeof Job];
 /** No owner (unowned land, D10). */
 export const NO_OWNER = -1;
 
+/** Polity kinds (D10). */
+export const PolityKind = { CityState: 0, Chiefdom: 1, Tribe: 2 } as const;
+export type PolityKind = (typeof PolityKind)[keyof typeof PolityKind];
+export const POLITY_KIND_NAMES: Record<PolityKind, string> = {
+  [PolityKind.CityState]: 'city-state',
+  [PolityKind.Chiefdom]: 'chiefdom',
+  [PolityKind.Tribe]: 'tribe',
+};
+
+/** Polities by id (DESIGN §7, D28). Few hundred, so plain arrays. */
+export interface PolityStore {
+  name: string[];
+  kind: PolityKind[];
+  /** Primary culture and state religion ids. */
+  culture: number[];
+  religion: number[];
+  /** Capital province id. */
+  capital: number[];
+  treasury: number[];
+}
+
+export function createPolityStore(): PolityStore {
+  return { name: [], kind: [], culture: [], religion: [], capital: [], treasury: [] };
+}
+
+/** Adds a polity and returns its id. */
+export function addPolity(
+  polities: PolityStore,
+  p: { name: string; kind: PolityKind; culture: number; religion: number; capital: number },
+): number {
+  const id = polities.name.length;
+  polities.name.push(p.name);
+  polities.kind.push(p.kind);
+  polities.culture.push(p.culture);
+  polities.religion.push(p.religion);
+  polities.capital.push(p.capital);
+  polities.treasury.push(0);
+  return id;
+}
+
 /** Pops by id: one entry per field; `alive[id] === 0` marks a free slot. DESIGN §3. */
 export interface PopStore {
   /** Slots in use or freed: ids are 0..length-1. */
@@ -59,6 +99,7 @@ export interface SimState {
     ownerId: Int32Array;
   };
   pops: PopStore;
+  polities: PolityStore;
   /** Commands applied so far, in order (D3); saved so a run can be replayed. */
   commandLog: LoggedCommand[];
 }
@@ -99,6 +140,7 @@ export function createState(map: MapData, seed: number): SimState {
     mapHash: hashMap(map),
     provinces: { ownerId: new Int32Array(map.provinces.length).fill(NO_OWNER) },
     pops: createPopStore(),
+    polities: createPolityStore(),
     commandLog: [],
   };
 }
@@ -250,8 +292,8 @@ function grow(pops: PopStore, capacity: number): void {
 
 /**
  * Hash of everything that affects future ticks: seed, RNG state, day, map, owners, pops (slots
- * 0..length-1, so capacity never matters), the free list (it decides the next pop id) and the
- * command log (so a save→load round trip is checked in full).
+ * 0..length-1, so capacity never matters), the free list (it decides the next pop id), polities and
+ * the command log (so a save→load round trip is checked in full).
  */
 export function hashState(state: SimState): number {
   const hs = createHasher();
@@ -277,6 +319,16 @@ export function hashState(state: SimState): number {
   }
   hashU32(hs, p.free.length);
   for (const id of p.free) hashU32(hs, id);
+  const pol = state.polities;
+  hashU32(hs, pol.name.length);
+  for (let i = 0; i < pol.name.length; i++) {
+    hashString(hs, pol.name[i] ?? '');
+    hashU32(hs, pol.kind[i] ?? 0);
+    hashU32(hs, pol.culture[i] ?? 0);
+    hashU32(hs, pol.religion[i] ?? 0);
+    hashU32(hs, pol.capital[i] ?? 0);
+    hashF64(hs, pol.treasury[i] ?? 0);
+  }
   hashU32(hs, state.commandLog.length);
   for (const c of state.commandLog) {
     hashU32(hs, c.day);

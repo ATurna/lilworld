@@ -2,6 +2,8 @@ import { describe, expect, test } from 'vitest';
 import culturesJson from '../../src/data/cultures.json';
 import jobsJson from '../../src/data/jobs.json';
 import religionsJson from '../../src/data/religions.json';
+import namesJson from '../../src/data/names.json';
+import politiesJson from '../../src/data/polities.json';
 import popsJson from '../../src/data/pops.json';
 import startJson from '../../src/data/start.json';
 import { loadContent, parseContent, type RawContent } from '../../src/sim/content';
@@ -14,6 +16,8 @@ const raw = (): RawContent =>
     jobs: jobsJson,
     start: startJson,
     pops: popsJson,
+    polities: politiesJson,
+    names: namesJson,
   });
 
 describe('shipped content (D19)', () => {
@@ -58,6 +62,8 @@ describe('parseContent rejects bad data', () => {
     jobs: { jobs: Record<string, unknown>[] };
     start: { lifestyles: Record<string, unknown>[]; spread: Record<string, unknown> };
     pops: { food: { jobs: Record<string, unknown> }; growth: Record<string, unknown> };
+    polities: { notable: Record<string, unknown>[] };
+    names: { groups: Record<string, Record<string, unknown>> };
   };
   type Rec = Record<string, unknown>;
   const at = (records: Rec[], i: number): Rec => {
@@ -198,6 +204,35 @@ describe('parseContent rejects bad data', () => {
         d.pops.growth.birthRate = 2;
       },
       /growth\.birthRate/,
+    ],
+    [
+      'unknown polity kind',
+      (d) => {
+        at(d.polities.notable, 0).kind = 'empire';
+      },
+      /unknown kind empire/,
+    ],
+    [
+      'duplicate polity name',
+      (d) => {
+        at(d.polities.notable, 1).name = at(d.polities.notable, 0).name;
+      },
+      /duplicate name/,
+    ],
+    [
+      'culture group without name syllables',
+      (d) => {
+        delete d.names.groups.nile;
+      },
+      /names\.json groups\.nile/,
+    ],
+    [
+      'empty syllable list',
+      (d) => {
+        const g = d.names.groups.steppe;
+        if (g) g.end = [];
+      },
+      /groups\.steppe\.end/,
     ],
     [
       'missing job',

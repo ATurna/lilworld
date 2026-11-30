@@ -4,9 +4,9 @@
  */
 import type { Content } from '../sim/content';
 import type { MapData } from '../sim/map';
-import type { SimState } from '../sim/state';
+import { NO_OWNER, POLITY_KIND_NAMES, type SimState } from '../sim/state';
 
-export const MAP_MODES = ['plain', 'population', 'culture', 'religion'] as const;
+export const MAP_MODES = ['plain', 'political', 'population', 'culture', 'religion'] as const;
 export type MapMode = (typeof MAP_MODES)[number];
 
 export const PLAIN_LAND = 0xc8b98a;
@@ -88,6 +88,10 @@ export function modeColors(
       out[p.id] = PLAIN_LAND;
       continue;
     }
+    if (mode === 'political') {
+      out[p.id] = polityColor(state, content, state.provinces.ownerId[p.id] ?? NO_OWNER);
+      continue;
+    }
     const s = provinceStats(state, p.id, scratch);
     if (s.people < 1) out[p.id] = EMPTY;
     else if (mode === 'population') out[p.id] = densityColor(s.people / p.areaKm2);
@@ -101,8 +105,20 @@ export interface LegendItem {
   label: string;
 }
 
+/**
+ * A polity's colour: its culture's colour, lighter or darker by id so neighbouring polities of one
+ * culture differ. Unowned land keeps the plain land colour.
+ */
+export function polityColor(state: SimState, content: Content, polity: number): number {
+  if (polity === NO_OWNER) return PLAIN_LAND;
+  const base = hex(content.cultures[state.polities.culture[polity] ?? 0]?.color ?? '#8c8c8c');
+  const variant = polity % 3;
+  return variant === 0 ? base : variant === 1 ? lighten(base, 0.22) : shade(base, 0.22);
+}
+
 /** Legend for a mode: density classes, culture groups (cultures share their group's hue), or religions. */
 export function modeLegend(mode: MapMode, content: Content): LegendItem[] {
+  if (mode === 'political') return [{ color: PLAIN_LAND, label: 'Unowned land' }];
   if (mode === 'population') {
     return DENSITY_COLORS.map((color, i) => {
       const lo = DENSITY_BINS[i - 1];
@@ -133,6 +149,7 @@ export function modeReadout(
 ): string {
   const p = map.provinces[province];
   if (!p || mode === 'plain') return '';
+  if (mode === 'political') return `${p.name}: ${ownerLabel(state, content, province)}`;
   const scratch = new Float64Array(Math.max(content.cultures.length, content.religions.length));
   const s = provinceStats(state, province, scratch);
   if (s.people < 1) return `${p.name}: uninhabited`;
@@ -145,6 +162,22 @@ export function modeReadout(
     return `${p.name}: ${content.cultures[s.culture]?.name ?? '?'} ${pct(s.cultureShare)}`;
   }
   return `${p.name}: ${content.religions[s.religion]?.name ?? '?'} ${pct(s.religionShare)}`;
+}
+
+/** "Uruk (city-state, Sumerian)" or "unowned". */
+export function ownerLabel(state: SimState, content: Content, province: number): string {
+  const o = state.provinces.ownerId[province] ?? NO_OWNER;
+  if (o === NO_OWNER) return 'unowned';
+  const kind = POLITY_KIND_NAMES[state.polities.kind[o] ?? 0];
+  const culture = content.cultures[state.polities.culture[o] ?? 0]?.name ?? '?';
+  return `${state.polities.name[o] ?? '?'} (${kind}, ${culture})`;
+}
+
+/** Mixes a colour toward black by `amount` (0–1). */
+export function shade(color: number, amount: number): number {
+  const ch = (shift: number): number =>
+    Math.round(((color >> shift) & 0xff) * (1 - amount)) << shift;
+  return ch(16) | ch(8) | ch(0);
 }
 
 /** Mixes a colour toward white by `amount` (0–1), for hover and selection highlights. */

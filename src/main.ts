@@ -9,7 +9,14 @@ import {
   type ZoomLimits,
 } from './render/camera';
 import { buildMapView, loadMapAsset, TINT } from './render/map';
-import { lighten, modeColors, modeLegend, modeReadout, type MapMode } from './render/modes';
+import {
+  lighten,
+  modeColors,
+  modeLegend,
+  modeReadout,
+  ownerLabel,
+  type MapMode,
+} from './render/modes';
 import { buildPickIndex, pick } from './render/picking';
 import { dateOf, formatDate } from './sim/calendar';
 import { loadContent } from './sim/content';
@@ -17,6 +24,7 @@ import { resetHistory } from './sim/history';
 import { resetLedger } from './sim/ledger';
 import { parseMap } from './sim/map';
 import { deserializeState, serializeState } from './sim/save';
+import { foundPolities } from './sim/polities';
 import { populate } from './sim/setup';
 import { createSystems } from './sim/systems';
 import { createState } from './sim/state';
@@ -99,7 +107,10 @@ async function start(root: HTMLElement): Promise<void> {
     const province = asset.provinces[id];
     worldOpen = false;
     if (province) {
-      panel.show(provinceSummary(province), regionSummary(state, content, ledger, history, id));
+      panel.show(
+        provinceSummary(province, ownerLabel(state, content, id)),
+        regionSummary(state, content, ledger, history, id),
+      );
     } else panel.hide();
   };
   // The side panel shows the selected province or, instead, the world view.
@@ -182,6 +193,7 @@ async function start(root: HTMLElement): Promise<void> {
   const { systems, ledger, history } = createSystems(content);
   let state = createState(simMap, SEED);
   populate(state, simMap, content);
+  foundPolities(state, simMap, content);
   const clock = createClock();
   const controls = createSpeedControls(root, clock);
   let shownMonth = -1;
