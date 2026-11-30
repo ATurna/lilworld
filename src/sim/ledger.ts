@@ -19,9 +19,11 @@ export const Cause = {
   War: 7,
   Enslaved: 8,
   Unpaid: 9,
+  SlaveTrade: 10,
+  Freed: 11,
 } as const;
 export type Cause = (typeof Cause)[keyof typeof Cause];
-export const CAUSE_COUNT = 10;
+export const CAUSE_COUNT = 12;
 export const CAUSE_NAMES: Record<Cause, string> = {
   [Cause.Births]: 'births',
   [Cause.Deaths]: 'deaths',
@@ -33,6 +35,8 @@ export const CAUSE_NAMES: Record<Cause, string> = {
   [Cause.War]: 'war',
   [Cause.Enslaved]: 'enslaved',
   [Cause.Unpaid]: 'unpaid warriors',
+  [Cause.SlaveTrade]: 'slave trade',
+  [Cause.Freed]: 'freed',
 };
 
 export const Dim = { Total: 0, Culture: 1, Religion: 2, Job: 3 } as const;

@@ -112,6 +112,21 @@ describe('chronicle entries (D33)', () => {
     expect(chronicleEntries(t, map, all(['war']))).toEqual([]);
   });
 
+  test('raids and slave markets (D35)', () => {
+    const t = world([
+      ev(31, 'raid', 1, 0, NO_OWNER),
+      ev(62, 'raid', 1, 0, 2),
+      ev(365, 'slave-trade', 1, 2, NO_OWNER),
+    ]);
+    const entries = chronicleEntries(t, map, all(['raid', 'slave-trade']));
+    expect(entries.map(lineText)).toEqual([
+      '1 Jan 3499 BCE: Slave market in P1 (Ur)',
+      '4 Mar 3500 BCE: Uruk raided P1 (Ur) for slaves',
+      '1 Feb 3500 BCE: Uruk raided P1 for slaves',
+    ]);
+    expect(entries.map((e) => e.polities)).toEqual([[2], [0, 2], [0]]);
+  });
+
   test('formatDuration', () => {
     expect(formatDuration(0)).toBe('under a month');
     expect(formatDuration(31)).toBe('1 mo');

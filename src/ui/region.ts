@@ -46,7 +46,7 @@ export interface ProvinceEconomy {
 /** Province unrest (D31): current average and the parts of the target it is moving toward. */
 export interface ProvinceUnrest {
   level: number;
-  /** Signed, in UnrestPart order (hunger, culture, religion, tax, warriors, feasts, tech, monuments). */
+  /** Signed, in UnrestPart order (hunger, culture, religion, tax, warriors, feasts, tech, monuments, bondage). */
   parts: readonly number[];
 }
 
@@ -59,6 +59,7 @@ const UNREST_PART_NAMES = [
   'feasts',
   'tech',
   'monuments',
+  'bondage',
 ];
 
 /** The owner's techs (D34): names of those learned since the start, and total bonuses. */

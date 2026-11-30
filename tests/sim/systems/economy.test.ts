@@ -110,7 +110,7 @@ describe('economy: goods, sharing and needs (D29)', () => {
   });
 
   test('when food is short, chiefs eat first and slaves last; food is conserved', () => {
-    const { ctx } = run(rowMap(1, [], [], { 0: { areaKm2: 100 } }), (s) => {
+    const { ctx } = run(rowMap(1, [], [], { 0: { areaKm2: 10 } }), (s) => {
       add(s, { job: Job.Farmer, size: 1000 });
       add(s, { job: Job.Chief, size: 20 });
       add(s, { job: Job.Slave, size: 100 });

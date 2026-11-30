@@ -21,9 +21,9 @@ import {
 
 /**
  * 2: polities (D28). 3: harvest (D29). 4: events (D31). 5: wars (D32). 6: famine, emigrants (D33).
- * 7: polity techs and research (D34). 8: monuments and irrigation levels (D30).
+ * 7: polity techs and research (D34). 8: monuments and irrigation levels (D30). 9: slave imports (D35).
  */
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 /** JSON can't write -0, so float arrays store it as this marker (saves must round-trip exactly). */
 const NEG_ZERO = '-0';
@@ -44,6 +44,7 @@ interface SaveData {
   harvest: SavedFloat[];
   famine: number[];
   emigrants: SavedFloat[];
+  slaveImports: SavedFloat[];
   monuments: number[];
   irrigation: number[];
   pops: {
@@ -90,6 +91,7 @@ export function serializeState(state: SimState): string {
     harvest: Array.from(state.provinces.harvest, saveFloat),
     famine: Array.from(state.provinces.famine),
     emigrants: Array.from(state.provinces.emigrants, saveFloat),
+    slaveImports: Array.from(state.provinces.slaveImports, saveFloat),
     monuments: Array.from(state.provinces.monuments),
     irrigation: Array.from(state.provinces.irrigation),
     pops: {
@@ -165,6 +167,7 @@ export function deserializeState(json: string, map: MapData): SimState {
       harvest: Float64Array.from(floatArray(d.harvest, 'harvest', provinceCount)),
       famine: Uint8Array.from(intArray(d.famine, 'famine', 0, 1, provinceCount)),
       emigrants: Float64Array.from(floatArray(d.emigrants, 'emigrants', provinceCount)),
+      slaveImports: Float64Array.from(floatArray(d.slaveImports, 'slaveImports', provinceCount)),
       monuments: Uint8Array.from(intArray(d.monuments, 'monuments', 0, 0xff, provinceCount)),
       irrigation: Uint8Array.from(intArray(d.irrigation, 'irrigation', 0, 0xff, provinceCount)),
     },

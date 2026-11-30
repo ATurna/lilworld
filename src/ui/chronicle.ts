@@ -1,7 +1,7 @@
 /**
  * Chronicle data (DESIGN §9, D33): the sim's events as readable entries, newest first. Each war is
  * one entry (its captures and end as details); revolts, famines, mass migrations and inventions
- * (D34) and monuments (D30) are one line each. Pure; reads sim state only.
+ * (D34), monuments (D30), raids and large slave imports (D35) are one line each. Pure; reads sim state only.
  */
 import { formatDate } from '../sim/calendar';
 import type { MapData } from '../sim/map';
@@ -14,6 +14,8 @@ export const CHRONICLE_TYPES = [
   'migration',
   'invention',
   'monument',
+  'raid',
+  'slave-trade',
 ] as const;
 export type ChronicleType = (typeof CHRONICLE_TYPES)[number];
 export const CHRONICLE_TYPE_NAMES: Record<ChronicleType, string> = {
@@ -23,6 +25,8 @@ export const CHRONICLE_TYPE_NAMES: Record<ChronicleType, string> = {
   migration: 'Migrations',
   invention: 'Inventions',
   monument: 'Monuments',
+  raid: 'Raids',
+  'slave-trade': 'Slave trade',
 };
 
 /** Text, a province name (click → select it) or a polity name (click → filter by it). */
@@ -155,6 +159,32 @@ export function chronicleEntries(
           place(e.province),
         ],
         polities: [e.polity],
+        details: [],
+      });
+    } else if (e.type === 'raid') {
+      entries.push({
+        day: e.day,
+        type: 'raid',
+        parts: [
+          polity(e.polity),
+          ' raided ',
+          place(e.province),
+          ...(e.other === NO_OWNER ? [] : [' (', polity(e.other), ')']),
+          ' for slaves',
+        ],
+        polities: e.other === NO_OWNER ? [e.polity] : [e.polity, e.other],
+        details: [],
+      });
+    } else if (e.type === 'slave-trade') {
+      entries.push({
+        day: e.day,
+        type: 'slave-trade',
+        parts: [
+          'Slave market in ',
+          place(e.province),
+          ...(e.polity === NO_OWNER ? [] : [' (', polity(e.polity), ')']),
+        ],
+        polities: e.polity === NO_OWNER ? [] : [e.polity],
         details: [],
       });
     } else {

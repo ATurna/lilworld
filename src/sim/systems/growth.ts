@@ -1,16 +1,17 @@
 /**
  * Growth (DESIGN §3, D22, D29): births and deaths per pop. Fed pops grow slowly
  * (birthRate − deathRate a year); a food shortage for the pop's job adds deaths (a goods
- * shortage lowers needsMet but doesn't kill). Priests, warriors, chiefs and slaves use their
- * province's average food instead, so their share holds steady. Pops below one person die out.
+ * shortage lowers needsMet but doesn't kill). Priests, warriors and chiefs use their province's
+ * average food instead, so their share holds steady; slaves eat last, so famine hits them first
+ * (D35). Pops below one person die out.
  */
 import { Cause, recordPop } from '../ledger';
 import { Job, removePop } from '../state';
 import type { System } from '../tick';
 import { JOB_COUNT, type PopContext } from './context';
 
-/** Jobs that keep a set share of their province until tax, war and slavery drive them (M4). */
-const HELD_SHARE: ReadonlySet<number> = new Set([Job.Priest, Job.Warrior, Job.Chief, Job.Slave]);
+/** Jobs that keep a set share of their province; tax, war and treasury spending drive them (M4). */
+const HELD_SHARE: ReadonlySet<number> = new Set([Job.Priest, Job.Warrior, Job.Chief]);
 
 export function createGrowthSystem(ctx: PopContext): System {
   return {
@@ -25,7 +26,7 @@ export function createGrowthSystem(ctx: PopContext): System {
         const births = (before * birthRate) / 12;
         const p0 = pops.province[id] ?? 0;
         const job = pops.job[id] ?? 0;
-        // Priests, warriors, chiefs and slaves hold their share of the province (D29): they grow
+        // Priests, warriors and chiefs hold their share of the province (D29): they grow
         // and die at its average rate, so being fed first (or last) doesn't change their numbers.
         const fed = HELD_SHARE.has(job)
           ? (ctx.avgFed[p0] ?? 1)

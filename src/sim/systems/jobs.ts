@@ -2,7 +2,7 @@
  * Job change (DESIGN §3, D29): producers (farmers, herders, hunter-gatherers, artisans) drift
  * toward the job whose next worker adds the most value locally, but only to jobs already
  * practised in the province, so farming and crafts spread by contact. Priests, warriors and
- * chiefs stay as they are until tax and war (M4); slaves never choose.
+ * chiefs stay as they are until tax and war (M4); slaves never choose (freedom: D35).
  */
 import { Job, type SimState } from '../state';
 import { Cause } from '../ledger';

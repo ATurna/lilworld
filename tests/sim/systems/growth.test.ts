@@ -45,7 +45,7 @@ describe('growth', () => {
     expect(s.pops.size[0]).toBeGreaterThan(1000);
   });
 
-  test('priests, warriors, chiefs and slaves follow the province average, not their own share', () => {
+  test('priests, warriors and chiefs follow the province average; slaves their own share', () => {
     const s = month(
       (s) => {
         add(s, { job: Job.Chief, size: 100 });
@@ -54,9 +54,12 @@ describe('growth', () => {
       { [Job.Chief]: 1, [Job.Slave]: 0.2 },
       0.6,
     );
-    const expected = 100 * (1 + (birthRate - deathRate - hungerDeathRate * 0.4) / 12);
-    expect(s.pops.size[0]).toBeCloseTo(expected);
-    expect(s.pops.size[1]).toBeCloseTo(expected);
+    expect(s.pops.size[0]).toBeCloseTo(
+      100 * (1 + (birthRate - deathRate - hungerDeathRate * 0.4) / 12),
+    );
+    expect(s.pops.size[1]).toBeCloseTo(
+      100 * (1 + (birthRate - deathRate - hungerDeathRate * 0.8) / 12),
+    );
   });
 
   test('pops below one person die out', () => {
