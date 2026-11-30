@@ -2,7 +2,13 @@
 import type { ProvinceAsset } from '../render/map';
 import { formatDate } from '../sim/calendar';
 import { lineChart } from './chart';
-import { formatChange, formatPeople, type RegionRow, type RegionSummary } from './region';
+import {
+  formatChange,
+  formatPeople,
+  formatUnrest,
+  type RegionRow,
+  type RegionSummary,
+} from './region';
 
 /** Panel text for a province (pure, testable without a DOM). */
 export function provinceSummary(
@@ -116,11 +122,15 @@ export function createPanel(root: HTMLElement, onClose: () => void): Panel {
     econ.className = 'region-why region-economy';
     if (region.economy) {
       const pct = (x: number): string => `${String(Math.round(x * 100))}%`;
-      econ.textContent = `Harvest ${pct(region.economy.harvest)} · food ${pct(region.economy.food)} of need · goods ${pct(region.economy.goods)}`;
+      econ.textContent = `Harvest ${pct(region.economy.harvest)} · food ${pct(region.economy.food)} of need · goods ${pct(region.economy.goods)} · tax ${pct(region.economy.tax)}`;
     }
+    const unrest = document.createElement('p');
+    unrest.className = 'region-why region-economy';
+    if (region.unrest) unrest.textContent = formatUnrest(region.unrest);
     body.replaceChildren(
       rowEl('total', region.total),
       ...(region.economy ? [econ] : []),
+      ...(region.unrest ? [unrest] : []),
       chart(region.total.series ?? []),
       section('Cultures', 'culture', region.cultures, region.otherCultures),
       section('Religions', 'religion', region.religions),

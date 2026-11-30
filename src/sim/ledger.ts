@@ -15,9 +15,10 @@ export const Cause = {
   Assimilation: 3,
   Conversion: 4,
   JobChange: 5,
+  Revolt: 6,
 } as const;
 export type Cause = (typeof Cause)[keyof typeof Cause];
-export const CAUSE_COUNT = 6;
+export const CAUSE_COUNT = 7;
 export const CAUSE_NAMES: Record<Cause, string> = {
   [Cause.Births]: 'births',
   [Cause.Deaths]: 'deaths',
@@ -25,6 +26,7 @@ export const CAUSE_NAMES: Record<Cause, string> = {
   [Cause.Assimilation]: 'assimilation',
   [Cause.Conversion]: 'conversion',
   [Cause.JobChange]: 'job change',
+  [Cause.Revolt]: 'crushed revolt',
 };
 
 export const Dim = { Total: 0, Culture: 1, Religion: 2, Job: 3 } as const;

@@ -9,6 +9,10 @@ import type { MapData } from '../map';
 import { next, type Rng } from '../rng';
 import { movePeople, type Job, type PopStore } from '../state';
 
+/** Parts of a province's unrest target (D31). */
+export const UnrestPart = { Hunger: 0, Culture: 1, Religion: 2, Tax: 3, Warriors: 4 } as const;
+export const UNREST_PARTS = 5;
+
 /** Job codes 0..JOB_COUNT-1 (D9). */
 export const JOB_COUNT = 8;
 
@@ -36,6 +40,14 @@ export interface PopContext {
   income: Float64Array;
   jobNeeds: Float64Array;
   jobFed: Float64Array;
+  /** Food and goods taken as tax this month per province (D31). */
+  tax: Float64Array;
+  /**
+   * Unrest per province (D31), people-weighted averages over its pops, indexed
+   * [province * UNREST_PARTS + part]: what pushes the target up (hunger, culture, religion, tax)
+   * and what warriors take off it. Panel data, written by the unrest system.
+   */
+  unrestParts: Float64Array;
   /** Planned moves, applied together after planning so the order of pops doesn't matter. */
   moves: Moves;
   /** Why numbers change, for the region panel (UI data; sim logic never reads it). */
@@ -67,6 +79,8 @@ export function createPopContext(content: Content): PopContext {
     income: new Float64Array(0),
     jobNeeds: new Float64Array(0),
     jobFed: new Float64Array(0),
+    tax: new Float64Array(0),
+    unrestParts: new Float64Array(0),
     moves: createMoves(256),
     ledger: createLedger(),
   };
@@ -88,6 +102,8 @@ export function fitContext(ctx: PopContext, map: MapData): void {
   ctx.income = new Float64Array(n * JOB_COUNT);
   ctx.jobNeeds = new Float64Array(n * JOB_COUNT);
   ctx.jobFed = new Float64Array(n * JOB_COUNT);
+  ctx.tax = new Float64Array(n);
+  ctx.unrestParts = new Float64Array(n * UNREST_PARTS);
 }
 
 function createMoves(capacity: number): Moves {

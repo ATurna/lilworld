@@ -47,10 +47,11 @@ Work top to bottom. Each item is one task/PR. A milestone is done when every acc
 
 - [x] Polities (city-states, chiefdoms, tribes; D10) own provinces; unowned land; political map mode
 - [x] Production/consumption → `needsMet`
-- [ ] Tax, unrest, revolts
+- [x] Tax, unrest, revolts (D31)
 - [ ] War AI + border changes
+- [ ] Treasury spending: warrior upkeep, feeding dependants, famine relief, feasting, offerings (D30)
 - [ ] Chronicle panel
-- [ ] Tech tree: automatic research, spread from neighbours, bonuses (D11)
+- [ ] Tech tree: automatic research, spread from neighbours, bonuses (D11); treasury builds monuments and irrigation works (D30)
 - [ ] Slavery and slave trade (D9)
 - [ ] 3000 BCE era summary (reuses world demographics view); stop or continue (D5)
 
@@ -74,4 +75,4 @@ Work top to bottom. Each item is one task/PR. A milestone is done when every acc
 
 ## Later
 
-Procedural world gen · sim in Web Worker · markets/trade · politics · playable nation
+Procedural world gen · sim in Web Worker · markets/trade (incl. long-distance trade as treasury spending, D30) · tribute · politics · playable nation

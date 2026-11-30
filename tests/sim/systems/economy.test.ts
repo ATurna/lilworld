@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { createState, Job } from '../../../src/sim/state';
+import { addPolity, createState, Job, PolityKind } from '../../../src/sim/state';
 import { createPopContext, JOB_COUNT } from '../../../src/sim/systems/context';
 import { computeEconomy, scarcityValue } from '../../../src/sim/systems/economy';
 import { add, realContent, rowMap } from '../helpers';
@@ -138,5 +138,44 @@ describe('economy: goods, sharing and needs (D29)', () => {
     });
     expect(s.pops.needsMet[1]).toBe(at(ctx.jobNeeds, 0, Job.Chief));
     expect(s.pops.needsMet[0]).toBeLessThan(s.pops.needsMet[1] ?? 0);
+  });
+});
+
+describe('economy: tax (D31)', () => {
+  const owned = (s: ReturnType<typeof createState>) => {
+    addPolity(s.polities, {
+      name: 'Uruk',
+      kind: PolityKind.CityState,
+      culture: 0,
+      religion: 0,
+      capital: 0,
+    });
+    s.provinces.ownerId[0] = 0;
+  };
+
+  test('takes taxRate of output into the treasury; what people get + tax = output', () => {
+    // Few people on lots of land: a big surplus, so the full rate applies.
+    const free = run(rowMap(1, []), (s) => add(s, { size: 1000 }));
+    const taxed = run(rowMap(1, []), (s) => {
+      owned(s);
+      add(s, { size: 1000 });
+    });
+    const output = ((free.ctx.foodRatio[0] ?? 0) + (free.ctx.goodsRatio[0] ?? 0)) * 1000;
+    const kept = ((taxed.ctx.foodRatio[0] ?? 0) + (taxed.ctx.goodsRatio[0] ?? 0)) * 1000;
+    expect(taxed.ctx.tax[0]).toBeCloseTo(P.taxRate * (free.ctx.foodRatio[0] ?? 0) * 1000);
+    expect(kept + (taxed.ctx.tax[0] ?? 0)).toBeCloseTo(output);
+    expect(taxed.s.polities.treasury[0]).toBeCloseTo(taxed.ctx.tax[0] ?? 0);
+    expect(free.ctx.tax[0]).toBe(0);
+  });
+
+  test('never takes what people need: a hungry province pays nothing', () => {
+    const map = rowMap(1, [], [], { 0: { areaKm2: 10 } });
+    const { s, ctx } = run(map, (s) => {
+      owned(s);
+      add(s, { size: 100_000 });
+    });
+    expect(ctx.foodRatio[0]).toBeLessThan(1);
+    expect(ctx.tax[0]).toBe(0);
+    expect(s.polities.treasury[0]).toBe(0);
   });
 });

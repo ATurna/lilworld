@@ -131,6 +131,29 @@ export interface PopParams {
   readonly harvestGood: number;
   /** How much river-fed farmland is shielded from the harvest swing (0–1; irrigation, floods). */
   readonly harvestRiverDamping: number;
+  /** Share of an owned province's food and goods that goes to its owner's treasury (D31). */
+  readonly taxRate: number;
+  /**
+   * Unrest (D31): share of the gap to its target closed each month; target weights for unmet
+   * needs, culture and religion other than the owner's, and tax (× taxRate); warriors calm it by
+   * this much × their share of the province's people.
+   */
+  readonly unrestMonthly: number;
+  readonly unrestHunger: number;
+  readonly unrestCulture: number;
+  readonly unrestReligion: number;
+  readonly unrestTax: number;
+  readonly warriorCalm: number;
+  /**
+   * Revolts (D31): a province whose average unrest is at least `revoltThreshold` rises with this
+   * monthly chance. Rebels (size × unrest) fight its warriors (× warriorStrength); crushed rebels
+   * lose `revoltCrushedDeaths` × unrest of their people and keep `revoltCrushedUnrest` of it.
+   */
+  readonly revoltThreshold: number;
+  readonly revoltMonthly: number;
+  readonly warriorStrength: number;
+  readonly revoltCrushedDeaths: number;
+  readonly revoltCrushedUnrest: number;
 }
 
 /** A historically attested starting polity, placed by hand (D28). */
@@ -330,6 +353,8 @@ function parsePops(s: Record<string, unknown>, jobKeys: readonly string[]): PopP
     if (!jobKeys.includes(k)) throw new Error(`pops.json economy.shares: unknown job ${k}`);
   }
   const harvest = section('harvest');
+  const unrest = section('unrest');
+  const revolt = section('revolt');
   return {
     foodJobs: jobKeys.map((k) => {
       if (!(k in foodJobs)) return undefined;
@@ -374,6 +399,18 @@ function parsePops(s: Record<string, unknown>, jobKeys: readonly string[]): PopP
     harvestGoodChance: rate(harvest, 'goodChance', 'harvest'),
     harvestGood: rate(harvest, 'good', 'harvest', 2),
     harvestRiverDamping: rate(harvest, 'riverDamping', 'harvest'),
+    taxRate: rate(section('tax'), 'rate', 'tax'),
+    unrestMonthly: rate(unrest, 'monthlyRate', 'unrest'),
+    unrestHunger: rate(unrest, 'hunger', 'unrest'),
+    unrestCulture: rate(unrest, 'culture', 'unrest'),
+    unrestReligion: rate(unrest, 'religion', 'unrest'),
+    unrestTax: rate(unrest, 'tax', 'unrest', 10),
+    warriorCalm: rate(unrest, 'warriorCalm', 'unrest', 100),
+    revoltThreshold: rate(revolt, 'threshold', 'revolt'),
+    revoltMonthly: rate(revolt, 'monthlyChance', 'revolt'),
+    warriorStrength: rate(revolt, 'warriorStrength', 'revolt', 1000),
+    revoltCrushedDeaths: rate(revolt, 'crushedDeaths', 'revolt'),
+    revoltCrushedUnrest: rate(revolt, 'crushedUnrest', 'revolt'),
   };
 }
 
