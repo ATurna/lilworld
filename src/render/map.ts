@@ -4,9 +4,14 @@ import { projectRing, type Bounds } from './camera';
 
 export interface ProvinceAsset {
   id: number;
+  /** Modern region name (D13). */
   name: string;
+  /** Modern country (orientation only). */
   country: string;
-  /** Polygons → rings (first = outer) → flat [lon, lat, ...]. */
+  /** Other modern countries merged into this province, e.g. Monaco. */
+  otherCountries?: string[];
+  areaKm2: number;
+  /** Polygons (largest first) → rings (first = outer) → flat [lon, lat, ...]. */
   polygons: number[][][];
 }
 
@@ -15,7 +20,12 @@ export interface MapAsset {
   provinces: ProvinceAsset[];
 }
 
-const LAND = 0xc8b98a;
+/** Fills are drawn white once; colour comes from `tint`, so highlights never rebuild geometry. */
+export const TINT = {
+  land: 0xc8b98a,
+  hover: 0xe6d6a2,
+  selected: 0xf0c060,
+} as const;
 const BORDER = 0x5a4e36;
 
 export async function loadMapAsset(url: string): Promise<MapAsset> {
@@ -49,7 +59,7 @@ export function buildMapView(asset: MapAsset): MapView {
         projectRing(ring, pts);
         g.poly(pts, true);
         if (r === 0) {
-          g.fill(LAND);
+          g.fill(0xffffff);
           for (let i = 0; i < pts.length; i += 2) {
             const x = pts[i] ?? 0;
             const y = pts[i + 1] ?? 0;
@@ -65,6 +75,7 @@ export function buildMapView(asset: MapAsset): MapView {
       }
     }
     // Fills and 1px lines live in separate objects: mixing them in one Graphics breaks WebGL batching.
+    g.tint = TINT.land;
     fills.addChild(g);
     borders.addChild(lines);
     provinceGraphics.push(g);

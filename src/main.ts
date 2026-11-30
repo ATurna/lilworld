@@ -1,11 +1,21 @@
 import './ui/style.css';
 import { Application } from 'pixi.js';
-import { clampPan, fitCamera, zoomAt, type Camera, type ZoomLimits } from './render/camera';
-import { buildMapView, loadMapAsset } from './render/map';
+import {
+  clampPan,
+  fitCamera,
+  screenToLonLat,
+  zoomAt,
+  type Camera,
+  type ZoomLimits,
+} from './render/camera';
+import { buildMapView, loadMapAsset, TINT } from './render/map';
+import { buildPickIndex, pick } from './render/picking';
+import { createPanel } from './ui/panel';
 
 const SEA = 0x1d3557;
 const MAX_ZOOM = 40; // × the whole-map scale
 const PAN_MARGIN = 80; // px of map that must stay on screen
+const CLICK_SLOP = 5; // px a pointer may move and still count as a click, not a drag
 
 async function start(root: HTMLElement): Promise<void> {
   const app = new Application();
@@ -35,29 +45,78 @@ async function start(root: HTMLElement): Promise<void> {
   };
   apply();
 
+  // Hover and selection only change one or two tints; geometry is never rebuilt.
+  const index = buildPickIndex(asset.provinces);
+  let hovered = -1;
+  let selected = -1;
+  const setTint = (id: number): void => {
+    const g = map.provinceGraphics[id];
+    if (g) g.tint = id === selected ? TINT.selected : id === hovered ? TINT.hover : TINT.land;
+  };
+  const setHovered = (id: number): void => {
+    if (id === hovered) return;
+    const prev = hovered;
+    hovered = id;
+    setTint(prev);
+    setTint(id);
+  };
+  const select = (id: number): void => {
+    const prev = selected;
+    selected = id;
+    setTint(prev);
+    setTint(id);
+    const province = asset.provinces[id];
+    if (province) panel.show(province);
+    else panel.hide();
+  };
+  const panel = createPanel(root, () => {
+    select(-1);
+  });
+
   const canvas = app.canvas;
+  const provinceAt = (e: PointerEvent): number => {
+    const rect = canvas.getBoundingClientRect();
+    const [lon, lat] = screenToLonLat(cam, e.clientX - rect.left, e.clientY - rect.top);
+    return pick(index, lon, lat);
+  };
   let dragging = false;
+  let moved = false;
+  let downX = 0;
+  let downY = 0;
   let lastX = 0;
   let lastY = 0;
   canvas.addEventListener('pointerdown', (e) => {
     dragging = true;
-    lastX = e.clientX;
-    lastY = e.clientY;
+    moved = false;
+    downX = lastX = e.clientX;
+    downY = lastY = e.clientY;
     canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener('pointermove', (e) => {
-    if (!dragging) return;
+    if (!dragging) {
+      setHovered(provinceAt(e));
+      return;
+    }
+    if (Math.hypot(e.clientX - downX, e.clientY - downY) > CLICK_SLOP) {
+      moved = true;
+      setHovered(-1);
+    }
     cam.x += e.clientX - lastX;
     cam.y += e.clientY - lastY;
     lastX = e.clientX;
     lastY = e.clientY;
     apply();
   });
-  const endDrag = (): void => {
+  canvas.addEventListener('pointerup', (e) => {
     dragging = false;
-  };
-  canvas.addEventListener('pointerup', endDrag);
-  canvas.addEventListener('pointercancel', endDrag);
+    if (!moved) select(provinceAt(e)); // clicking the sea closes the panel
+  });
+  canvas.addEventListener('pointercancel', () => {
+    dragging = false;
+  });
+  canvas.addEventListener('pointerleave', () => {
+    setHovered(-1);
+  });
   canvas.addEventListener(
     'wheel',
     (e) => {

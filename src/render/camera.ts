@@ -73,3 +73,10 @@ export function clampPan(
   cam.x = Math.min(width - margin - left, Math.max(margin - right, cam.x));
   cam.y = Math.min(height - margin - top, Math.max(margin - bottom, cam.y));
 }
+
+/** Screen point → [lon, lat] through the camera and the inverse projection. */
+export function screenToLonLat(cam: Camera, sx: number, sy: number): [number, number] {
+  const wx = (sx - cam.x) / cam.scale;
+  const wy = (sy - cam.y) / cam.scale;
+  return [wx / PROJECTION_K, -wy];
+}

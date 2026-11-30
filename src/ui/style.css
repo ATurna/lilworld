@@ -19,3 +19,42 @@ body {
   height: 100%;
   padding: 2rem;
 }
+
+.panel {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  width: 18rem;
+  padding: 1rem 1.25rem;
+  background: rgb(20 26 34 / 92%);
+  border: 1px solid #3a4350;
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 40%);
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+.panel h2 {
+  margin: 0 2rem 0.25rem 0;
+  font-size: 1.2rem;
+}
+
+.panel-subtitle {
+  margin: 0;
+  color: #a9b3c1;
+}
+
+.panel-close {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  width: 2rem;
+  height: 2rem;
+  border: none;
+  background: none;
+  color: #e6e6e6;
+  font-size: 1.4rem;
+  cursor: pointer;
+}
