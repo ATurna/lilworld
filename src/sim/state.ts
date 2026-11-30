@@ -152,8 +152,9 @@ export function findPop(
 /**
  * Moves `amount` people from pop `from` into the pop with the given key, creating it if needed;
  * wealth and unrest blend by size. If fewer than one person would stay behind, the whole pop moves
- * and is removed. Returns the target id (or `from` if the key is its own). May grow the pop arrays,
- * so callers must not hold on to them across calls.
+ * and is removed. Returns the target id (or `from` if the key is its own, or if creating the target
+ * would put more than `maxPerProvince` pops in the province: then nothing moves). May grow the pop
+ * arrays, so callers must not hold on to them across calls.
  */
 export function movePeople(
   pops: PopStore,
@@ -163,11 +164,13 @@ export function movePeople(
   culture: number,
   religion: number,
   job: Job,
+  maxPerProvince = Infinity,
 ): number {
   const size = pops.size[from] ?? 0;
   if (pops.alive[from] !== 1 || !(amount > 0)) return from;
   const target = findPop(pops, province, culture, religion, job);
   if (target === from) return from;
+  if (target < 0 && (pops.byProvince[province]?.length ?? 0) >= maxPerProvince) return from;
   const moved = size - amount < 1 ? size : amount;
   const wealth = pops.wealth[from] ?? 0;
   const unrest = pops.unrest[from] ?? 0;
