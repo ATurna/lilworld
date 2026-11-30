@@ -47,31 +47,78 @@ export function createRevoltSystem(ctx: PopContext): System {
         }
         if (people < 1 || unrest / people < P.revoltThreshold) continue;
         if (next(state.rng) >= P.revoltMonthly) continue;
-        const defence =
-          warriors *
-          P.warriorStrength *
-          (1 + polityBonus(content, state, owner, TechBonus.Warriors));
-        const won = next(state.rng) * (rebels + defence) < rebels;
-        let newPolity = NO_OWNER;
-        if (won) {
-          newPolity = foundRebels(state, content, p, owner, cultureWeight, religionWeight);
-          owners[p] = newPolity;
-          moveCapital(state, owner);
-          for (let i = 0; i < list.length; i++) pops.unrest[list[i] ?? 0] = 0;
-          freeSlaves(ctx, state, p);
-        } else {
-          crush(ctx, state, p);
-        }
-        state.events.push({
-          day: state.day,
-          type: 'revolt',
-          province: p,
-          polity: owner,
-          other: newPolity,
-        });
+        fight(ctx, state, p, owner, rebels, warriors, cultureWeight, religionWeight);
       }
     },
   };
+}
+
+/**
+ * God tool (M5): province `p`'s people rise at once at full unrest and fight its warriors as in
+ * a normal revolt. Unowned or empty land has no one to rise against, so nothing happens.
+ */
+export function inciteRevolt(ctx: PopContext, state: SimState, p: number): void {
+  const owner = state.provinces.ownerId[p] ?? NO_OWNER;
+  const list = state.pops.byProvince[p];
+  if (owner === NO_OWNER || !list || list.length === 0) return;
+  const pops = state.pops;
+  let rebels = 0;
+  let warriors = 0;
+  for (let i = 0; i < list.length; i++) {
+    const id = list[i] ?? 0;
+    pops.unrest[id] = 1;
+    if (pops.job[id] === Job.Warrior) warriors += pops.size[id] ?? 0;
+    else rebels += pops.size[id] ?? 0;
+  }
+  const content = ctx.content;
+  fight(
+    ctx,
+    state,
+    p,
+    owner,
+    rebels,
+    warriors,
+    new Float64Array(content.cultures.length),
+    new Float64Array(content.religions.length),
+  );
+}
+
+/** Rebels of province `p` (strength `rebels`) fight its `warriors`; logs the revolt. */
+function fight(
+  ctx: PopContext,
+  state: SimState,
+  p: number,
+  owner: number,
+  rebels: number,
+  warriors: number,
+  cultureWeight: Float64Array,
+  religionWeight: Float64Array,
+): void {
+  const content = ctx.content;
+  const pops = state.pops;
+  const list = pops.byProvince[p] ?? [];
+  const defence =
+    warriors *
+    content.pops.warriorStrength *
+    (1 + polityBonus(content, state, owner, TechBonus.Warriors));
+  const won = next(state.rng) * (rebels + defence) < rebels;
+  let newPolity = NO_OWNER;
+  if (won) {
+    newPolity = foundRebels(state, content, p, owner, cultureWeight, religionWeight);
+    state.provinces.ownerId[p] = newPolity;
+    moveCapital(state, owner);
+    for (let i = 0; i < list.length; i++) pops.unrest[list[i] ?? 0] = 0;
+    freeSlaves(ctx, state, p);
+  } else {
+    crush(ctx, state, p);
+  }
+  state.events.push({
+    day: state.day,
+    type: 'revolt',
+    province: p,
+    polity: owner,
+    other: newPolity,
+  });
 }
 
 /** A successful revolt frees the province's slaves into its best producer job (D35). */
