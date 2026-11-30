@@ -1,0 +1,185 @@
+{
+  "notable": [
+    {
+      "name": "Uruk",
+      "kind": "city_state",
+      "lon": 45.37,
+      "lat": 30.18,
+      "note": "Largest Uruk-period city; ~3500 BCE the first true city."
+    },
+    {
+      "name": "Ur",
+      "kind": "city_state",
+      "lon": 46.97,
+      "lat": 31.15,
+      "note": "Sumerian city near the Gulf shore."
+    },
+    {
+      "name": "Kish",
+      "kind": "city_state",
+      "lon": 44.6,
+      "lat": 32.54,
+      "note": "Northern Sumerian city; later seat of the first dynasty after the flood."
+    },
+    {
+      "name": "Susa",
+      "kind": "city_state",
+      "lon": 48.26,
+      "lat": 32.19,
+      "note": "Susiana's great centre, with a monumental terrace by ~4000 BCE."
+    },
+    {
+      "name": "Anshan",
+      "kind": "chiefdom",
+      "lon": 52.4,
+      "lat": 29.98,
+      "note": "Highland centre (Tal-i Malyan, Banesh period)."
+    },
+    {
+      "name": "Nekhen",
+      "kind": "city_state",
+      "lon": 33.49,
+      "lat": 25.17,
+      "note": "Hierakonpolis, the largest Naqada-period town of Upper Egypt."
+    },
+    {
+      "name": "Pe",
+      "kind": "city_state",
+      "lon": 30.77,
+      "lat": 30.72,
+      "note": "Buto, the leading Lower Egyptian centre in the delta."
+    },
+    {
+      "name": "Nagar",
+      "kind": "city_state",
+      "lon": 41.06,
+      "lat": 36.67,
+      "note": "Tell Brak, one of the earliest cities of northern Mesopotamia."
+    },
+    {
+      "name": "Tepe Gawra",
+      "kind": "chiefdom",
+      "lon": 43.25,
+      "lat": 36.43,
+      "note": "Northern Mesopotamian town near later Nineveh."
+    },
+    {
+      "name": "Ninua",
+      "kind": "chiefdom",
+      "lon": 42.48,
+      "lat": 36.02,
+      "note": "Nineveh, settled since the 6th millennium BCE."
+    },
+    {
+      "name": "Arslantepe",
+      "kind": "chiefdom",
+      "lon": 38.36,
+      "lat": 38.38,
+      "note": "Upper Euphrates centre with an early palace-temple complex."
+    },
+    {
+      "name": "Byblos",
+      "kind": "city_state",
+      "lon": 35.65,
+      "lat": 34.12,
+      "note": "Coastal Levantine town, later Egypt's timber port."
+    },
+    {
+      "name": "Habuba Kabira",
+      "kind": "chiefdom",
+      "lon": 38.13,
+      "lat": 36.15,
+      "note": "Planned Uruk colony on the Syrian Euphrates."
+    },
+    {
+      "name": "Godin Tepe",
+      "kind": "chiefdom",
+      "lon": 48.07,
+      "lat": 34.52,
+      "note": "Zagros trading post on the route to the plateau."
+    },
+    {
+      "name": "Sialk",
+      "kind": "chiefdom",
+      "lon": 51.4,
+      "lat": 33.97,
+      "note": "Long-lived plateau town near Kashan."
+    },
+    {
+      "name": "Shahr-i Sokhta",
+      "kind": "chiefdom",
+      "lon": 61.33,
+      "lat": 30.6,
+      "note": "Helmand delta town founded ~3550 BCE."
+    },
+    {
+      "name": "Tepe Yahya",
+      "kind": "chiefdom",
+      "lon": 56.4,
+      "lat": 28.33,
+      "note": "Southeastern Iranian site with proto-Elamite tablets."
+    },
+    {
+      "name": "Mundigak",
+      "kind": "chiefdom",
+      "lon": 65.5,
+      "lat": 31.98,
+      "note": "Kandahar-region town, later with a monumental palace."
+    },
+    {
+      "name": "Mehrgarh",
+      "kind": "chiefdom",
+      "lon": 67.62,
+      "lat": 29.4,
+      "note": "Ancient farming site at the Bolan pass."
+    },
+    {
+      "name": "Harappa",
+      "kind": "chiefdom",
+      "lon": 72.86,
+      "lat": 30.63,
+      "note": "Ravi-phase village that became a great Indus city."
+    },
+    {
+      "name": "Kot Diji",
+      "kind": "chiefdom",
+      "lon": 68.71,
+      "lat": 27.34,
+      "note": "Early Harappan fortified town in Sindh."
+    },
+    {
+      "name": "Altyn-Depe",
+      "kind": "chiefdom",
+      "lon": 59.12,
+      "lat": 38.54,
+      "note": "Kopet Dag foothill town (Namazga culture)."
+    },
+    {
+      "name": "Maykop",
+      "kind": "chiefdom",
+      "lon": 40.1,
+      "lat": 44.6,
+      "note": "Seat of the Maykop chiefs and their rich kurgan."
+    },
+    {
+      "name": "Talianki",
+      "kind": "chiefdom",
+      "lon": 30.55,
+      "lat": 48.78,
+      "note": "Trypillia mega-site of perhaps 10,000+ people."
+    },
+    {
+      "name": "Arad",
+      "kind": "chiefdom",
+      "lon": 35.13,
+      "lat": 31.28,
+      "note": "Early Bronze town in the northern Negev."
+    }
+  ],
+  "generated": {
+    "chiefdomSize": 3,
+    "tribeSize": 6,
+    "chiefdomMinDensity": 0.2,
+    "tribeMinDensity": 0.04
+  }
+}

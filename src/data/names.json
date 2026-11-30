@@ -1,0 +1,79 @@
+{
+  "groups": {
+    "two_rivers": {
+      "start": [
+        "Ur",
+        "Ki",
+        "La",
+        "Ni",
+        "Shu",
+        "Um",
+        "Ad",
+        "Za",
+        "Bad",
+        "Is",
+        "Gir",
+        "En",
+        "Lar",
+        "Nin"
+      ],
+      "middle": ["ga", "ri", "ma", "ku", "in", "ab", "sha", "zi"],
+      "end": ["uk", "ur", "ash", "im", "ag", "an", "du", "sag", "ki", "mah"]
+    },
+    "highland_iranian": {
+      "start": ["Hu", "Sim", "Ansh", "Kim", "Pash", "Mar", "Hal", "Shi", "Tep", "Zag", "Kar", "Ar"],
+      "middle": ["ta", "ha", "ru", "li", "ra", "na"],
+      "end": ["an", "ash", "ti", "ak", "ur", "esh", "ir", "at"]
+    },
+    "nile": {
+      "start": ["Ne", "Ta", "Me", "Ab", "Hut", "Pe", "Djed", "Sau", "Ka", "Wa", "Nub", "Ia"],
+      "middle": ["ke", "se", "nu", "ti", "ra", "ba"],
+      "end": ["hen", "et", "ru", "du", "set", "it", "en", "eb"]
+    },
+    "saharan": {
+      "start": ["Ta", "Ag", "Im", "Tin", "Az", "Ti", "Am", "Ig", "Tas"],
+      "middle": ["ga", "ma", "ri", "zu", "la"],
+      "end": ["ast", "rit", "en", "ar", "ut", "uz", "aren", "ilt"]
+    },
+    "semitic": {
+      "start": ["Ka", "Ba", "Ya", "Ra", "Ma", "Sha", "Da", "Gu", "Ha", "Ash", "Za", "Ta"],
+      "middle": ["ra", "ba", "la", "mi", "ru", "di"],
+      "end": ["el", "ath", "it", "um", "at", "an", "ad", "ib"]
+    },
+    "anatolian": {
+      "start": ["Hat", "Zip", "Tak", "Kan", "Ur", "Ish", "Ka", "Tesh", "Nes", "Ar"],
+      "middle": ["ti", "ru", "ka", "pa", "wa", "li"],
+      "end": ["ush", "an", "ish", "ash", "ena", "assa", "uwa"]
+    },
+    "old_european": {
+      "start": ["Kno", "Ko", "Ty", "Le", "Pha", "Ze", "Ka", "Mi", "La", "Ary"],
+      "middle": ["ri", "la", "ry", "me", "ne", "to"],
+      "end": ["ssos", "nthos", "ra", "ne", "os", "a", "ene"]
+    },
+    "steppe": {
+      "start": ["Dey", "Wer", "Teu", "Rek", "Haw", "Ples", "Kel", "Bher", "Wid", "Ner"],
+      "middle": ["o", "e", "wa", "ro", "me"],
+      "end": ["tos", "ros", "wos", "nos", "kos", "ar", "eus"]
+    },
+    "northern": {
+      "start": ["Hal", "Var", "Bur", "Tor", "Kol", "Ska", "Eld", "Mor", "Gal", "Sval"],
+      "middle": ["a", "e", "i", "o"],
+      "end": ["dun", "mar", "sten", "ga", "nor", "rik", "und"]
+    },
+    "western": {
+      "start": ["Car", "Bre", "Dol", "Men", "Tal", "Lug", "Ar", "Ker", "Gav", "Mor"],
+      "middle": ["a", "e", "o", "i", "an"],
+      "end": ["nac", "ven", "dor", "lin", "ac", "ec", "oc", "ys"]
+    },
+    "indic": {
+      "start": ["Ka", "Ma", "Ve", "Ta", "Pa", "Ku", "Na", "Sa", "Ga", "Mo"],
+      "middle": ["ru", "la", "ndi", "ra", "va", "ma"],
+      "end": ["ur", "ai", "am", "an", "ka", "gal", "palli", "nad"]
+    },
+    "horn": {
+      "start": ["Ag", "Bu", "Da", "Ha", "Ka", "Wo", "Ma", "Si", "Ba", "Le"],
+      "middle": ["ra", "lo", "ma", "du", "ki"],
+      "end": ["aw", "o", "an", "ee", "ar", "ole", "ito"]
+    }
+  }
+}

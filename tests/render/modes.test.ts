@@ -8,10 +8,12 @@ import {
   modeColors,
   modeLegend,
   modeReadout,
+  ownerLabel,
+  polityColor,
   PLAIN_LAND,
   provinceStats,
 } from '../../src/render/modes';
-import { createState } from '../../src/sim/state';
+import { addPolity, createState, PolityKind } from '../../src/sim/state';
 import { add, realContent, rowMap } from '../sim/helpers';
 
 const map = rowMap(3, []);
@@ -84,5 +86,45 @@ describe('map modes', () => {
     expect(lighten(0x000000, 0.5)).toBe(0x808080);
     expect(lighten(0x204060, 0)).toBe(0x204060);
     expect(lighten(0x204060, 1)).toBe(0xffffff);
+  });
+});
+
+describe('political mode', () => {
+  test('owned provinces take their polity colour; unowned land stays plain', () => {
+    const s = createState(map, 1);
+    add(s, { province: 0, culture: 2, size: 100 });
+    add(s, { province: 1, culture: 2, size: 100 });
+    const a = addPolity(s.polities, {
+      name: 'Uruk',
+      kind: PolityKind.CityState,
+      culture: 2,
+      religion: 0,
+      capital: 0,
+    });
+    s.provinces.ownerId[0] = a;
+    const out = new Uint32Array(3);
+    modeColors('political', s, map, realContent, out);
+    expect(out[0]).toBe(polityColor(s, realContent, a));
+    expect(out[0]).toBe(hex(realContent.cultures[2]?.color));
+    expect(out[1]).toBe(PLAIN_LAND);
+    expect(ownerLabel(s, realContent, 0)).toBe(
+      `Uruk (city-state, ${realContent.cultures[2]?.name ?? ''})`,
+    );
+    expect(ownerLabel(s, realContent, 1)).toBe('unowned');
+    expect(modeReadout('political', s, map, realContent, 1)).toBe('P1: unowned');
+  });
+
+  test('polities of one culture get different shades', () => {
+    const s = createState(map, 1);
+    const ids = [0, 1, 2].map((i) =>
+      addPolity(s.polities, {
+        name: `P${String(i)}`,
+        kind: PolityKind.Tribe,
+        culture: 4,
+        religion: 0,
+        capital: i,
+      }),
+    );
+    expect(new Set(ids.map((id) => polityColor(s, realContent, id))).size).toBe(3);
   });
 });
