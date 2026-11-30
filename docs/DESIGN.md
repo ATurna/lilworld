@@ -13,62 +13,109 @@ A living world in the browser: pops are born, work, starve, migrate, convert and
 3. **Consequential:** god actions ripple through systems.
 4. **Zero-install:** single-player, runs fully in the browser.
 
+## Setting (D5, D7, D8, D11)
+
+- **Start:** 1 Jan 3500 BCE, Copper Age.
+- **Technology:** a small automatic tech tree per polity, ending at early bronze (§8).
+- **Era summary:** on 1 Jan 3000 BCE the game pauses and shows a summary: chronicle, biggest nations, population. The player can stop or continue indefinitely.
+- **Map scope:** all of Europe (incl. Britain, Ireland, Germania, southern Scandinavia, steppe edge), the Mediterranean, Near East, Egypt and Nubia, Arabia, Iran, Central Asian link (Turkmenistan, Uzbekistan, Afghanistan), Pakistan and most of India incl. the south (not the far northeast), Bangladesh, East African coast and Horn of Africa. Exact region list lives in the map build script. Everything else is off-map.
+- **Creative liberties:** believable but simplified. Where history is unknown, cultures, names and religions are invented. The map (coastlines, region shapes) stays real.
+
 ## Player
 
-- **Observe:** pan/zoom, map modes, inspect province/pop/nation, read chronicle, time control (pause, 1–5x).
-- **Meddle:** god tools (see §7).
+- **Observe:** pan/zoom, map modes, inspect province/pop/nation, read chronicle, time control (pause, 1–5x), era summary.
+- **Meddle:** god tools (see §10).
 - Not v1: playing as a nation or character.
 
 ## Systems (v1)
 
 ### 1. Map
 
-- Provinces = Natural Earth admin-1, simplified.
-- Province: `id, name, terrain, neighbours[], ownerId, popIds[]`.
+- Provinces = Natural Earth admin-1 regions inside the map scope, modern coastlines. Uneven region sizes accepted for now (may rebalance before M3).
+- Names: the modern region name (and modern country) is the base and always shown. An era name (culture-given) is optional flavour shown alongside when the data has one.
+- Province: `id, name, terrain, neighbours[], ownerId | none, popIds[]`.
+- Terrain includes desert: sparsely populated and slow to cross, never impassable.
+- Adjacency = shared land borders + sea crossings. Sea crossings are limited to straits plus a few known routes: Aegean islands, Crete, Cyprus, Gulf–Indus coast, English Channel, Irish Sea, Sicily–Tunisia.
 - Map modes: political, population, culture, religion, unrest.
 
 ### 2. Time
 
 - Tick = 1 day. Systems declare cadence: daily / monthly / yearly.
 - Sim speed independent of frame rate.
+- Dates shown as BCE/CE, e.g. "1 Jan 3500 BCE". No year 0 (1 BCE → 1 CE).
 
 ### 3. Pops
 
 - Pop = unique (province, culture, religion, job).
 - Fields: `size, cultureId, religionId, job, wealth, needsMet (0–1), unrest (0–1)`.
-- Jobs: farmer, labourer, artisan, soldier, clergy, aristocrat.
+- Jobs: farmer, herder, hunter-gatherer, artisan, warrior, priest, chief, slave.
 - Monthly: growth/decline from `needsMet`; job change toward better income; migration to better neighbouring provinces; slow assimilation/conversion toward owner's culture/religion.
 - Unrest rises from unmet needs and culture/religion mismatch with owner.
 
-### 4. Economy
+### 4. Cultures and religions
+
+- Cultures: historical where known (e.g. Sumerian, Egyptian), invented elsewhere.
+- Religions: ~10–15 invented belief groups that spread and mix.
+
+### 5. Slavery
+
+- Slavery and the slave trade are an economic and demographic mechanic that grows as states emerge.
+- Slaves are a pop job (§3). Detailed rules (sources, trade, unrest, freedom) are designed before M4.
+
+### 6. Economy
 
 - Province output (food, goods) = f(pops by job, terrain).
 - Pops consume locally → `needsMet`. No global market in v1.
 
-### 5. Nations
+### 7. Nations
 
-- `id, name, primaryCultureId, religionId, provinceIds[], treasury`.
-- Tax from pops. Simple AI: strong vs weaker neighbour → chance of war; resolved by soldier strength over time; provinces transfer.
+- A few hundred polities at start: city-states, chiefdoms and tribes.
+- `id, name, kind (city-state | chiefdom | tribe), primaryCultureId, religionId, provinceIds[], treasury`.
+- Known tribes are fierce, loosely organised nations. Remote areas are unowned.
+- Everyone starts at peace.
+- Tax from pops. Simple AI: strong vs weaker neighbour → chance of war; resolved by warrior strength over time; provinces transfer.
 - High-unrest provinces can revolt and form new nations.
 
-### 6. Chronicle
+### 8. Technology
+
+- Automatic tech tree per polity, ~12 era-appropriate techs. No player choice. Finite: nothing beyond early bronze.
+- Known by everyone at start: farming, herding, pottery, copper working, dugout boats.
+- Tree (A → B means A is required for B):
+  - irrigation → ard plough
+  - secondary products (milk, wool)
+  - horse taming (steppe cultures first)
+  - arsenical bronze → tin bronze (also needs a trade link to a tin region)
+  - potter's wheel → wheel & cart
+  - tokens & seals → proto-writing
+  - monumental building
+  - organised warfare (needs arsenical bronze)
+  - sail → coastal trade
+- Research is automatic, driven by population, artisans/priests and stability. Much cheaper if a neighbour or sea-route partner already has the tech, so inventions spread outward.
+- Each tech gives small, inspectable bonuses (food, warrior strength, goods, tax, unrest).
+- Real-world tech names only; no names or tree layout copied from other games.
+
+### 9. Chronicle
 
 - Dated text log of notable events (wars, famines, revolts, new nations, mass migration). Filterable by type/nation. Text-only UI.
 
-### 7. God tools
+### 10. God tools
 
 - Target province or region → famine, plague, bumper harvest, migration wave, incite revolt.
 - Each is a command (deterministic, replayable).
 
-### 8. Save/load
+### 11. Save/load
 
 - Full state + seed + command log → JSON (file and browser storage).
 
 ## Out of scope (v1)
 
-Procedural world/history gen · global markets/trade/industry · politics/ideology/diplomacy · playable nation/character · multiplayer.
+Procedural world/history gen · global markets/trade/industry (except the slave trade §5 and tech trade links §8) · politics/ideology/diplomacy · playable nation/character · multiplayer · regions outside the map scope.
 
 ## Open questions
 
-- Start era → DECISIONS D5.
+- Region size rebalance (merge tiny / split huge admin-1 regions) → decide before M3.
+- Religion spread and mixing rules → before M3.
+- Slavery rules (§5) → before M4.
+- Tech numbers (research cost, bonus sizes) and what counts as a "trade link" / tin region → before M4.
+- Calendar details (leap years, month lengths) → M2.
 - Max pops per province → set by benchmark in M3.

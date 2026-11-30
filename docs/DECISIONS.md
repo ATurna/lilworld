@@ -17,15 +17,53 @@ Choice: `src/sim/` has no browser deps; seeded RNG; mutations via commands.
 Why: testable, replayable saves, movable to a Web Worker without rewrite.
 Trade-off: discipline required (enforced by CLAUDE.md rules).
 
-**D4 — Real-world data for v1** · Accepted
-Choice: Natural Earth admin-1 (public domain) + simplified real cultures/religions/nations. Procedural gen deferred.
-Why: effort goes into simulation, not world gen.
-Trade-off: modern province boundaries may not match a historical start.
+**D4 — Real map, invented peoples** · Accepted (revised 2026-11-30, see D5)
+Choice: Natural Earth admin-1 (public domain) map stays real. Cultures, religions and nations are historical where known and invented where history is unknown. Procedural gen deferred.
+Why: effort goes into simulation, not world gen; a 3500 BCE start (D5) has little reliable data on peoples.
+Trade-off: modern province boundaries don't match the era; invented content must stay believable.
+Originally: "Natural Earth admin-1 (public domain) + simplified real cultures/religions/nations."
 
-**D5 — Start era** · OPEN (owner: Abhay, needed before M1)
-Options: (a) present-day — data ready, fastest; (b) historical date, e.g. 1836 — stronger Victoria 2 feel, needs historical border data + research.
+**D5 — Start era: 3500 BCE, Copper Age** · Accepted (2026-11-30)
+Choice: start 1 Jan 3500 BCE. On 1 Jan 3000 BCE the game pauses and shows a summary (chronicle, biggest nations, population); the player can stop or continue indefinitely.
+Why: fits the design's mechanics (local economies, wars by numbers, religion/culture-driven unrest); early state formation is rich emergent material; little known history to contradict.
+Trade-off: almost no real data; most content is invented (D4, D8). Considered: present day, 1815, ~1200 CE, 200 BCE.
 
 **D6 — TypeScript 6.0 pinned** · Accepted
 Choice: `typescript ~6.0` instead of 7.
 Why: typescript-eslint supports TS ≤ 6.0; TS 7 dropped the JS compiler API it relies on. Type-checking is identical.
 Trade-off: slower `tsc` than TS 7 (irrelevant at current size). Revisit when typescript-eslint supports TS 7.
+
+**D7 — Map scope and crossings** · Accepted (2026-11-30)
+Choice: all of Europe (incl. Britain, Ireland, Germania, southern Scandinavia, steppe edge), Mediterranean, Near East, Egypt and Nubia, Arabia, Iran, Central Asian link (Turkmenistan, Uzbekistan, Afghanistan), Pakistan and most of India incl. the south (not the far northeast), Bangladesh, East African coast/Horn of Africa. Modern Natural Earth coastlines and admin-1 shapes; uneven region sizes accepted for now (may rebalance before M3). Deserts sparse and slow to cross, not impassable. Sea crossings: straits plus a few known routes (Aegean islands, Crete, Cyprus, Gulf–Indus coast, English Channel, Irish Sea, Sicily–Tunisia).
+Why: covers the cradle regions and their contact zones; a smaller map is faster and denser.
+Trade-off: modern region shapes; tiny and huge regions coexist until rebalanced.
+
+**D8 — Creative liberties** · Accepted (2026-11-30)
+Choice: believable but simplified. Invented cultures, names and religions where history is unknown; ~10–15 invented belief groups that spread and mix.
+Why: little is known about 3500 BCE peoples; invention keeps the world full and coherent.
+Trade-off: not educational history; invented content needs consistent style.
+
+**D9 — Jobs and slavery** · Accepted (2026-11-30)
+Choice: jobs are farmer, herder, hunter-gatherer, artisan, warrior, priest, chief, slave. Slavery and the slave trade are an economic and demographic mechanic that grows as states emerge.
+Why: matches the era's economy and social structure.
+Trade-off: expands v1 scope (new mechanic, rules TBD before M4).
+
+**D10 — Polities** · Accepted (2026-11-30)
+Choice: a few hundred city-states, chiefdoms and tribes at start. Known tribes are fierce, loosely organised nations; remote areas are unowned. Everyone starts at peace.
+Why: fits the era; unowned land leaves room for expansion.
+Trade-off: many small polities cost performance and need many invented names.
+
+**D11 — Automatic tech tree** · Accepted (2026-11-30)
+Choice: ~12 era-appropriate techs per polity, researched automatically (population, artisans/priests, stability), much cheaper if a neighbour or sea-route partner has it. Small inspectable bonuses. No player choice; finite, ends at early bronze. Real-world tech names; nothing copied from Civilization. Tree in DESIGN §8.
+Why: lets inventions spread outward across the map, a core story of the era, without a player-facing tech game.
+Trade-off: expands v1 scope; balance numbers TBD before M4.
+
+**D12 — Date format** · Accepted (2026-11-30)
+Choice: BCE/CE, e.g. "1 Jan 3500 BCE"; no year 0.
+Why: neutral, standard in archaeology.
+Trade-off: none significant.
+
+**D13 — Map build and display** · Accepted (2026-11-30)
+Choice: map asset built by a script with mapshaper (MPL-2.0, build-time dev dependency only, never shipped); generated `public/map/provinces.json` is committed. Simple equirectangular projection scaled for ~35°N. Modern region + country names are the base; era (culture-given) names are optional flavour added in M3/M4.
+Why: mapshaper handles simplification without slivers and shared-border detection; committing the asset keeps CI and Pages offline from external downloads; modern names always exist, era names don't.
+Trade-off: extra dev dependency; regenerating the asset is a manual step.
