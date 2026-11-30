@@ -1,7 +1,7 @@
 /**
  * Region size rebalance (D7, D13): pure helpers for the map build.
- * Merge small regions into same-country neighbours; plan splits of large ones.
- * No I/O, no mapshaper — the build script does the geometry operations.
+ * Merge small regions into same-country neighbours; decide how many pieces large ones split into
+ * (the split itself is in partition.ts). No I/O, no mapshaper.
  */
 
 /** Target region size, km². Regions below MERGE_BELOW merge; above SPLIT_ABOVE split. */
@@ -13,16 +13,6 @@ export const SPLIT_TARGET_KM2 = 30_000;
 /** Deserts may stay larger (DESIGN §1): sparse and slow to cross. */
 export const DESERT_SPLIT_ABOVE_KM2 = 200_000;
 export const DESERT_SPLIT_TARGET_KM2 = 120_000;
-
-/** Rough desert zones [minLon, minLat, maxLon, maxLat]; a region is desert if its centre is inside one. */
-export const DESERT_BOXES: readonly (readonly [number, number, number, number])[] = [
-  [-17, 16, 37, 30.5], // Sahara and Nubian desert
-  [36, 16, 56, 31], // Arabian interior and Rub' al Khali
-  [37, 31, 42, 35], // Syrian desert
-  [53, 28, 62, 36], // Dasht-e Kavir and Dasht-e Lut
-  [55, 37, 66, 44], // Karakum and Kyzylkum
-  [69, 24, 74, 29], // Thar
-];
 
 const EARTH_RADIUS_M = 6_378_137;
 const RAD = Math.PI / 180;
@@ -55,13 +45,6 @@ export function polygonsAreaKm2(
     }
   }
   return total;
-}
-
-export function isDesert(centerLon: number, centerLat: number): boolean {
-  for (const [x0, y0, x1, y1] of DESERT_BOXES) {
-    if (centerLon >= x0 && centerLon <= x1 && centerLat >= y0 && centerLat <= y1) return true;
-  }
-  return false;
 }
 
 /** How many pieces a region of this size should be split into (1 = keep whole). */
@@ -153,75 +136,4 @@ export function planMerges(regions: readonly MergeRegion[]): number[] {
     if (da !== db) return da < db;
     return (regions[a]?.code ?? '') < (regions[b]?.code ?? '');
   }
-}
-
-type Ring = number[][];
-
-/** Clips a ring to the half-plane coord[axis] <= c (keepBelow) or >= c. Sutherland–Hodgman. */
-export function clipRing(
-  ring: readonly (readonly number[])[],
-  axis: 0 | 1,
-  c: number,
-  keepBelow: boolean,
-): Ring {
-  const out: Ring = [];
-  const inside = (p: readonly number[]): boolean =>
-    keepBelow ? (p[axis] ?? 0) <= c : (p[axis] ?? 0) >= c;
-  const n = ring.length;
-  for (let i = 0; i < n; i++) {
-    const cur = ring[i];
-    const prev = ring[(i + n - 1) % n];
-    if (!cur || !prev) continue;
-    const curIn = inside(cur);
-    const prevIn = inside(prev);
-    if (curIn !== prevIn) {
-      const t = (c - (prev[axis] ?? 0)) / ((cur[axis] ?? 0) - (prev[axis] ?? 0));
-      out.push([
-        (prev[0] ?? 0) + t * ((cur[0] ?? 0) - (prev[0] ?? 0)),
-        (prev[1] ?? 0) + t * ((cur[1] ?? 0) - (prev[1] ?? 0)),
-      ]);
-    }
-    if (curIn) out.push([cur[0] ?? 0, cur[1] ?? 0]);
-  }
-  return out;
-}
-
-/** Area (km²) of the part of `polygons` on the low side of coord[axis] = c. */
-export function areaBelowKm2(
-  polygons: readonly (readonly (readonly (readonly number[])[])[])[],
-  axis: 0 | 1,
-  c: number,
-): number {
-  let total = 0;
-  for (const poly of polygons) {
-    for (let r = 0; r < poly.length; r++) {
-      const ring = poly[r];
-      if (!ring) continue;
-      const a = ringAreaKm2(clipRing(ring, axis, c, true));
-      total += r === 0 ? a : -a;
-    }
-  }
-  return total;
-}
-
-/**
- * Cut position along `axis` so that the low side holds `fraction` of the area (binary search).
- * Clipping area is exact for any polygon, so this is accurate even for concave shapes.
- */
-export function findCut(
-  polygons: readonly (readonly (readonly (readonly number[])[])[])[],
-  axis: 0 | 1,
-  lo: number,
-  hi: number,
-  fraction: number,
-): number {
-  const total = polygonsAreaKm2(polygons);
-  let a = lo;
-  let b = hi;
-  for (let i = 0; i < 40; i++) {
-    const mid = (a + b) / 2;
-    if (areaBelowKm2(polygons, axis, mid) < fraction * total) a = mid;
-    else b = mid;
-  }
-  return (a + b) / 2;
 }

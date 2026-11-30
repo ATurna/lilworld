@@ -1,8 +1,5 @@
 import { describe, expect, test } from 'vitest';
 import {
-  areaBelowKm2,
-  findCut,
-  isDesert,
   planMerges,
   polygonsAreaKm2,
   ringAreaKm2,
@@ -30,22 +27,6 @@ describe('area', () => {
     const hole = square(0.5, 0.5, 1);
     expect(polygonsAreaKm2([[outer, hole]])).toBeCloseTo(ringAreaKm2(outer) - ringAreaKm2(hole), 3);
   });
-
-  test('findCut splits area by the requested fraction, even for concave shapes', () => {
-    // L-shape: concave polygon.
-    const l = [
-      [0, 0],
-      [3, 0],
-      [3, 1],
-      [1, 1],
-      [1, 3],
-      [0, 3],
-      [0, 0],
-    ];
-    const polys = [[l]];
-    const cut = findCut(polys, 0, 0, 3, 0.5);
-    expect(areaBelowKm2(polys, 0, cut) / polygonsAreaKm2(polys)).toBeCloseTo(0.5, 3);
-  });
 });
 
 describe('split rules', () => {
@@ -58,12 +39,6 @@ describe('split rules', () => {
   test('deserts may stay larger', () => {
     expect(splitCount(150_000, true)).toBe(1);
     expect(splitCount(600_000, true)).toBe(5);
-  });
-
-  test('desert zones', () => {
-    expect(isDesert(10, 25)).toBe(true); // central Sahara
-    expect(isDesert(29.9, 31.2)).toBe(false); // Alexandria
-    expect(isDesert(12.5, 41.9)).toBe(false); // Rome
   });
 });
 

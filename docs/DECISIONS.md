@@ -34,9 +34,9 @@ Why: typescript-eslint supports TS ≤ 6.0; TS 7 dropped the JS compiler API it 
 Trade-off: slower `tsc` than TS 7 (irrelevant at current size). Revisit when typescript-eslint supports TS 7.
 
 **D7 — Map scope and crossings** · Accepted (2026-11-30)
-Choice: all of Europe (incl. Britain, Ireland, Germania, southern Scandinavia, steppe edge), Mediterranean, Near East, Egypt and Nubia, Arabia, Iran, Central Asian link (Turkmenistan, Uzbekistan, Afghanistan), Pakistan and most of India incl. the south (not the far northeast), Bangladesh, East African coast/Horn of Africa. Modern Natural Earth coastlines and admin-1 shapes, rebalanced toward ~20–40k km² (revised 2026-11-30): merge small regions with same-country neighbours (islands < 2,000 km² with same-country land within ~50 km), split large ones with area-balanced straight cuts (no new data source); deserts split only above ~200k km² (~120k pieces). Deserts sparse and slow to cross, not impassable. Sea crossings: straits plus a few known routes (Aegean islands, Crete, Cyprus, Gulf–Indus coast, English Channel, Irish Sea, Sicily–Tunisia).
+Choice: all of Europe (incl. Britain, Ireland, Germania, southern Scandinavia, steppe edge), Mediterranean, Near East, Egypt and Nubia, Arabia, Iran, Central Asian link (Turkmenistan, Uzbekistan, Afghanistan), Pakistan and most of India incl. the south (not the far northeast), Bangladesh, East African coast/Horn of Africa. Modern Natural Earth coastlines and admin-1 shapes, rebalanced toward ~20–40k km² (revised 2026-11-30): merge small regions with same-country neighbours (islands < 2,000 km² with same-country land within ~50 km), split large ones along natural barriers: mountain ranges first, then rivers; cradle river valleys (Nile, Tigris, Euphrates, Indus, Ganges) split across the river, never along it; elsewhere wobbly deterministic-noise borders. Deserts (Natural Earth desert regions) split only above ~200k km² (~120k pieces). Data: D15. Deserts sparse and slow to cross, not impassable. Sea crossings: straits plus a few known routes (Aegean islands, Crete, Cyprus, Gulf–Indus coast, English Channel, Irish Sea, Sicily–Tunisia).
 Why: covers the cradle regions and their contact zones; a smaller map is faster and denser.
-Trade-off: modern region shapes; split regions have straight-line borders; microstates and separate-country islands stay small (no cross-country merges). Originally: "uneven region sizes accepted for now (may rebalance before M3)".
+Trade-off: modern region shapes; split borders follow coarse Natural Earth barriers (ranges are broad areas, not ridge lines); microstates and separate-country islands stay small (no cross-country merges). Originally: "uneven region sizes accepted for now (may rebalance before M3)".
 
 **D8 — Creative liberties** · Accepted (2026-11-30)
 Choice: believable but simplified. Invented cultures, names and religions where history is unknown; ~10–15 invented belief groups that spread and mix.
@@ -64,6 +64,15 @@ Why: neutral, standard in archaeology.
 Trade-off: none significant.
 
 **D13 — Map build and display** · Accepted (2026-11-30)
-Choice: map asset built by a script with mapshaper (MPL-2.0, build-time dev dependency only, never shipped); generated `public/map/provinces.json` is committed. The build rebalances region sizes (D7) on full-resolution geometry, then cleans and simplifies once so shared borders stay gap-free. Simple equirectangular projection scaled for ~35°N. Modern region + country names are the base; era (culture-given) names are optional flavour added in M3/M4.
+Choice: map asset built by a script with mapshaper (MPL-2.0, build-time dev dependency only, never shipped); generated `public/map/provinces.json` is committed. The build rebalances region sizes (D7) on full-resolution geometry: splits use a grid partition (barrier-weighted travel cost from seed points, area-balanced, seeded noise), then clean and simplify once so shared borders stay gap-free. Deterministic: same inputs → byte-identical asset. Simple equirectangular projection scaled for ~35°N. Modern region + country names are the base; era (culture-given) names are optional flavour added in M3/M4.
 Why: mapshaper handles simplification without slivers and shared-border detection; committing the asset keeps CI and Pages offline from external downloads; modern names always exist, era names don't.
 Trade-off: extra dev dependency; regenerating the asset is a manual step.
+
+**D15 — Map data sources and licences** · Accepted (2026-11-30)
+Choice: Natural Earth v5.1.2 (nvkelso/natural-earth-vector), each file pinned by sha256 in `scripts/map/build.ts`:
+
+- `ne_10m_admin_1_states_provinces` — region shapes (D4)
+- `ne_10m_geography_regions_polys` — mountain ranges (`Range/mtn`) and deserts (`Desert`, excluding the misclassified "PUNJAB")
+- `ne_10m_rivers_lake_centerlines` — rivers (scalerank ≤ 7) as split barriers
+  Licence: public domain, verified 2026-11-30 from the repo's LICENSE.md at v5.1.2 ("Everything here is public domain… No permission is needed"). No attribution required; credited in the asset's `source` field anyway.
+  Not used yet: ETOPO elevation (NOAA) for real ridge lines — verify and log its licence before use.

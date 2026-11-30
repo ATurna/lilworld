@@ -6,19 +6,38 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import mapshaper from 'mapshaper';
-import {
-  findCut,
-  isDesert,
-  planMerges,
-  polygonsAreaKm2,
-  splitCount,
-  type MergeRegion,
-} from './rebalance.ts';
+import { Cell, cellCosts, partition, type Grid } from './partition.ts';
+import { planMerges, polygonsAreaKm2, splitCount, type MergeRegion } from './rebalance.ts';
 
 const SOURCE_VERSION = 'v5.1.2';
-const SOURCE_URL = `https://raw.githubusercontent.com/nvkelso/natural-earth-vector/${SOURCE_VERSION}/geojson/ne_10m_admin_1_states_provinces.geojson`;
+const SOURCE_BASE = `https://raw.githubusercontent.com/nvkelso/natural-earth-vector/${SOURCE_VERSION}/geojson`;
 const SOURCE_SHA256 = '22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5';
-const CACHE_FILE = '.cache/map/ne_10m_admin_1_states_provinces.geojson';
+const CACHE_DIR = '.cache/map';
+/** Natural Earth datasets (public domain, D4/D15), pinned by checksum. */
+const SOURCES = {
+  admin1: {
+    file: 'ne_10m_admin_1_states_provinces',
+    sha256: SOURCE_SHA256,
+  },
+  geography: {
+    file: 'ne_10m_geography_regions_polys',
+    sha256: 'b7b26e50ea917d3696aec87f932def2bf5f890f5770e441d59c162c6f4c92a77',
+  },
+  rivers: {
+    file: 'ne_10m_rivers_lake_centerlines',
+    sha256: 'bb854a900ecbd3b408df46d5e16e3e0f974ba55993f9d8b5c26e855273c0905a',
+  },
+} as const;
+/** Rivers at or below this Natural Earth scalerank are barriers (smaller = more important). */
+const RIVER_MAX_SCALERANK = 7;
+/** Cradle rivers: pieces are split across these valleys, never along them (D7). */
+const CRADLE_RIVERS = new Set(['Nile', 'Tigris', 'Euphrates', 'Indus', 'Ganges']);
+/** Natural Earth classes this as a desert; it is not one. */
+const NOT_DESERTS = new Set(['PUNJAB']);
+/** Seed for the deterministic wobble noise. */
+const NOISE_SEED = 3500;
+/** Target number of grid cells per split region (sets the grid resolution). */
+const GRID_CELLS = 20_000;
 const OUT_FILE = 'public/map/provinces.json';
 /** Simplification tolerance in metres; shared borders are simplified together (no slivers). */
 const SIMPLIFY_METRES = 1500;
@@ -234,18 +253,20 @@ function inScope(p: SourceProps): boolean {
   return false;
 }
 
-async function loadSource(): Promise<string> {
-  if (!existsSync(CACHE_FILE)) {
-    console.log(`Downloading ${SOURCE_URL}`);
-    const res = await fetch(SOURCE_URL);
+async function loadSource(source: { file: string; sha256: string }): Promise<string> {
+  const path = `${CACHE_DIR}/${source.file}.geojson`;
+  if (!existsSync(path)) {
+    const url = `${SOURCE_BASE}/${source.file}.geojson`;
+    console.log(`Downloading ${url}`);
+    const res = await fetch(url);
     if (!res.ok) throw new Error(`Download failed: ${String(res.status)}`);
-    mkdirSync('.cache/map', { recursive: true });
-    writeFileSync(CACHE_FILE, Buffer.from(await res.arrayBuffer()));
+    mkdirSync(CACHE_DIR, { recursive: true });
+    writeFileSync(path, Buffer.from(await res.arrayBuffer()));
   }
-  const text = readFileSync(CACHE_FILE, 'utf8');
+  const text = readFileSync(path, 'utf8');
   const hash = createHash('sha256').update(text).digest('hex');
-  if (hash !== SOURCE_SHA256) {
-    throw new Error(`Checksum mismatch for ${CACHE_FILE}: ${hash}. Delete it and retry.`);
+  if (hash !== source.sha256) {
+    throw new Error(`Checksum mismatch for ${path}: ${hash}. Delete it and retry.`);
   }
   return text;
 }
@@ -268,6 +289,12 @@ function flattenRing(ring: Ring): number[] {
     out.push(x, y);
   }
   return out;
+}
+
+function flatRingAreaKm2(flat: number[]): number {
+  const ring: number[][] = [];
+  for (let i = 0; i + 1 < flat.length; i += 2) ring.push([flat[i] ?? 0, flat[i + 1] ?? 0]);
+  return polygonsAreaKm2([[ring]]);
 }
 
 function toPolygons(geometry: Feature<unknown>['geometry']): number[][][] {
@@ -416,49 +443,252 @@ async function mergeSmall(regions: Region[]): Promise<Region[]> {
   }));
 }
 
-/** Recursively bisects a region into k pieces of roughly equal area with straight cuts. */
-async function splitRegion(region: Region, k: number): Promise<Region[]> {
+interface Barriers {
+  mountains: GeoPolygons[];
+  deserts: GeoPolygons[];
+  /** River polylines ([lon, lat] points) with whether they are cradle rivers. */
+  rivers: { line: number[][]; cradle: boolean }[];
+}
+
+function loadBarriers(geographyText: string, riversText: string): Barriers {
+  const geo = JSON.parse(geographyText) as FeatureCollection<{ FEATURECLA: string; NAME: string }>;
+  const mountains: GeoPolygons[] = [];
+  const deserts: GeoPolygons[] = [];
+  for (const f of geo.features) {
+    if (f.properties.FEATURECLA === 'Range/mtn') mountains.push(geoPolygons(f.geometry));
+    if (f.properties.FEATURECLA === 'Desert' && !NOT_DESERTS.has(f.properties.NAME)) {
+      deserts.push(geoPolygons(f.geometry));
+    }
+  }
+  const riv = JSON.parse(riversText) as FeatureCollection<{
+    featurecla: string;
+    name: string | null;
+    scalerank: number;
+  }>;
+  const rivers: Barriers['rivers'] = [];
+  for (const f of riv.features) {
+    const p = f.properties;
+    if (p.featurecla !== 'River' || p.scalerank > RIVER_MAX_SCALERANK || !f.geometry) continue;
+    const cradle = CRADLE_RIVERS.has(p.name ?? '');
+    const lines =
+      f.geometry.type === 'LineString'
+        ? [f.geometry.coordinates as number[][]]
+        : f.geometry.type === 'MultiLineString'
+          ? (f.geometry.coordinates as number[][][])
+          : [];
+    for (const line of lines) rivers.push({ line, cradle });
+  }
+  return { mountains, deserts, rivers };
+}
+
+function pointInPolygons(x: number, y: number, polys: GeoPolygons): boolean {
+  let inside = false;
+  for (const poly of polys) {
+    for (const ring of poly) {
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const [xi = 0, yi = 0] = ring[i] ?? [];
+        const [xj = 0, yj = 0] = ring[j] ?? [];
+        if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+      }
+    }
+  }
+  return inside;
+}
+
+/** Scanline fill: sets mask[cell] = 1 for cell centres inside `polys` (even-odd rule). */
+function rasterize(
+  polys: GeoPolygons,
+  mask: Uint8Array,
+  cols: number,
+  rows: number,
+  x0: number,
+  y0: number,
+  cell: number,
+): void {
+  const xs: number[] = [];
+  for (let r = 0; r < rows; r++) {
+    const y = y0 + (r + 0.5) * cell;
+    xs.length = 0;
+    for (const poly of polys) {
+      for (const ring of poly) {
+        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+          const [xi = 0, yi = 0] = ring[i] ?? [];
+          const [xj = 0, yj = 0] = ring[j] ?? [];
+          if (yi > y !== yj > y) xs.push(((xj - xi) * (y - yi)) / (yj - yi) + xi);
+        }
+      }
+    }
+    xs.sort((a, b) => a - b);
+    for (let k = 0; k + 1 < xs.length; k += 2) {
+      const c0 = Math.max(0, Math.ceil(((xs[k] ?? 0) - x0) / cell - 0.5));
+      const c1 = Math.min(cols - 1, Math.floor(((xs[k + 1] ?? 0) - x0) / cell - 0.5));
+      for (let c = c0; c <= c1; c++) mask[r * cols + c] = 1;
+    }
+  }
+}
+
+function boundsOverlap(
+  a: [number, number, number, number],
+  b: [number, number, number, number],
+): boolean {
+  return a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
+}
+
+/**
+ * Splits a region into k pieces along natural barriers (partition.ts): mountains first, then
+ * rivers; cradle rivers are split across; elsewhere borders wobble with deterministic noise.
+ */
+async function splitRegion(region: Region, k: number, barriers: Barriers): Promise<Region[]> {
   if (k <= 1) return [region];
   const polys = geoPolygons(region.geometry);
-  const [minX, minY, maxX, maxY] = geoBounds(polys);
-  const midLat = (minY + maxY) / 2;
-  const widthKm = (maxX - minX) * Math.cos((midLat * Math.PI) / 180);
-  const axis: 0 | 1 = widthKm >= maxY - minY ? 0 : 1;
-  const k1 = Math.floor(k / 2);
-  const cut = findCut(polys, axis, axis === 0 ? minX : minY, axis === 0 ? maxX : maxY, k1 / k);
-  const box = (x0: number, y0: number, x1: number, y1: number): string =>
-    `-clip bbox=${[x0, y0, x1, y1].map((n) => n.toFixed(9)).join(',')}`;
-  const fc: FeatureCollection<RegionProps> = { type: 'FeatureCollection', features: [region] };
-  const [low] =
-    axis === 0
-      ? await runMapshaper(box(minX - 1, minY - 1, cut, maxY + 1), fc)
-      : await runMapshaper(box(minX - 1, minY - 1, maxX + 1, cut), fc);
-  const [high] =
-    axis === 0
-      ? await runMapshaper(box(cut, minY - 1, maxX + 1, maxY + 1), fc)
-      : await runMapshaper(box(minX - 1, cut, maxX + 1, maxY + 1), fc);
-  const lowParts = low ? await splitRegion(low, k1) : [];
-  const highParts = high ? await splitRegion(high, k - k1) : [];
-  // Order west→east, or north→south (high latitude first).
-  return axis === 0 ? [...lowParts, ...highParts] : [...highParts, ...lowParts];
+  const bounds = geoBounds(polys);
+  const cell = Math.min(
+    0.08,
+    Math.max(0.02, Math.sqrt(((bounds[2] - bounds[0]) * (bounds[3] - bounds[1])) / GRID_CELLS)),
+  );
+  const x0 = bounds[0] - cell;
+  const y0 = bounds[1] - cell;
+  const cols = Math.ceil((bounds[2] - x0) / cell) + 1;
+  const rows = Math.ceil((bounds[3] - y0) / cell) + 1;
+  const n = cols * rows;
+  const box: [number, number, number, number] = [x0, y0, x0 + cols * cell, y0 + rows * cell];
+  const midLat = (bounds[1] + bounds[3]) / 2;
+  const kmX = 111.32 * Math.cos((midLat * Math.PI) / 180);
+  const kmY = 110.57;
+  const globalKmX = 111.32 * Math.cos((35 * Math.PI) / 180);
+
+  const grid: Grid = {
+    cols,
+    rows,
+    xKm: new Float64Array(n),
+    yKm: new Float64Array(n),
+    inside: new Uint8Array(n),
+    kind: new Uint8Array(n),
+    cellAreaKm2: cell * kmX * cell * kmY,
+  };
+  const noiseX = new Float64Array(n);
+  const noiseY = new Float64Array(n);
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const i = r * cols + c;
+      const lon = x0 + (c + 0.5) * cell;
+      const lat = y0 + (r + 0.5) * cell;
+      grid.xKm[i] = (lon - x0) * kmX;
+      grid.yKm[i] = (lat - y0) * kmY;
+      noiseX[i] = lon * globalKmX;
+      noiseY[i] = lat * kmY;
+    }
+  }
+  rasterize(polys, grid.inside, cols, rows, x0, y0, cell);
+  const mountain = new Uint8Array(n);
+  for (const m of barriers.mountains) {
+    if (boundsOverlap(geoBounds(m), box)) rasterize(m, mountain, cols, rows, x0, y0, cell);
+  }
+  for (let i = 0; i < n; i++) if (mountain[i] === 1) grid.kind[i] = Cell.Mountain;
+  for (const river of barriers.rivers) {
+    for (let p = 1; p < river.line.length; p++) {
+      const [ax = 0, ay = 0] = river.line[p - 1] ?? [];
+      const [bx = 0, by = 0] = river.line[p] ?? [];
+      const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / (cell / 3)));
+      for (let s = 0; s <= steps; s++) {
+        const c = Math.floor((ax + ((bx - ax) * s) / steps - x0) / cell);
+        const r = Math.floor((ay + ((by - ay) * s) / steps - y0) / cell);
+        if (c < 0 || r < 0 || c >= cols || r >= rows) continue;
+        grid.kind[r * cols + c] = river.cradle ? Cell.CradleRiver : Cell.River;
+      }
+    }
+  }
+
+  const labels = partition(grid, cellCosts(grid, noiseX, noiseY, NOISE_SEED), k);
+
+  // Label grid → piece polygons: one rectangle per horizontal run, dissolved per label, then
+  // simplified (shared borders stay shared) to smooth the grid staircase.
+  const runs: Feature<{ label: number }>[] = [];
+  for (let r = 0; r < rows; r++) {
+    let start = 0;
+    for (let c = 1; c <= cols; c++) {
+      const i = r * cols + c;
+      if (c < cols && labels[i] === labels[i - 1]) continue;
+      // Same formulas for shared edges, and a vertex at every cell corner along the top and
+      // bottom, so runs in adjacent rows share vertices and dissolve cleanly.
+      const ay = y0 + r * cell;
+      const by = y0 + (r + 1) * cell;
+      const ring: number[][] = [];
+      for (let x = start; x <= c; x++) ring.push([x0 + x * cell, ay]);
+      for (let x = c; x >= start; x--) ring.push([x0 + x * cell, by]);
+      ring.push([x0 + start * cell, ay]);
+      runs.push({
+        type: 'Feature',
+        properties: { label: labels[r * cols + start] ?? 0 },
+        geometry: { type: 'Polygon', coordinates: [ring] },
+      });
+      start = c;
+    }
+  }
+  const cellMetres = Math.round(cell * kmY * 1000);
+  // Two passes: simplifying in the same call as -dissolve leaves the staircase in place.
+  const dissolved = await runMapshaper('-dissolve label', {
+    type: 'FeatureCollection',
+    features: runs,
+  });
+  const pieces = await runMapshaper(
+    `-simplify dp interval=${String(Math.round(cellMetres * 1.2))} keep-shapes`,
+    { type: 'FeatureCollection', features: dissolved },
+  );
+
+  const out: Region[] = [];
+  for (const piece of pieces) {
+    const clipped = await mapshaper.applyCommands(
+      '-i region.json -clip piece.json -o out.json format=geojson',
+      {
+        'region.json': { type: 'FeatureCollection', features: [region] },
+        'piece.json': { type: 'FeatureCollection', features: [piece] },
+      },
+    );
+    const fc = JSON.parse(
+      clipped['out.json'] ?? '{"features":[]}',
+    ) as FeatureCollection<RegionProps>;
+    for (const f of fc.features) if (f.geometry) out.push(f);
+  }
+  // Number pieces north → south, then west → east.
+  const centre = (f: Region): [number, number] => {
+    const [a, b, c, d] = geoBounds(geoPolygons(f.geometry));
+    return [(a + c) / 2, (b + d) / 2];
+  };
+  out.sort((a, b) => {
+    const [ax, ay] = centre(a);
+    const [bx, by] = centre(b);
+    return Math.round(by - ay) !== 0 ? by - ay : ax - bx;
+  });
+  return out;
 }
 
 async function splitLarge(
   regions: Region[],
+  barriers: Barriers,
 ): Promise<(Region & { properties: { areaKm2: number } })[]> {
   const out: (Region & { properties: { areaKm2: number } })[] = [];
   for (const region of regions) {
     const polys = geoPolygons(region.geometry);
     const area = polygonsAreaKm2(polys);
     const [minX, minY, maxX, maxY] = geoBounds(polys);
-    const k = splitCount(area, isDesert((minX + maxX) / 2, (minY + maxY) / 2));
-    const pieces = await splitRegion(region, k);
+    const cx = (minX + maxX) / 2;
+    const cy = (minY + maxY) / 2;
+    const desert = barriers.deserts.some((d) => pointInPolygons(cx, cy, d));
+    const k = splitCount(area, desert);
+    const pieces = await splitRegion(region, k, barriers);
     pieces.forEach((piece, i) => {
       out.push({
         ...piece,
         properties: {
-          code: k > 1 ? `${region.properties.code}-${String(i + 1)}` : region.properties.code,
-          name: k > 1 ? `${region.properties.name} ${String(i + 1)}` : region.properties.name,
+          code:
+            pieces.length > 1
+              ? `${region.properties.code}-${String(i + 1)}`
+              : region.properties.code,
+          name:
+            pieces.length > 1
+              ? `${region.properties.name} ${String(i + 1)}`
+              : region.properties.name,
           country: region.properties.country,
           areaKm2: Math.round(polygonsAreaKm2(geoPolygons(piece.geometry))),
         },
@@ -469,7 +699,11 @@ async function splitLarge(
 }
 
 async function main(): Promise<void> {
-  const source = JSON.parse(await loadSource()) as FeatureCollection<SourceProps>;
+  const source = JSON.parse(await loadSource(SOURCES.admin1)) as FeatureCollection<SourceProps>;
+  const barriers = loadBarriers(
+    await loadSource(SOURCES.geography),
+    await loadSource(SOURCES.rivers),
+  );
   const scoped = source.features.filter((f) => inScope(f.properties));
   scoped.sort((a, b) => (a.properties.adm1_code < b.properties.adm1_code ? -1 : 1));
   const regions: Region[] = scoped.map((f) => ({
@@ -483,7 +717,7 @@ async function main(): Promise<void> {
   }));
 
   const merged = await mergeSmall(regions);
-  const balanced = await splitLarge(merged);
+  const balanced = await splitLarge(merged, barriers);
   console.log(
     `Regions: ${String(regions.length)} source → ${String(merged.length)} after merge → ${String(balanced.length)} after split`,
   );
@@ -496,7 +730,11 @@ async function main(): Promise<void> {
 
   const provinces: ProvinceAsset[] = [];
   for (const f of simplified) {
-    const polygons = toPolygons(f.geometry);
+    // Largest part first (islands and small clip fragments after it).
+    const polygons = toPolygons(f.geometry)
+      .map((poly) => ({ poly, area: flatRingAreaKm2(poly[0] ?? []) }))
+      .sort((a, b) => b.area - a.area)
+      .map((x) => x.poly);
     if (polygons.length === 0) {
       // Too small to survive simplification/rounding.
       console.log(`Dropped (too small): ${f.properties.name}, ${f.properties.country}`);
@@ -511,7 +749,7 @@ async function main(): Promise<void> {
     });
   }
   const asset: MapAsset = {
-    source: `Natural Earth 10m admin-1 ${SOURCE_VERSION} (public domain)`,
+    source: `Natural Earth 10m admin-1, geography regions, rivers ${SOURCE_VERSION} (public domain)`,
     provinces,
   };
   mkdirSync('public/map', { recursive: true });
