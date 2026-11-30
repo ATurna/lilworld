@@ -26,6 +26,7 @@ export function createClock(): Clock {
 /**
  * Runs the ticks due for a frame that took `dtMs`, by calling `step` (one sim tick). `now` is a
  * millisecond time source used only for the max-speed budget. Returns the number of ticks run.
+ * A step that pauses the clock (the era summary, D5) ends the frame there.
  */
 export function runFrame(clock: Clock, dtMs: number, step: () => void, now: () => number): number {
   if (clock.paused) return 0;
@@ -35,15 +36,26 @@ export function runFrame(clock: Clock, dtMs: number, step: () => void, now: () =
     do {
       step();
       n++;
-    } while (now() < end);
+    } while (!stopped(clock) && now() < end);
     return n;
   }
   const rate = SPEED_DAYS_PER_SECOND[clock.speed - 1] ?? 1;
   const due = Math.min(clock.carry + (rate * Math.max(0, dtMs)) / 1000, MAX_BACKLOG_TICKS);
   const n = Math.floor(due);
   clock.carry = due - n;
-  for (let i = 0; i < n; i++) step();
+  for (let i = 0; i < n; i++) {
+    step();
+    if (stopped(clock)) {
+      clock.carry = 0;
+      return i + 1;
+    }
+  }
   return n;
+}
+
+/** Re-reads `paused` after a step, which may have changed it (TS narrowing can't see that). */
+function stopped(clock: Clock): boolean {
+  return clock.paused;
 }
 
 export function setSpeed(clock: Clock, speed: number): void {

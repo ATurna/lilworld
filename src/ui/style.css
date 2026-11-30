@@ -143,7 +143,8 @@ body {
   gap: 2px;
 }
 
-.modes-buttons button {
+.modes-buttons button,
+.era-buttons button {
   height: 1.8rem;
   padding: 0 0.5rem;
   border: 1px solid #3a4350;
@@ -157,7 +158,8 @@ body {
   margin-left: 0.4rem;
 }
 
-.modes-buttons button[aria-pressed='true'] {
+.modes-buttons button[aria-pressed='true'],
+.era-buttons .era-continue {
   background: #4a6fa5;
   border-color: #6d8fc4;
 }
@@ -369,4 +371,29 @@ body {
 
 .chronicle-more[hidden] {
   display: none;
+}
+
+.era-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.4rem 0;
+}
+
+.era-nations {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.era-nations th {
+  color: #a9b3c1;
+  font-weight: normal;
+  text-align: left;
+}
+
+.era-nations td,
+.era-nations th {
+  padding: 0.15rem 0.3rem 0.15rem 0;
 }

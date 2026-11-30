@@ -27,8 +27,11 @@ export interface PanelHeading {
 }
 
 export interface Panel {
-  /** Opens the panel for a province (provinceSummary) or the world view. */
-  show(heading: PanelHeading, region: RegionSummary): void;
+  /**
+   * Opens the panel for a province (provinceSummary) or the world view; `intro` (the era summary's
+   * buttons and nations) stays above the numbers across updates.
+   */
+  show(heading: PanelHeading, region: RegionSummary, intro?: HTMLElement): void;
   /** Shows other content (the chronicle) in the panel; `update` leaves it alone. */
   showView(heading: PanelHeading, content: HTMLElement): void;
   /** Refreshes the numbers of the open province, keeping expanded rows open. */
@@ -112,13 +115,15 @@ export function createPanel(root: HTMLElement, onClose: () => void): Panel {
     }
     return sec;
   };
+  let intro: HTMLElement | undefined;
+  const lead = (): HTMLElement[] => (intro ? [intro] : []);
   const render = (region: RegionSummary): void => {
     days = region.days;
     if (region.total.people < 0.5) {
       const empty = document.createElement('p');
       empty.className = 'region-why';
       empty.textContent = 'Uninhabited.';
-      body.replaceChildren(empty);
+      body.replaceChildren(...lead(), empty);
       return;
     }
     const econ = document.createElement('p');
@@ -137,6 +142,7 @@ export function createPanel(root: HTMLElement, onClose: () => void): Panel {
     works.className = 'region-why region-economy';
     if (region.works) works.textContent = region.works;
     body.replaceChildren(
+      ...lead(),
       rowEl('total', region.total),
       ...(region.economy ? [econ] : []),
       ...(region.unrest ? [unrest] : []),
@@ -151,11 +157,12 @@ export function createPanel(root: HTMLElement, onClose: () => void): Panel {
 
   let custom = false;
   const panel: Panel = {
-    show(heading, region) {
+    show(heading, region, introEl) {
       title.textContent = heading.title;
       subtitle.textContent = heading.subtitle;
       open.clear();
       custom = false;
+      intro = introEl;
       render(region);
       el.hidden = false;
     },

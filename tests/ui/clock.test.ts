@@ -72,4 +72,21 @@ describe('clock (D17)', () => {
     setSpeed(clock, 9);
     expect(clock.speed).toBe(5);
   });
+
+  test('a step that pauses the clock ends the frame (era summary, D5)', () => {
+    for (const speed of [4, 5]) {
+      const clock = createClock();
+      clock.paused = false;
+      setSpeed(clock, speed);
+      let n = 0;
+      const step = (): void => {
+        n++;
+        if (n === 2) clock.paused = true;
+      };
+      let t = 0;
+      expect(runFrame(clock, 1000, step, () => t++)).toBe(2);
+      expect(n).toBe(2);
+      expect(clock.carry).toBe(0);
+    }
+  });
 });
