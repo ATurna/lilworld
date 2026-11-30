@@ -49,6 +49,15 @@
   "tax": {
     "rate": 0.1
   },
+  "treasury": {
+    "warriorUpkeep": 0.5,
+    "unpaidDesertion": 0.05,
+    "feastAbove": 0.15,
+    "feastCost": 0.2,
+    "feastCalm": 0.05,
+    "offeringCost": 0.05,
+    "offeringConversion": 0.05
+  },
   "harvest": {
     "cellDegrees": 5,
     "spread": 0.08,

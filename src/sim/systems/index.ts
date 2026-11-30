@@ -16,6 +16,7 @@ import { createHarvestSystem } from './harvest';
 import { createJobSystem } from './jobs';
 import { createMigrationSystem } from './migration';
 import { createRevoltSystem } from './revolt';
+import { createTreasurySystem } from './treasury';
 import { createUnrestSystem } from './unrest';
 import { createWarSystems } from './war';
 
@@ -52,6 +53,8 @@ export function createSystems(content: Content): PopSystems {
       // Yearly, so on 1 Jan it runs before the month's economy uses the new harvest.
       createHarvestSystem(ctx),
       createEconomySystem(ctx),
+      // Spends the month's treasury (D30) before anything reads needs met.
+      createTreasurySystem(ctx),
       createGrowthSystem(ctx),
       createJobSystem(ctx),
       createMigrationSystem(ctx),
