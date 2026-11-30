@@ -3,7 +3,7 @@
 Work top to bottom. Each item is one task/PR. A milestone is done when every acceptance criterion passes and it's live on GitHub Pages.
 
 ## M0 — Foundation
-- [ ] Scaffold Vite + TS strict; folder layout per CLAUDE.md
+- [x] Scaffold Vite + TS strict; folder layout per CLAUDE.md
 - [ ] ESLint, Prettier, Vitest, `typecheck` and `check` scripts
 - [ ] GitHub Actions CI (`npm run check` on push/PR)
 - [ ] GitHub Pages deploy from `main`
