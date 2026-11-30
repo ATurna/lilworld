@@ -145,6 +145,20 @@ export interface PopParams {
   readonly unrestTax: number;
   readonly warriorCalm: number;
   /**
+   * Treasury spending (D30), in food-equivalent units (one feeds a person for a month): pay per
+   * warrior; monthly share of unpaid warriors who go back to farming; feasts in provinces whose
+   * average unrest is at least `feastAbove`, costing `feastCost` per person and taking `feastCalm`
+   * off the unrest target; offerings cost `offeringCost` per person and, fully paid, convert pops
+   * to the owner's religion at `offeringConversion` a year.
+   */
+  readonly warriorUpkeep: number;
+  readonly unpaidDesertion: number;
+  readonly feastAbove: number;
+  readonly feastCost: number;
+  readonly feastCalm: number;
+  readonly offeringCost: number;
+  readonly offeringConversion: number;
+  /**
    * Revolts (D31): a province whose average unrest is at least `revoltThreshold` rises with this
    * monthly chance. Rebels (size × unrest) fight its warriors (× warriorStrength); crushed rebels
    * lose `revoltCrushedDeaths` × unrest of their people and keep `revoltCrushedUnrest` of it.
@@ -391,6 +405,7 @@ function parsePops(s: Record<string, unknown>, jobKeys: readonly string[]): PopP
   const revolt = section('revolt');
   const war = section('war');
   const chronicle = section('chronicle');
+  const treasury = section('treasury');
   return {
     foodJobs: jobKeys.map((k) => {
       if (!(k in foodJobs)) return undefined;
@@ -442,6 +457,13 @@ function parsePops(s: Record<string, unknown>, jobKeys: readonly string[]): PopP
     unrestReligion: rate(unrest, 'religion', 'unrest'),
     unrestTax: rate(unrest, 'tax', 'unrest', 10),
     warriorCalm: rate(unrest, 'warriorCalm', 'unrest', 100),
+    warriorUpkeep: rate(treasury, 'warriorUpkeep', 'treasury', 10),
+    unpaidDesertion: rate(treasury, 'unpaidDesertion', 'treasury'),
+    feastAbove: rate(treasury, 'feastAbove', 'treasury'),
+    feastCost: rate(treasury, 'feastCost', 'treasury', 10),
+    feastCalm: rate(treasury, 'feastCalm', 'treasury'),
+    offeringCost: rate(treasury, 'offeringCost', 'treasury', 10),
+    offeringConversion: rate(treasury, 'offeringConversion', 'treasury'),
     revoltThreshold: rate(revolt, 'threshold', 'revolt'),
     revoltMonthly: rate(revolt, 'monthlyChance', 'revolt'),
     warriorStrength: rate(revolt, 'warriorStrength', 'revolt', 1000),

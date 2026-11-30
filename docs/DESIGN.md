@@ -90,13 +90,13 @@ A living world in the browser: pops are born, work, starve, migrate, convert and
 
 #### Treasury spending (D30)
 
-Polities spend their treasury on what early states did, in a fixed monthly priority: upkeep → famine relief → calm unrest → building.
+Polities spend their treasury on what early states did, in a fixed monthly priority: upkeep (warriors, then dependants) → famine relief → feasts → offerings → building. The treasury is one food-equivalent number.
 
-- Warrior upkeep: warriors cost treasury each month. Unpaid warriors lose strength and drift back to farming.
+- Warrior upkeep: warriors cost treasury each month. Unpaid warriors drift back to farming (strength is headcount).
 - Feeding dependants: treasury tops up the shares of priests, chiefs and artisans.
 - Granaries / famine relief: in bad harvests, treasury food goes to starving provinces (raises needsMet, lowers unrest).
-- Feasting / gifts: spend to lower unrest in a restless province.
-- Offerings: feed priests and help the polity's religion spread.
+- Feasting / gifts: spend to lower unrest in a restless province (shown as "feasts" in the unrest breakdown).
+- Offerings: paid per person; they pull pops of other religions toward the polity's religion.
 - Monuments (needs monumental building, §8): a permanent small unrest reduction in the province; logged in the chronicle.
 - Irrigation works (needs irrigation, §8): raise a province's farmland capacity.
 - Long-distance trade and tribute are out of v1 scope (Later).

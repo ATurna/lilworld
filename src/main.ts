@@ -135,6 +135,7 @@ async function start(root: HTMLElement): Promise<void> {
         food: economy.foodRatio[id] ?? 0,
         goods: economy.goodsRatio[id] ?? 0,
         tax: people > 0 ? (economy.tax[id] ?? 0) / people : 0,
+        relief: people > 0 ? (economy.relief[id] ?? 0) / people : 0,
       },
       owned ? { level: provinceUnrest(state, id), parts: Array.from(parts) } : undefined,
     );

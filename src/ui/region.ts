@@ -30,22 +30,33 @@ export interface RegionRow {
   series?: readonly number[];
 }
 
-/** Province economy (D29): harvest factor, then food, goods and tax per person as shares of need. */
+/**
+ * Province economy (D29): harvest factor, then food, goods, tax and treasury food given (upkeep
+ * top-ups and famine relief, D30) per person as shares of need.
+ */
 export interface ProvinceEconomy {
   harvest: number;
   food: number;
   goods: number;
   tax: number;
+  relief: number;
 }
 
 /** Province unrest (D31): current average and the parts of the target it is moving toward. */
 export interface ProvinceUnrest {
   level: number;
-  /** Signed, in UnrestPart order (hunger, culture, religion, tax, warriors). */
+  /** Signed, in UnrestPart order (hunger, culture, religion, tax, warriors, feasts). */
   parts: readonly number[];
 }
 
-const UNREST_PART_NAMES = ['hunger', 'foreign culture', 'foreign religion', 'tax', 'warriors'];
+const UNREST_PART_NAMES = [
+  'hunger',
+  'foreign culture',
+  'foreign religion',
+  'tax',
+  'warriors',
+  'feasts',
+];
 
 /** "Unrest 12%, heading to 15%: hunger +8% · tax +10% · warriors −3%" (parts under 0.5% left out). */
 export function formatUnrest(u: ProvinceUnrest): string {

@@ -124,7 +124,7 @@ export function createPanel(root: HTMLElement, onClose: () => void): Panel {
     econ.className = 'region-why region-economy';
     if (region.economy) {
       const pct = (x: number): string => `${String(Math.round(x * 100))}%`;
-      econ.textContent = `Harvest ${pct(region.economy.harvest)} · food ${pct(region.economy.food)} of need · goods ${pct(region.economy.goods)} · tax ${pct(region.economy.tax)}`;
+      econ.textContent = `Harvest ${pct(region.economy.harvest)} · food ${pct(region.economy.food)} of need · goods ${pct(region.economy.goods)} · tax ${pct(region.economy.tax)}${region.economy.relief >= 0.005 ? ` · relief ${pct(region.economy.relief)}` : ''}`;
     }
     const unrest = document.createElement('p');
     unrest.className = 'region-why region-economy';

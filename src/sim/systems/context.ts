@@ -10,8 +10,15 @@ import { next, type Rng } from '../rng';
 import { movePeople, type Job, type PopStore } from '../state';
 
 /** Parts of a province's unrest target (D31). */
-export const UnrestPart = { Hunger: 0, Culture: 1, Religion: 2, Tax: 3, Warriors: 4 } as const;
-export const UNREST_PARTS = 5;
+export const UnrestPart = {
+  Hunger: 0,
+  Culture: 1,
+  Religion: 2,
+  Tax: 3,
+  Warriors: 4,
+  Feasts: 5,
+} as const;
+export const UNREST_PARTS = 6;
 
 /** Job codes 0..JOB_COUNT-1 (D9). */
 export const JOB_COUNT = 8;
@@ -43,9 +50,16 @@ export interface PopContext {
   /** Food and goods taken as tax this month per province (D31). */
   tax: Float64Array;
   /**
+   * Treasury spending this month per province (D30): food given as upkeep top-ups and famine
+   * relief; unrest taken off the target by feasts; share of full offerings paid (0–1).
+   */
+  relief: Float64Array;
+  feast: Float64Array;
+  offering: Float64Array;
+  /**
    * Unrest per province (D31), people-weighted averages over its pops, indexed
    * [province * UNREST_PARTS + part]: what pushes the target up (hunger, culture, religion, tax)
-   * and what warriors take off it. Panel data, written by the unrest system.
+   * and what warriors and feasts take off it. Panel data, written by the unrest system.
    */
   unrestParts: Float64Array;
   /** Planned moves, applied together after planning so the order of pops doesn't matter. */
@@ -80,6 +94,9 @@ export function createPopContext(content: Content): PopContext {
     jobNeeds: new Float64Array(0),
     jobFed: new Float64Array(0),
     tax: new Float64Array(0),
+    relief: new Float64Array(0),
+    feast: new Float64Array(0),
+    offering: new Float64Array(0),
     unrestParts: new Float64Array(0),
     moves: createMoves(256),
     ledger: createLedger(),
@@ -103,6 +120,9 @@ export function fitContext(ctx: PopContext, map: MapData): void {
   ctx.jobNeeds = new Float64Array(n * JOB_COUNT);
   ctx.jobFed = new Float64Array(n * JOB_COUNT);
   ctx.tax = new Float64Array(n);
+  ctx.relief = new Float64Array(n);
+  ctx.feast = new Float64Array(n);
+  ctx.offering = new Float64Array(n);
   ctx.unrestParts = new Float64Array(n * UNREST_PARTS);
 }
 
