@@ -9,8 +9,9 @@ import {
   type ZoomLimits,
 } from './render/camera';
 import { buildMapView, loadMapAsset, TINT } from './render/map';
+import { lighten, modeColors, modeLegend, modeReadout, type MapMode } from './render/modes';
 import { buildPickIndex, pick } from './render/picking';
-import { formatDate } from './sim/calendar';
+import { dateOf, formatDate } from './sim/calendar';
 import { loadContent } from './sim/content';
 import { parseMap } from './sim/map';
 import { deserializeState, serializeState } from './sim/save';
@@ -19,6 +20,7 @@ import { createSystems } from './sim/systems';
 import { createState } from './sim/state';
 import { tick } from './sim/tick';
 import { createClock, runFrame } from './ui/clock';
+import { createModeControls } from './ui/modes';
 import { createPanel } from './ui/panel';
 import { createSaveLoadControls } from './ui/saveload';
 import { createSpeedControls } from './ui/speed';
@@ -61,16 +63,29 @@ async function start(root: HTMLElement): Promise<void> {
   const index = buildPickIndex(asset.provinces);
   let hovered = -1;
   let selected = -1;
+  // Map mode colours per province; tints change only where a colour changed.
+  let mode: MapMode = 'plain';
+  const colors = new Uint32Array(asset.provinces.length).fill(TINT.land);
+  const nextColors = new Uint32Array(asset.provinces.length);
   const setTint = (id: number): void => {
     const g = map.provinceGraphics[id];
-    if (g) g.tint = id === selected ? TINT.selected : id === hovered ? TINT.hover : TINT.land;
+    if (!g) return;
+    const base = colors[id] ?? TINT.land;
+    if (mode === 'plain') {
+      g.tint = id === selected ? TINT.selected : id === hovered ? TINT.hover : base;
+    } else {
+      g.tint = id === selected ? lighten(base, 0.55) : id === hovered ? lighten(base, 0.3) : base;
+    }
   };
+  // Set once the sim exists (below); hover before that shows nothing.
+  let showReadout = (): void => {};
   const setHovered = (id: number): void => {
     if (id === hovered) return;
     const prev = hovered;
     hovered = id;
     setTint(prev);
     setTint(id);
+    showReadout();
   };
   const select = (id: number): void => {
     const prev = selected;
@@ -155,8 +170,34 @@ async function start(root: HTMLElement): Promise<void> {
   populate(state, simMap, content);
   const clock = createClock();
   const controls = createSpeedControls(root, clock);
+  let shownMonth = -1;
+  const recolor = (): void => {
+    modeColors(mode, state, simMap, content, nextColors);
+    for (let id = 0; id < colors.length; id++) {
+      if (nextColors[id] === colors[id]) continue;
+      colors[id] = nextColors[id] ?? TINT.land;
+      setTint(id);
+    }
+    showReadout();
+  };
+  showReadout = () => {
+    modeControls.setReadout(hovered < 0 ? '' : modeReadout(mode, state, simMap, content, hovered));
+  };
+  const modeControls = createModeControls(root, mode, (next) => {
+    mode = next;
+    modeControls.setLegend(modeLegend(mode, content));
+    for (let id = 0; id < colors.length; id++) setTint(id);
+    recolor();
+  });
   const showDate = (): void => {
     controls.setDate(formatDate(state.day));
+    // Pop systems run monthly, so the map only needs recolouring when the month changes.
+    const d = dateOf(state.day);
+    const month = d.year * 12 + d.month;
+    if (month !== shownMonth) {
+      shownMonth = month;
+      recolor();
+    }
   };
   showDate();
   createSaveLoadControls(root, {
@@ -166,6 +207,7 @@ async function start(root: HTMLElement): Promise<void> {
       clock.paused = true;
       clock.carry = 0;
       controls.refresh();
+      shownMonth = -1;
       showDate();
     },
     fileName: () => `lilworld ${formatDate(state.day)}`.replaceAll(' ', '-'),
