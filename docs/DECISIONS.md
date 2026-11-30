@@ -24,3 +24,8 @@ Trade-off: modern province boundaries may not match a historical start.
 
 **D5 — Start era** · OPEN (owner: Abhay, needed before M1)
 Options: (a) present-day — data ready, fastest; (b) historical date, e.g. 1836 — stronger Victoria 2 feel, needs historical border data + research.
+
+**D6 — TypeScript 6.0 pinned** · Accepted
+Choice: `typescript ~6.0` instead of 7.
+Why: typescript-eslint supports TS ≤ 6.0; TS 7 dropped the JS compiler API it relies on. Type-checking is identical.
+Trade-off: slower `tsc` than TS 7 (irrelevant at current size). Revisit when typescript-eslint supports TS 7.
