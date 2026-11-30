@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import culturesJson from '../../src/data/cultures.json';
 import jobsJson from '../../src/data/jobs.json';
 import religionsJson from '../../src/data/religions.json';
+import popsJson from '../../src/data/pops.json';
 import startJson from '../../src/data/start.json';
 import { loadContent, parseContent, type RawContent } from '../../src/sim/content';
 import { Job } from '../../src/sim/state';
@@ -12,6 +13,7 @@ const raw = (): RawContent =>
     religions: religionsJson,
     jobs: jobsJson,
     start: startJson,
+    pops: popsJson,
   });
 
 describe('shipped content (D19)', () => {
@@ -55,6 +57,7 @@ describe('parseContent rejects bad data', () => {
     religions: { religions: Record<string, unknown>[] };
     jobs: { jobs: Record<string, unknown>[] };
     start: { lifestyles: Record<string, unknown>[]; spread: Record<string, unknown> };
+    pops: { food: { jobs: Record<string, unknown> }; growth: Record<string, unknown> };
   };
   type Rec = Record<string, unknown>;
   const at = (records: Rec[], i: number): Rec => {
@@ -181,6 +184,20 @@ describe('parseContent rejects bad data', () => {
         d.start.spread.maxMinorityShare = 0.9;
       },
       /maxMinorityShare/,
+    ],
+    [
+      'unknown food job',
+      (d) => {
+        d.pops.food.jobs.fisher = d.pops.food.jobs.farmer;
+      },
+      /unknown job fisher/,
+    ],
+    [
+      'birth rate out of range',
+      (d) => {
+        d.pops.growth.birthRate = 2;
+      },
+      /growth\.birthRate/,
     ],
     [
       'missing job',

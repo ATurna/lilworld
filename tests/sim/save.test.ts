@@ -16,6 +16,7 @@ const mapOf = (names: string[]) =>
       lat: 0,
       desert: 0,
       mountain: 0,
+      steppe: 0,
       riverKm: 0,
       neighbours: [],
       seaNeighbours: [],

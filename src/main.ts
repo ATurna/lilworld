@@ -15,6 +15,7 @@ import { loadContent } from './sim/content';
 import { parseMap } from './sim/map';
 import { deserializeState, serializeState } from './sim/save';
 import { populate } from './sim/setup';
+import { createSystems } from './sim/systems';
 import { createState } from './sim/state';
 import { tick } from './sim/tick';
 import { createClock, runFrame } from './ui/clock';
@@ -148,8 +149,10 @@ async function start(root: HTMLElement): Promise<void> {
 
   // Sim clock: ticks run from the frame loop but at a rate set by the clock, not the frame rate.
   const simMap = parseMap(asset);
+  const content = loadContent();
+  const systems = createSystems(content);
   let state = createState(simMap, SEED);
-  populate(state, simMap, loadContent());
+  populate(state, simMap, content);
   const clock = createClock();
   const controls = createSpeedControls(root, clock);
   const showDate = (): void => {
@@ -168,7 +171,7 @@ async function start(root: HTMLElement): Promise<void> {
     fileName: () => `lilworld ${formatDate(state.day)}`.replaceAll(' ', '-'),
   });
   const step = (): void => {
-    tick(state, simMap);
+    tick(state, simMap, systems);
   };
   const now = (): number => performance.now();
   app.ticker.add((t) => {

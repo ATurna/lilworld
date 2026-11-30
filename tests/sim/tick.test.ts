@@ -14,6 +14,7 @@ const map = parseMap({
     lat: 0,
     desert: 0,
     mountain: 0,
+    steppe: 0,
     riverKm: 0,
     neighbours: [1 - id],
     seaNeighbours: [],

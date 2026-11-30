@@ -5,6 +5,7 @@
  */
 import culturesJson from '../data/cultures.json';
 import jobsJson from '../data/jobs.json';
+import popsJson from '../data/pops.json';
 import religionsJson from '../data/religions.json';
 import startJson from '../data/start.json';
 import { Job } from './state';
@@ -75,6 +76,41 @@ export interface StartParams {
   readonly maxMinorityShare: number;
 }
 
+/** How a food job uses land (D22). */
+export interface FoodJob {
+  /** Food per worker (1 feeds one person) while the land isn't full. */
+  readonly feeds: number;
+  /** Workers the land holds per km² of open land and per km of major river. */
+  readonly perKm2: number;
+  readonly perRiverKm: number;
+  /** How much desert, mountain and steppe land counts compared with open land (steppe may exceed 1). */
+  readonly desert: number;
+  readonly mountain: number;
+  readonly steppe: number;
+}
+
+/** Monthly pop system parameters (`pops.json`, D22). Rates are fractions of people. */
+export interface PopParams {
+  /** Food jobs, indexed by Job code (undefined for jobs that grow no food). */
+  readonly foodJobs: readonly (FoodJob | undefined)[];
+  /** Output of one more worker once the land is full, as a share of `feeds` (D22). */
+  readonly overflowYield: number;
+  /** Yearly births and deaths when fed; extra deaths per unit of unmet needs. */
+  readonly birthRate: number;
+  readonly deathRate: number;
+  readonly hungerDeathRate: number;
+  readonly jobChangeMonthly: number;
+  readonly migrationMonthly: number;
+  /** Smallest relative gain in prospects that makes people move. */
+  readonly migrationMinGain: number;
+  readonly migrationSeaFactor: number;
+  /** Desert share of the destination cuts migration by up to this much. */
+  readonly migrationDesertFactor: number;
+  readonly assimilationYearly: number;
+  readonly assimilationSameGroupFactor: number;
+  readonly conversionYearly: number;
+}
+
 export interface Content {
   readonly cultureGroups: readonly CultureGroup[];
   readonly cultures: readonly Culture[];
@@ -82,6 +118,7 @@ export interface Content {
   /** Indexed by Job code. */
   readonly jobs: readonly JobInfo[];
   readonly start: StartParams;
+  readonly pops: PopParams;
 }
 
 export interface RawContent {
@@ -89,6 +126,7 @@ export interface RawContent {
   religions: unknown;
   jobs: unknown;
   start: unknown;
+  pops: unknown;
 }
 
 /** Culture and religion ids are stored as Uint16 on pops. */
@@ -114,6 +152,7 @@ export function loadContent(): Content {
     religions: religionsJson,
     jobs: jobsJson,
     start: startJson,
+    pops: popsJson,
   });
 }
 
@@ -132,6 +171,7 @@ export function parseContent(raw: RawContent): Content {
     throw new Error(`jobs.json: jobs must be exactly ${jobKeys.join(', ')} in that order`);
   }
   const start = parseStart(obj(raw.start, 'start.json'), jobKeys);
+  const pops = parsePops(obj(raw.pops, 'pops.json'), jobKeys);
 
   const c = obj(raw.cultures, 'cultures.json');
   const cultureGroups = list(c.groups, 'cultures.json groups', (r, where) => named(r, where));
@@ -155,7 +195,50 @@ export function parseContent(raw: RawContent): Content {
   cultureGroups.forEach((g, i) => {
     if (!groupUsed.has(i)) throw new Error(`cultures.json: group ${g.key} has no cultures`);
   });
-  return { cultureGroups, cultures, religions, jobs, start };
+  return { cultureGroups, cultures, religions, jobs, start, pops };
+}
+
+function parsePops(s: Record<string, unknown>, jobKeys: readonly string[]): PopParams {
+  const food = obj(s.food, 'pops.json food');
+  const foodJobs = obj(food.jobs, 'pops.json food.jobs');
+  for (const k of Object.keys(foodJobs)) {
+    if (!jobKeys.includes(k)) throw new Error(`pops.json food.jobs: unknown job ${k}`);
+  }
+  const section = (name: string) => obj(s[name], `pops.json ${name}`);
+  const rate = (o: Record<string, unknown>, field: string, what: string, max = 1) =>
+    num(o[field], `pops.json ${what}.${field}`, 0, max);
+  const growth = section('growth');
+  const jobChange = section('jobChange');
+  const migration = section('migration');
+  const assimilation = section('assimilation');
+  const conversion = section('conversion');
+  return {
+    foodJobs: jobKeys.map((k) => {
+      if (!(k in foodJobs)) return undefined;
+      const j = obj(foodJobs[k], `pops.json food.jobs.${k}`);
+      const where = `food.jobs.${k}`;
+      return {
+        feeds: rate(j, 'feeds', where, 10),
+        perKm2: rate(j, 'perKm2', where, 1000),
+        perRiverKm: rate(j, 'perRiverKm', where, 100_000),
+        desert: rate(j, 'desert', where),
+        mountain: rate(j, 'mountain', where),
+        steppe: rate(j, 'steppe', where, 5),
+      };
+    }),
+    overflowYield: rate(food, 'overflowYield', 'food'),
+    birthRate: rate(growth, 'birthRate', 'growth'),
+    deathRate: rate(growth, 'deathRate', 'growth'),
+    hungerDeathRate: rate(growth, 'hungerDeathRate', 'growth'),
+    jobChangeMonthly: rate(jobChange, 'monthlyRate', 'jobChange'),
+    migrationMonthly: rate(migration, 'monthlyRate', 'migration'),
+    migrationMinGain: rate(migration, 'minGain', 'migration', 10),
+    migrationSeaFactor: rate(migration, 'seaFactor', 'migration'),
+    migrationDesertFactor: rate(migration, 'desertFactor', 'migration'),
+    assimilationYearly: rate(assimilation, 'yearlyRate', 'assimilation'),
+    assimilationSameGroupFactor: rate(assimilation, 'sameGroupFactor', 'assimilation', 100),
+    conversionYearly: rate(conversion, 'yearlyRate', 'conversion'),
+  };
 }
 
 function parseStart(s: Record<string, unknown>, jobKeys: readonly string[]): StartParams {
