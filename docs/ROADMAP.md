@@ -34,10 +34,13 @@ Work top to bottom. Each item is one task/PR. A milestone is done when every acc
 - [ ] Culture/religion/job data (historical where known, invented elsewhere; D4, D8) with validation
 - [ ] Starting pops per province
 - [ ] Systems: growth, job change, migration, assimilation, religion spread/mixing (tested individually)
-- [ ] Map modes: population, culture, religion; pop breakdown in panel
+- [ ] Map modes: population, culture, religion
+- [ ] Region panel: population by culture, religion and job; each number explains why it's changing (D14)
+- [ ] Population-over-time charts per region and culture (D14)
+- [ ] World demographics view: biggest cultures, religions, jobs (D14)
 - [ ] Benchmark → set pop cap per province
 
-**Accept:** 1 sim-year at max speed in < 2 s; populations visibly change over time.
+**Accept:** 1 sim-year at max speed in < 2 s; populations visibly change over time; every panel number's explanation adds up to its change (test).
 
 ## M4 — Nations, economy, history
 
@@ -48,7 +51,7 @@ Work top to bottom. Each item is one task/PR. A milestone is done when every acc
 - [ ] Chronicle panel
 - [ ] Tech tree: automatic research, spread from neighbours, bonuses (D11)
 - [ ] Slavery and slave trade (D9)
-- [ ] 3000 BCE era summary; stop or continue (D5)
+- [ ] 3000 BCE era summary (reuses world demographics view); stop or continue (D5)
 
 **Accept:** 100-year run produces a readable chronicle; different seeds give different histories; no NaN/negative pops (invariant test); techs spread outward from where they appear (test).
 

@@ -67,3 +67,8 @@ Trade-off: none significant.
 Choice: map asset built by a script with mapshaper (MPL-2.0, build-time dev dependency only, never shipped); generated `public/map/provinces.json` is committed. Simple equirectangular projection scaled for ~35°N. Modern region + country names are the base; era (culture-given) names are optional flavour added in M3/M4.
 Why: mapshaper handles simplification without slivers and shared-border detection; committing the asset keeps CI and Pages offline from external downloads; modern names always exist, era names don't.
 Trade-off: extra dev dependency; regenerating the asset is a manual step.
+
+**D14 — Pop focus and demographic views** · Accepted (2026-11-30)
+Choice: assimilation, migration, job changes and who-lives-where are the core of the pop system. Region panel shows population by culture, religion and job, each number clickable to explain its change. Small population-over-time charts per region and culture. World demographics view (biggest cultures, religions, jobs) that also feeds the 3000 BCE summary.
+Why: this is what makes Victoria 2-style pops worth watching; explanations serve the Inspectable pillar.
+Trade-off: expands v1 scope: two new UI views, explanation breakdowns stored per change, and population history (memory grows over long runs; sampling interval set by benchmark). Charts drawn without a chart library unless one is approved.
