@@ -3,6 +3,7 @@
  * ledger closes the month last, so after a month-start tick `last` holds that month's changes.
  */
 import type { Content } from '../content';
+import { createHistory, recordYear, type History } from '../history';
 import { closeMonth, type Ledger } from '../ledger';
 import type { System } from '../tick';
 import { createAssimilationSystem } from './assimilation';
@@ -17,6 +18,8 @@ export interface PopSystems {
   systems: System[];
   /** Why numbers change (D24); the systems write it, the region panel reads it. */
   ledger: Ledger;
+  /** Yearly population samples for charts (D25). */
+  history: History;
 }
 
 export function createSystems(content: Content): PopSystems {
@@ -28,6 +31,14 @@ export function createSystems(content: Content): PopSystems {
       closeMonth(ctx.ledger);
     },
   };
+  const history = createHistory();
+  const historySystem: System = {
+    name: 'history',
+    cadence: 'yearly',
+    run: (state, map) => {
+      recordYear(history, state, map.provinces.length, content.cultures.length);
+    },
+  };
   return {
     systems: [
       createFoodSystem(ctx),
@@ -37,7 +48,9 @@ export function createSystems(content: Content): PopSystems {
       createAssimilationSystem(ctx),
       createConversionSystem(ctx),
       ledger,
+      historySystem,
     ],
     ledger: ctx.ledger,
+    history,
   };
 }
