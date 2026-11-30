@@ -17,13 +17,13 @@ A living world in the browser: pops are born, work, starve, migrate, convert and
 
 - **Start:** 1 Jan 3500 BCE, Copper Age.
 - **Technology:** a small automatic tech tree per polity, ending at early bronze (§8).
-- **Era summary:** on 1 Jan 3000 BCE the game pauses and shows a summary: chronicle, biggest nations, population. The player can stop or continue indefinitely.
+- **Era summary:** on 1 Jan 3000 BCE the game pauses and shows a summary: chronicle, biggest nations, population (from the world demographics view, §3). The player can stop or continue indefinitely.
 - **Map scope:** all of Europe (incl. Britain, Ireland, Germania, southern Scandinavia, steppe edge), the Mediterranean, Near East, Egypt and Nubia, Arabia, Iran, Central Asian link (Turkmenistan, Uzbekistan, Afghanistan), Pakistan and most of India incl. the south (not the far northeast), Bangladesh, East African coast and Horn of Africa. Exact region list lives in the map build script. Everything else is off-map.
 - **Creative liberties:** believable but simplified. Where history is unknown, cultures, names and religions are invented. The map (coastlines, region shapes) stays real.
 
 ## Player
 
-- **Observe:** pan/zoom, map modes, inspect province/pop/nation, read chronicle, time control (pause, 1–5x), era summary.
+- **Observe:** pan/zoom, map modes, inspect province/pop/nation, world demographics, population charts, read chronicle, time control (pause, 1–5x), era summary.
 - **Meddle:** god tools (see §10).
 - Not v1: playing as a nation or character.
 
@@ -51,6 +51,10 @@ A living world in the browser: pops are born, work, starve, migrate, convert and
 - Jobs: farmer, herder, hunter-gatherer, artisan, warrior, priest, chief, slave.
 - Monthly: growth/decline from `needsMet`; job change toward better income; migration to better neighbouring provinces; slow assimilation/conversion toward owner's culture/religion.
 - Unrest rises from unmet needs and culture/religion mismatch with owner.
+- **Priorities (D14):** assimilation, migration, job changes and seeing who lives where are the core of the pop system. When trading off M3 work, these come first.
+- **Region panel:** population broken down by culture, religion and job. Every number is clickable and explains why it is changing (e.g. "+120/yr: births +300, migration −150, assimilation −30").
+- **Population charts:** small population-over-time charts per region and per culture. History is sampled at a fixed interval (set by benchmark in M3), not every tick.
+- **World demographics view:** biggest cultures, religions and jobs across the map. The era summary (Setting) reuses it.
 
 ### 4. Cultures and religions
 
