@@ -9,7 +9,14 @@ import mapshaper from 'mapshaper';
 import { buildPickIndex, pick } from '../../src/render/picking.ts';
 import { findStraits, parseSeaRoutes, resolveRoutes } from './adjacency.ts';
 import { Cell, cellCosts, partition, type Grid } from './partition.ts';
-import { planMerges, polygonsAreaKm2, splitCount, type MergeRegion } from './rebalance.ts';
+import {
+  planMerges,
+  polygonsAreaKm2,
+  splitCount,
+  type Density,
+  type MergeRegion,
+} from './rebalance.ts';
+import { rasterizeLines, valleyMask, type LonLatGrid } from './valley.ts';
 
 const SOURCE_VERSION = 'v5.1.2';
 const SOURCE_BASE = `https://raw.githubusercontent.com/nvkelso/natural-earth-vector/${SOURCE_VERSION}/geojson`;
@@ -32,8 +39,26 @@ const SOURCES = {
 } as const;
 /** Rivers at or below this Natural Earth scalerank are barriers (smaller = more important). */
 const RIVER_MAX_SCALERANK = 7;
-/** Cradle rivers: pieces are split across these valleys, never along them (D7). */
-const CRADLE_RIVERS = new Set(['Nile', 'Tigris', 'Euphrates', 'Indus', 'Ganges']);
+/**
+ * Cradle rivers (D7): Nile, Tigris, Euphrates, Indus, Ganges, by their Natural Earth names (incl.
+ * the Nile delta branches, Lake Nasser centreline, Syrian Euphrates and the Shatt al-Arab).
+ * Their valleys (~50 km) get finer regions, split across the river, never along it.
+ */
+const CRADLE_RIVERS = new Set([
+  'Nile',
+  'Rosetta Branch',
+  'Damietta Branch',
+  'Tigris',
+  'Euphrates',
+  'Al Furat',
+  'Shatt al Arab',
+  'Indus',
+  'Ganges',
+]);
+/** Natural Earth geography regions treated as steppe (coarse regions, D7). */
+const STEPPES = new Set(['PONTIC STEPPE', 'KAZAKH STEPPE', 'CASPIAN DEPRESSION']);
+/** Valley zone grid cell, degrees (~5 km). */
+const VALLEY_CELL = 0.05;
 /** Natural Earth classes this as a desert; it is not one. */
 const NOT_DESERTS = new Set(['PUNJAB']);
 /** Seed for the deterministic wobble noise. */
@@ -333,6 +358,7 @@ interface RegionProps {
   country: string;
   /** Other modern countries absorbed by merging (e.g. Monaco into Alpes-Maritimes), joined by "|". */
   otherCountries: string;
+  density: Density;
 }
 type Region = Feature<RegionProps>;
 type GeoPolygons = number[][][][];
@@ -428,6 +454,7 @@ async function mergeSmall(regions: Region[]): Promise<Region[]> {
   const input: MergeRegion[] = regions.map((r, i) => ({
     areaKm2: areas[i] ?? 0,
     country: r.properties.country,
+    density: r.properties.density,
     code: r.properties.code,
     neighbours: neighbours[i] ?? [],
     nearby: nearby[i] ?? [],
@@ -456,7 +483,7 @@ async function mergeSmall(regions: Region[]): Promise<Region[]> {
     return { ...r, properties: { ...lead.properties, otherCountries, group: g } };
   });
   const merged = await runMapshaper<RegionProps & { group: number }>(
-    '-dissolve group copy-fields=code,name,country,otherCountries',
+    '-dissolve group copy-fields=code,name,country,otherCountries,density',
     { type: 'FeatureCollection', features: tagged },
   );
   merged.sort((a, b) => a.properties.group - b.properties.group);
@@ -467,6 +494,7 @@ async function mergeSmall(regions: Region[]): Promise<Region[]> {
       name: f.properties.name,
       country: f.properties.country,
       otherCountries: f.properties.otherCountries,
+      density: f.properties.density,
     },
   }));
 }
@@ -474,6 +502,9 @@ async function mergeSmall(regions: Region[]): Promise<Region[]> {
 interface Barriers {
   mountains: GeoPolygons[];
   deserts: GeoPolygons[];
+  steppes: GeoPolygons[];
+  /** Cradle river polylines incl. lake centrelines: the valley zone is built around them. */
+  valleyLines: number[][][];
   /** River polylines ([lon, lat] points) with whether they are cradle rivers. */
   rivers: { line: number[][]; cradle: boolean }[];
 }
@@ -482,7 +513,9 @@ function loadBarriers(geographyText: string, riversText: string): Barriers {
   const geo = JSON.parse(geographyText) as FeatureCollection<{ FEATURECLA: string; NAME: string }>;
   const mountains: GeoPolygons[] = [];
   const deserts: GeoPolygons[] = [];
+  const steppes: GeoPolygons[] = [];
   for (const f of geo.features) {
+    if (STEPPES.has(f.properties.NAME)) steppes.push(geoPolygons(f.geometry));
     if (f.properties.FEATURECLA === 'Range/mtn') mountains.push(geoPolygons(f.geometry));
     if (f.properties.FEATURECLA === 'Desert' && !NOT_DESERTS.has(f.properties.NAME)) {
       deserts.push(geoPolygons(f.geometry));
@@ -494,9 +527,10 @@ function loadBarriers(geographyText: string, riversText: string): Barriers {
     scalerank: number;
   }>;
   const rivers: Barriers['rivers'] = [];
+  const valleyLines: number[][][] = [];
   for (const f of riv.features) {
     const p = f.properties;
-    if (p.featurecla !== 'River' || p.scalerank > RIVER_MAX_SCALERANK || !f.geometry) continue;
+    if (!f.geometry || p.scalerank > RIVER_MAX_SCALERANK) continue;
     const cradle = CRADLE_RIVERS.has(p.name ?? '');
     const lines =
       f.geometry.type === 'LineString'
@@ -504,9 +538,11 @@ function loadBarriers(geographyText: string, riversText: string): Barriers {
         : f.geometry.type === 'MultiLineString'
           ? (f.geometry.coordinates as number[][][])
           : [];
+    if (cradle) valleyLines.push(...lines);
+    if (p.featurecla !== 'River') continue;
     for (const line of lines) rivers.push({ line, cradle });
   }
-  return { mountains, deserts, rivers };
+  return { mountains, deserts, steppes, valleyLines, rivers };
 }
 
 function pointInPolygons(x: number, y: number, polys: GeoPolygons): boolean {
@@ -613,24 +649,46 @@ async function splitRegion(region: Region, k: number, barriers: Barriers): Promi
     if (boundsOverlap(geoBounds(m), box)) rasterize(m, mountain, cols, rows, x0, y0, cell);
   }
   for (let i = 0; i < n; i++) if (mountain[i] === 1) grid.kind[i] = Cell.Mountain;
-  for (const river of barriers.rivers) {
-    for (let p = 1; p < river.line.length; p++) {
-      const [ax = 0, ay = 0] = river.line[p - 1] ?? [];
-      const [bx = 0, by = 0] = river.line[p] ?? [];
-      const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / (cell / 3)));
-      for (let s = 0; s <= steps; s++) {
-        const c = Math.floor((ax + ((bx - ax) * s) / steps - x0) / cell);
-        const r = Math.floor((ay + ((by - ay) * s) / steps - y0) / cell);
-        if (c < 0 || r < 0 || c >= cols || r >= rows) continue;
-        grid.kind[r * cols + c] = river.cradle ? Cell.CradleRiver : Cell.River;
-      }
-    }
+  const lonLat: LonLatGrid = { cols, rows, x0, y0, cell };
+  const lines = (cradle: boolean): number[][][] =>
+    barriers.rivers.filter((r) => r.cradle === cradle).map((r) => r.line);
+  const river = rasterizeLines(lines(false), lonLat);
+  const cradle = rasterizeLines(lines(true), lonLat);
+  for (let i = 0; i < n; i++) {
+    if (cradle[i] === 1) grid.kind[i] = Cell.CradleRiver;
+    else if (river[i] === 1) grid.kind[i] = Cell.River;
   }
 
   const labels = partition(grid, cellCosts(grid, noiseX, noiseY, NOISE_SEED), k);
+  const pieces = await labelPolygons(labels, lonLat);
 
-  // Label grid → piece polygons: one rectangle per horizontal run, dissolved per label, then
-  // simplified (shared borders stay shared) to smooth the grid staircase.
+  const out: Region[] = [];
+  for (const piece of pieces) {
+    const clipped = await mapshaper.applyCommands(
+      '-i region.json -clip piece.json -o out.json format=geojson',
+      {
+        'region.json': { type: 'FeatureCollection', features: [region] },
+        'piece.json': { type: 'FeatureCollection', features: [piece] },
+      },
+    );
+    const fc = JSON.parse(
+      clipped['out.json'] ?? '{"features":[]}',
+    ) as FeatureCollection<RegionProps>;
+    for (const f of fc.features) if (f.geometry) out.push(f);
+  }
+  out.sort(northToSouth);
+  return out;
+}
+
+/**
+ * Label grid → one feature per label: one rectangle per horizontal run, dissolved per label, then
+ * simplified (shared borders stay shared) to smooth the grid staircase.
+ */
+async function labelPolygons(
+  labels: ArrayLike<number>,
+  g: LonLatGrid,
+): Promise<Feature<{ label: number }>[]> {
+  const { cols, rows, x0, y0, cell } = g;
   const runs: Feature<{ label: number }>[] = [];
   for (let r = 0; r < rows; r++) {
     let start = 0;
@@ -653,59 +711,201 @@ async function splitRegion(region: Region, k: number, barriers: Barriers): Promi
       start = c;
     }
   }
-  const cellMetres = Math.round(cell * kmY * 1000);
+  const cellMetres = Math.round(cell * 110.57 * 1000);
   // Two passes: simplifying in the same call as -dissolve leaves the staircase in place.
   const dissolved = await runMapshaper('-dissolve label', {
     type: 'FeatureCollection',
     features: runs,
   });
-  const pieces = await runMapshaper(
-    `-simplify dp interval=${String(Math.round(cellMetres * 1.2))} keep-shapes`,
-    { type: 'FeatureCollection', features: dissolved },
-  );
-
-  const out: Region[] = [];
-  for (const piece of pieces) {
-    const clipped = await mapshaper.applyCommands(
-      '-i region.json -clip piece.json -o out.json format=geojson',
-      {
-        'region.json': { type: 'FeatureCollection', features: [region] },
-        'piece.json': { type: 'FeatureCollection', features: [piece] },
-      },
-    );
-    const fc = JSON.parse(
-      clipped['out.json'] ?? '{"features":[]}',
-    ) as FeatureCollection<RegionProps>;
-    for (const f of fc.features) if (f.geometry) out.push(f);
-  }
-  // Number pieces north → south, then west → east.
-  const centre = (f: Region): [number, number] => {
-    const [a, b, c, d] = geoBounds(geoPolygons(f.geometry));
-    return [(a + c) / 2, (b + d) / 2];
-  };
-  out.sort((a, b) => {
-    const [ax, ay] = centre(a);
-    const [bx, by] = centre(b);
-    return Math.round(by - ay) !== 0 ? by - ay : ax - bx;
+  return runMapshaper(`-simplify dp interval=${String(Math.round(cellMetres * 1.2))} keep-shapes`, {
+    type: 'FeatureCollection',
+    features: dissolved,
   });
+}
+
+/** Valley zone polygon (D7): land within ~50 km (wobbly) of a cradle river. */
+async function valleyZone(barriers: Barriers): Promise<Feature<{ label: number }>[]> {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const line of barriers.valleyLines) {
+    for (const [x = 0, y = 0] of line) {
+      minX = Math.min(minX, x);
+      minY = Math.min(minY, y);
+      maxX = Math.max(maxX, x);
+      maxY = Math.max(maxY, y);
+    }
+  }
+  const pad = 1; // degrees; > VALLEY_KM × (1 + VALLEY_WOBBLE)
+  const x0 = Math.floor(minX) - pad;
+  const y0 = Math.floor(minY) - pad;
+  const g: LonLatGrid = {
+    cols: Math.ceil((maxX + pad - x0) / VALLEY_CELL),
+    rows: Math.ceil((maxY + pad - y0) / VALLEY_CELL),
+    x0,
+    y0,
+    cell: VALLEY_CELL,
+  };
+  const mask = valleyMask(rasterizeLines(barriers.valleyLines, g), g, NOISE_SEED);
+  return (await labelPolygons(mask, g)).filter((f) => f.properties.label === 1);
+}
+
+/**
+ * Cuts regions along the valley zone edge (D7): the valley part and the rest become separate
+ * regions (each connected part on its own), so the valley can be split fine and the hinterland
+ * follows its own density rule. Regions not touching the zone are unchanged.
+ */
+async function cutValleys(
+  regions: Region[],
+  zone: Feature<unknown>[],
+  barriers: Barriers,
+): Promise<Region[]> {
+  const zoneFc = { type: 'FeatureCollection', features: zone };
+  const zoneBox = geoBounds(zone.flatMap((f) => geoPolygons(f.geometry)));
+  const out: Region[] = [];
+  for (const region of regions) {
+    if (!boundsOverlap(geoBounds(geoPolygons(region.geometry)), zoneBox)) {
+      out.push(region);
+      continue;
+    }
+    const cut = async (op: 'clip' | 'erase'): Promise<Region[]> => {
+      const res = await mapshaper.applyCommands(
+        `-i region.json -${op} zone.json -explode -o out.json format=geojson`,
+        { 'region.json': { type: 'FeatureCollection', features: [region] }, 'zone.json': zoneFc },
+      );
+      // An empty result is written as a GeometryCollection (no `features`).
+      const fc = JSON.parse(res['out.json'] ?? '{}') as Partial<FeatureCollection<RegionProps>>;
+      return (fc.features ?? []).filter((f) => f.geometry !== null);
+    };
+    const valley = await cut('clip');
+    if (valley.length === 0) {
+      out.push(region);
+      continue;
+    }
+    const rest = await cut('erase');
+    const tag = (parts: Region[], suffix: string, density?: Density): void => {
+      parts.forEach((part, i) => {
+        out.push({
+          ...part,
+          properties: {
+            ...region.properties,
+            code: `${region.properties.code}-${suffix}${String(i + 1)}`,
+            density: density ?? classify(part, barriers),
+          },
+        });
+      });
+    };
+    tag(valley, 'v', 'valley');
+    tag(rest, 'r');
+  }
   return out;
 }
 
+/** Density class from the bounding-box centre: desert, then steppe, else normal (D7). */
+function classify(region: Region, barriers: Barriers): Density {
+  const [minX, minY, maxX, maxY] = geoBounds(geoPolygons(region.geometry));
+  const cx = (minX + maxX) / 2;
+  const cy = (minY + maxY) / 2;
+  if (barriers.deserts.some((d) => pointInPolygons(cx, cy, d))) return 'desert';
+  if (barriers.steppes.some((d) => pointInPolygons(cx, cy, d))) return 'steppe';
+  return 'normal';
+}
+
+/**
+ * Joins each country's valley parts into one region per connected valley, so the split cuts across
+ * the river even where admin borders run along it (Upper Egypt, Iraq).
+ */
+async function joinValleys(regions: Region[]): Promise<Region[]> {
+  const valley = regions.filter((r) => r.properties.density === 'valley');
+  const joined = await runMapshaper<RegionProps>(
+    '-dissolve country copy-fields=name,otherCountries,density -explode',
+    { type: 'FeatureCollection', features: valley },
+  );
+  return [
+    ...regions.filter((r) => r.properties.density !== 'valley'),
+    ...joined.map((f, i) => ({
+      ...f,
+      properties: { ...f.properties, code: `valley-${f.properties.country}-${String(i + 1)}` },
+    })),
+  ];
+}
+
+/**
+ * Name for a valley piece: the admin region its stretch of river runs through (a river vertex
+ * near the middle of that stretch), else the region covering most of it. Upper Egypt's
+ * governorates are narrow strips along the Nile, so area alone would name pieces after the
+ * desert governorates beside them.
+ */
+async function valleyName(piece: Region, parts: Region[], barriers: Barriers): Promise<string> {
+  const polys = geoPolygons(piece.geometry);
+  const box = geoBounds(polys);
+  const onRiver: number[][] = [];
+  for (const line of barriers.valleyLines) {
+    for (const pt of line) {
+      const [x = 0, y = 0] = pt;
+      if (x < box[0] || x > box[2] || y < box[1] || y > box[3]) continue;
+      if (pointInPolygons(x, y, polys)) onRiver.push(pt);
+    }
+  }
+  const [mx, my] = onRiver[Math.floor(onRiver.length / 2)] ?? [];
+  if (mx !== undefined && my !== undefined) {
+    const owner = parts.find((p) => pointInPolygons(mx, my, geoPolygons(p.geometry)));
+    if (owner) return owner.properties.name;
+  }
+  const res = await mapshaper.applyCommands(
+    '-i parts.json -clip piece.json -o out.json format=geojson',
+    {
+      'parts.json': { type: 'FeatureCollection', features: parts },
+      'piece.json': { type: 'FeatureCollection', features: [piece] },
+    },
+  );
+  const fc = JSON.parse(res['out.json'] ?? '{}') as Partial<FeatureCollection<RegionProps>>;
+  let best = piece.properties.name;
+  let bestArea = 0;
+  for (const f of fc.features ?? []) {
+    const area = polygonsAreaKm2(geoPolygons(f.geometry));
+    if (area > bestArea) {
+      bestArea = area;
+      best = f.properties.name;
+    }
+  }
+  return best;
+}
+
+/** North → south, then west → east (by bounding-box centre, whole-degree rows). */
+function northToSouth(a: Region, b: Region): number {
+  const centre = (f: Region): [number, number] => {
+    const [x0, y0, x1, y1] = geoBounds(geoPolygons(f.geometry));
+    return [(x0 + x1) / 2, (y0 + y1) / 2];
+  };
+  const [ax, ay] = centre(a);
+  const [bx, by] = centre(b);
+  return Math.round(by - ay) !== 0 ? by - ay : ax - bx;
+}
+
+/**
+ * Splits large regions (D7). Pieces keep their region's name; valley pieces take the name of the
+ * admin region their stretch of river runs through (`valleyParts`). Names shared within a country
+ * are then numbered north → south ("Karnataka 1", "Minya 2").
+ */
 async function splitLarge(
   regions: Region[],
   barriers: Barriers,
+  valleyParts: Region[],
 ): Promise<(Region & { properties: { areaKm2: number } })[]> {
   const out: (Region & { properties: { areaKm2: number } })[] = [];
   for (const region of regions) {
     const polys = geoPolygons(region.geometry);
-    const area = polygonsAreaKm2(polys);
-    const [minX, minY, maxX, maxY] = geoBounds(polys);
-    const cx = (minX + maxX) / 2;
-    const cy = (minY + maxY) / 2;
-    const desert = barriers.deserts.some((d) => pointInPolygons(cx, cy, d));
-    const k = splitCount(area, desert);
+    const k = splitCount(polygonsAreaKm2(polys), region.properties.density);
     const pieces = await splitRegion(region, k, barriers);
-    pieces.forEach((piece, i) => {
+    const box = geoBounds(polys);
+    const parts = valleyParts.filter(
+      (p) =>
+        p.properties.country === region.properties.country &&
+        boundsOverlap(geoBounds(geoPolygons(p.geometry)), box),
+    );
+    for (const [i, piece] of pieces.entries()) {
       out.push({
         ...piece,
         properties: {
@@ -714,14 +914,26 @@ async function splitLarge(
               ? `${region.properties.code}-${String(i + 1)}`
               : region.properties.code,
           name:
-            pieces.length > 1
-              ? `${region.properties.name} ${String(i + 1)}`
+            region.properties.density === 'valley'
+              ? await valleyName(piece, parts, barriers)
               : region.properties.name,
           country: region.properties.country,
           otherCountries: region.properties.otherCountries,
+          density: region.properties.density,
           areaKm2: Math.round(polygonsAreaKm2(geoPolygons(piece.geometry))),
         },
       });
+    }
+  }
+  const groups = new Map<string, typeof out>();
+  for (const r of out) {
+    const key = `${r.properties.country}|${r.properties.name}`;
+    groups.set(key, [...(groups.get(key) ?? []), r]);
+  }
+  for (const group of groups.values()) {
+    if (group.length < 2) continue;
+    [...group].sort(northToSouth).forEach((r, i) => {
+      r.properties.name = `${r.properties.name} ${String(i + 1)}`;
     });
   }
   return out;
@@ -747,7 +959,7 @@ async function main(): Promise<void> {
       })),
   );
   scoped.sort((a, b) => (a.properties.adm1_code < b.properties.adm1_code ? -1 : 1));
-  const regions: Region[] = scoped.map((f) => ({
+  const source1: Region[] = scoped.map((f) => ({
     type: 'Feature',
     geometry: f.geometry,
     properties: {
@@ -755,13 +967,21 @@ async function main(): Promise<void> {
       name: f.properties.name_en ?? f.properties.name ?? f.properties.adm1_code,
       country: f.properties.admin,
       otherCountries: '',
+      density: 'normal',
     },
   }));
+  for (const r of source1) r.properties.density = classify(r, barriers);
+  const cut = await cutValleys(source1, await valleyZone(barriers), barriers);
+  const regions = await joinValleys(cut);
 
   const merged = await mergeSmall(regions);
-  const balanced = await splitLarge(merged, barriers);
+  const balanced = await splitLarge(
+    merged,
+    barriers,
+    cut.filter((r) => r.properties.density === 'valley'),
+  );
   console.log(
-    `Regions: ${String(regions.length)} source → ${String(merged.length)} after merge → ${String(balanced.length)} after split`,
+    `Regions: ${String(source1.length)} source → ${String(cut.length)} after valley cut → ${String(regions.length)} after valley join → ${String(merged.length)} after merge → ${String(balanced.length)} after split`,
   );
 
   // -clean repairs T-junctions from split cuts so shared borders simplify together (no slivers).

@@ -45,11 +45,42 @@ describe('map asset (public/map/provinces.json)', () => {
     }
   });
 
-  test('region sizes are rebalanced toward 20–40k km² (D7)', () => {
+  test('region sizes are rebalanced toward 20–40k km², river valleys 5–10k (D7)', () => {
     const areas = asset.provinces.map((p) => p.areaKm2);
-    const inTarget = areas.filter((a) => a >= 20_000 && a <= 60_000).length;
-    expect(inTarget / areas.length).toBeGreaterThan(0.75);
+    const inTarget = areas.filter(
+      (a) => (a >= 20_000 && a <= 60_000) || (a >= 5_000 && a <= 12_000),
+    ).length;
+    expect(inTarget / areas.length).toBeGreaterThan(0.85);
     expect(Math.max(...areas)).toBeLessThan(300_000); // even deserts get split
+  });
+
+  test('density pass: river valleys fine, steppe coarse (D7)', () => {
+    const index = buildPickIndex(asset.provinces);
+    const areaAt = (lon: number, lat: number): number =>
+      asset.provinces[pick(index, lon, lat)]?.areaKm2 ?? -1;
+    // Luxor (Nile), Baghdad (Tigris), Nasiriyah (Euphrates), Hyderabad (Indus), Patna (Ganges).
+    for (const [lon, lat] of [
+      [32.64, 25.69],
+      [44.37, 33.31],
+      [46.26, 31.04],
+      [68.37, 25.39],
+      [85.14, 25.6],
+    ] as const) {
+      expect(areaAt(lon, lat), `${String(lon)}, ${String(lat)}`).toBeGreaterThanOrEqual(4_000);
+      expect(areaAt(lon, lat), `${String(lon)}, ${String(lat)}`).toBeLessThanOrEqual(12_000);
+    }
+    // Kalmykia and southern Ukraine (Kherson) steppe.
+    expect(areaAt(45.3, 46.3)).toBeGreaterThan(60_000);
+    expect(areaAt(33.6, 46.6)).toBeGreaterThan(60_000);
+  });
+
+  test('province names are unique within a country', () => {
+    const seen = new Set<string>();
+    for (const p of asset.provinces) {
+      const key = `${p.name}, ${p.country}`;
+      expect(seen.has(key), key).toBe(false);
+      seen.add(key);
+    }
   });
 
   test('rings are valid and inside the map scope', () => {

@@ -4,18 +4,26 @@
  * (the split itself is in partition.ts). No I/O, no mapshaper.
  */
 
-/** Target region size, km². Regions below MERGE_BELOW merge; above SPLIT_ABOVE split. */
-export const MERGE_BELOW_KM2 = 20_000;
-export const SPLIT_ABOVE_KM2 = 60_000;
+/** Density class of a region (D7): sets its target size. */
+export type Density = 'valley' | 'normal' | 'steppe' | 'desert';
+
+/**
+ * Size rules per density class, km². Regions below `mergeBelow` merge; above `splitAbove` they
+ * split into ~`target` pieces. Valleys: within ~50 km of a cradle river. Deserts may stay larger
+ * (DESIGN §1): sparse and slow to cross. Steppe is coarse: open grassland, herders.
+ */
+export const DENSITY: Record<Density, { mergeBelow: number; splitAbove: number; target: number }> =
+  {
+    valley: { mergeBelow: 5_000, splitAbove: 12_000, target: 7_500 },
+    normal: { mergeBelow: 20_000, splitAbove: 60_000, target: 30_000 },
+    steppe: { mergeBelow: 60_000, splitAbove: 120_000, target: 80_000 },
+    desert: { mergeBelow: 20_000, splitAbove: 200_000, target: 120_000 },
+  };
 /**
  * Tiny regions (below this) may also merge across the sea (islands) and, failing a same-country
  * option, across country lines (microstates; D7). Bigger islands like Crete stay separate.
  */
 export const TINY_BELOW_KM2 = 2_000;
-export const SPLIT_TARGET_KM2 = 30_000;
-/** Deserts may stay larger (DESIGN §1): sparse and slow to cross. */
-export const DESERT_SPLIT_ABOVE_KM2 = 200_000;
-export const DESERT_SPLIT_TARGET_KM2 = 120_000;
 
 const EARTH_RADIUS_M = 6_378_137;
 const RAD = Math.PI / 180;
@@ -51,15 +59,15 @@ export function polygonsAreaKm2(
 }
 
 /** How many pieces a region of this size should be split into (1 = keep whole). */
-export function splitCount(areaKm2: number, desert: boolean): number {
-  const above = desert ? DESERT_SPLIT_ABOVE_KM2 : SPLIT_ABOVE_KM2;
-  const target = desert ? DESERT_SPLIT_TARGET_KM2 : SPLIT_TARGET_KM2;
-  return areaKm2 > above ? Math.max(2, Math.round(areaKm2 / target)) : 1;
+export function splitCount(areaKm2: number, density: Density): number {
+  const { splitAbove, target } = DENSITY[density];
+  return areaKm2 > splitAbove ? Math.max(2, Math.round(areaKm2 / target)) : 1;
 }
 
 export interface MergeRegion {
   areaKm2: number;
   country: string;
+  density: Density;
   /** Stable sort key (e.g. Natural Earth adm1_code) for deterministic results. */
   code: string;
   neighbours: readonly number[];
@@ -68,17 +76,19 @@ export interface MergeRegion {
 }
 
 /**
- * Greedy merge: repeatedly take the smallest group under MERGE_BELOW_KM2 and join it to its
- * smallest same-country neighbour group. Tiny groups (< TINY_BELOW_KM2) fall back to, in order:
+ * Greedy merge: repeatedly take the smallest group under its density's `mergeBelow` (the group
+ * keeps its root region's density) and join it to its smallest same-country neighbour group,
+ * preferring one of the same density. Tiny groups (< TINY_BELOW_KM2) fall back to, in order:
  * any country by land, same country across the sea, any country across the sea. Returns a group
  * index per region (0..groups-1, in order of first appearance). Regions with no option stay alone.
  */
 /** Land beats sea for tiny regions, so enclaves (Ceuta) join the land around them. */
 const MERGE_PASSES = [
-  { key: 'neighbours', sameCountry: true, tinyOnly: false },
-  { key: 'neighbours', sameCountry: false, tinyOnly: true },
-  { key: 'nearby', sameCountry: true, tinyOnly: true },
-  { key: 'nearby', sameCountry: false, tinyOnly: true },
+  { key: 'neighbours', sameCountry: true, sameDensity: true, tinyOnly: false },
+  { key: 'neighbours', sameCountry: true, sameDensity: false, tinyOnly: false },
+  { key: 'neighbours', sameCountry: false, sameDensity: false, tinyOnly: true },
+  { key: 'nearby', sameCountry: true, sameDensity: false, tinyOnly: true },
+  { key: 'nearby', sameCountry: false, sameDensity: false, tinyOnly: true },
 ] as const;
 
 export function planMerges(regions: readonly MergeRegion[]): number[] {
@@ -102,7 +112,8 @@ export function planMerges(regions: readonly MergeRegion[]): number[] {
     // Smallest mergeable group root (deterministic tie-break by code).
     let best = -1;
     for (let i = 0; i < regions.length; i++) {
-      if (find(i) !== i || stuck.has(i) || (area[i] ?? 0) >= MERGE_BELOW_KM2) continue;
+      const density = regions[i]?.density ?? 'normal';
+      if (find(i) !== i || stuck.has(i) || (area[i] ?? 0) >= DENSITY[density].mergeBelow) continue;
       if (best < 0 || isSmaller(i, best)) best = i;
     }
     if (best < 0) break;
@@ -117,6 +128,7 @@ export function planMerges(regions: readonly MergeRegion[]): number[] {
           const root = find(n);
           if (root === best) continue;
           if (pass.sameCountry && regions[n]?.country !== regions[best]?.country) continue;
+          if (pass.sameDensity && regions[root]?.density !== regions[best]?.density) continue;
           if (target < 0 || isSmaller(root, target)) target = root;
         }
       }
