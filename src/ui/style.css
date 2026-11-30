@@ -300,3 +300,7 @@ body {
   color: #a9b3c1;
   font-variant-numeric: tabular-nums;
 }
+
+.region-economy {
+  margin-left: 0;
+}

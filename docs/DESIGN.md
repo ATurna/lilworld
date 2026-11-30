@@ -51,7 +51,7 @@ A living world in the browser: pops are born, work, starve, migrate, convert and
 - Pop = unique (province, culture, religion, job). At most 64 pops per province (D27); a move that would create one more waits.
 - Fields: `size, cultureId, religionId, job, wealth, needsMet (0–1), unrest (0–1)`.
 - Jobs: farmer, herder, hunter-gatherer, artisan, warrior, priest, chief, slave.
-- Monthly (D22): food → growth/decline from `needsMet`; job change toward better income; migration to better neighbouring provinces; slow assimilation/conversion toward owner's culture/religion (the local majority until polities exist in M4). Until the M4 economy, needsMet comes from a simple land-and-food model: food jobs farm land with diminishing returns that depend on terrain.
+- Monthly (D22): food → growth/decline from `needsMet`; job change toward better income; migration to better neighbouring provinces; slow assimilation/conversion toward owner's culture/religion (the local majority until polities exist in M4). needsMet comes from the economy (§6, D29); job change follows the value of a worker's output.
 - Unrest rises from unmet needs and culture/religion mismatch with owner.
 - **Starting world (D21):** each culture has homeland anchor points and a lifestyle (urban, farming, herding, foraging). Cultures spread from their anchors over the adjacency graph (distance, made dearer by desert, mountains and sea); each province takes the nearest culture, and the runner-up becomes a minority near borders. Province population = area × lifestyle density × open-land factor (desert and mountains thin it) + km of major river × river bonus, split into one pop per job by the lifestyle's job mix, with the culture's religion. ~8.5M people in ~6,900 pops. Numbers live in `src/data/start.json`. Isolated islands start empty.
 - **Priorities (D14):** assimilation, migration, job changes and seeing who lives where are the core of the pop system. When trading off M3 work, these come first.
@@ -73,8 +73,9 @@ A living world in the browser: pops are born, work, starve, migrate, convert and
 
 ### 6. Economy
 
-- Province output (food, goods) = f(pops by job, terrain).
-- Pops consume locally → `needsMet`. No global market in v1.
+- Province output (food, goods) = f(pops by job, terrain, harvest) (D29). Food from farmers, herders and hunter-gatherers on land with diminishing returns; goods from artisans.
+- Pops consume locally → `needsMet`. Output is pooled per province and shared by job weight (chiefs eat first, slaves last); needsMet = 80% food + 20% goods. Only food shortage kills. No global market in v1.
+- Harvests vary yearly by region (shared droughts and bumper years); river-fed farmland is partly shielded. The region panel shows harvest, food and goods as shares of need.
 
 ### 7. Nations
 

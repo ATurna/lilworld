@@ -107,10 +107,7 @@ async function start(root: HTMLElement): Promise<void> {
     const province = asset.provinces[id];
     worldOpen = false;
     if (province) {
-      panel.show(
-        provinceSummary(province, ownerLabel(state, content, id)),
-        regionSummary(state, content, ledger, history, id),
-      );
+      panel.show(provinceSummary(province, ownerLabel(state, content, id)), region(id));
     } else panel.hide();
   };
   // The side panel shows the selected province or, instead, the world view.
@@ -118,6 +115,12 @@ async function start(root: HTMLElement): Promise<void> {
   const panel = createPanel(root, () => {
     select(-1);
   });
+  const region = (id: number) =>
+    regionSummary(state, content, ledger, history, id, {
+      harvest: state.provinces.harvest[id] ?? 1,
+      food: economy.foodRatio[id] ?? 0,
+      goods: economy.goodsRatio[id] ?? 0,
+    });
   const world = () => worldSummary(state, content, ledger, history, asset.provinces.length);
   const openWorld = (): void => {
     select(-1);
@@ -190,7 +193,7 @@ async function start(root: HTMLElement): Promise<void> {
   // Sim clock: ticks run from the frame loop but at a rate set by the clock, not the frame rate.
   const simMap = parseMap(asset);
   const content = loadContent();
-  const { systems, ledger, history } = createSystems(content);
+  const { systems, ledger, history, economy } = createSystems(content);
   let state = createState(simMap, SEED);
   populate(state, simMap, content);
   foundPolities(state, simMap, content);
@@ -206,7 +209,7 @@ async function start(root: HTMLElement): Promise<void> {
     }
     showReadout();
     if (worldOpen) panel.update(world());
-    else if (selected >= 0) panel.update(regionSummary(state, content, ledger, history, selected));
+    else if (selected >= 0) panel.update(region(selected));
   };
   showReadout = () => {
     modeControls.setReadout(hovered < 0 ? '' : modeReadout(mode, state, simMap, content, hovered));

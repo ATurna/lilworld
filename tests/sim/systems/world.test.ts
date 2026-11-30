@@ -21,7 +21,7 @@ function run(s: SimState, days: number, systems = createSystems(realContent).sys
   return s;
 }
 
-describe('pop systems on the real map (D22)', () => {
+describe('pop systems on the real map (D22, D29)', () => {
   const start = people(world(1));
   const after = run(world(1), 10 * 365);
 
@@ -43,7 +43,8 @@ describe('pop systems on the real map (D22)', () => {
     const now = people(after);
     expect(now).not.toBe(start);
     expect(Math.abs(now / start - 1)).toBeLessThan(0.05);
-    const hungry = people(after, (id) => (after.pops.needsMet[id] ?? 0) < 0.9);
+    // needsMet includes goods (≤ 0.2 of it, D29), so below 0.7 means real hunger.
+    const hungry = people(after, (id) => (after.pops.needsMet[id] ?? 0) < 0.7);
     expect(hungry / now).toBeLessThan(0.02);
   });
 
