@@ -1,15 +1,28 @@
 /**
  * Commands (D3, D37): the only way player actions change sim state. A command applies at
  * once, on the current day before that day's tick, and is logged so the run can be replayed.
- * `noop` is a placeholder until the god tools (M5) add real commands.
+ * The god tools (DESIGN §10, M5) each target one province.
  */
 import type { MapData } from '../map';
 import type { SimState } from '../state';
+import type { PopContext } from '../systems/context';
+import { migrationWave } from '../systems/migration';
+import { startPlague } from '../systems/plague';
+import { inciteRevolt } from '../systems/revolt';
 import { tick, type System } from '../tick';
 
-export type Command = { readonly type: 'noop' };
+export type Command = {
+  readonly type: 'famine' | 'bumper' | 'plague' | 'migrationWave' | 'inciteRevolt';
+  readonly province: number;
+};
 
-export const COMMAND_TYPES: readonly Command['type'][] = ['noop'];
+export const COMMAND_TYPES: readonly Command['type'][] = [
+  'famine',
+  'bumper',
+  'plague',
+  'migrationWave',
+  'inciteRevolt',
+];
 
 /** A command and the sim day it was applied on. */
 export interface LoggedCommand {
@@ -17,20 +30,55 @@ export interface LoggedCommand {
   readonly command: Command;
 }
 
-/** Applies a player command now and logs it. Throws on an unknown command type. */
-export function issueCommand(state: SimState, map: MapData, command: Command): void {
+/** What commands need from the running sim: its systems and their shared context. */
+export interface CommandSim {
+  readonly systems: readonly System[];
+  readonly context: PopContext;
+}
+
+/** Applies a player command now and logs it. Throws on an unknown type or province. */
+export function issueCommand(
+  state: SimState,
+  map: MapData,
+  ctx: PopContext,
+  command: Command,
+): void {
   if (!COMMAND_TYPES.includes(command.type)) {
     throw new Error(`unknown command ${command.type}`);
   }
-  HANDLERS[command.type](state, map, command);
+  const p = command.province;
+  if (!Number.isInteger(p) || p < 0 || p >= map.provinces.length) {
+    throw new Error(`command ${command.type}: no province ${String(p)}`);
+  }
+  HANDLERS[command.type](state, map, ctx, p);
   state.commandLog.push({ day: state.day, command });
 }
 
-type Handler<C extends Command> = (state: SimState, map: MapData, command: C) => void;
+type Handler = (state: SimState, map: MapData, ctx: PopContext, province: number) => void;
+
+/** Sets a god harvest factor on province `p` for `harvestDays` from today. */
+function setHarvest(state: SimState, ctx: PopContext, p: number, factor: number): void {
+  state.provinces.godHarvest[p] = factor;
+  state.provinces.godHarvestUntil[p] = state.day + ctx.content.pops.god.harvestDays;
+}
 
 /** What each command does to state; keyed by type, so a command without a handler won't typecheck. */
-const HANDLERS: { readonly [T in Command['type']]: Handler<Extract<Command, { type: T }>> } = {
-  noop: () => undefined,
+const HANDLERS: { readonly [T in Command['type']]: Handler } = {
+  famine: (state, _map, ctx, p) => {
+    setHarvest(state, ctx, p, ctx.content.pops.god.famineHarvest);
+  },
+  bumper: (state, _map, ctx, p) => {
+    setHarvest(state, ctx, p, ctx.content.pops.god.bumperHarvest);
+  },
+  plague: (state, _map, ctx, p) => {
+    startPlague(ctx, state, p);
+  },
+  migrationWave: (state, map, ctx, p) => {
+    migrationWave(ctx, state, map, p);
+  },
+  inciteRevolt: (state, _map, ctx, p) => {
+    inciteRevolt(ctx, state, p);
+  },
 };
 
 /**
@@ -40,7 +88,7 @@ const HANDLERS: { readonly [T in Command['type']]: Handler<Extract<Command, { ty
 export function replay(
   state: SimState,
   map: MapData,
-  systems: readonly System[],
+  sim: CommandSim,
   log: readonly LoggedCommand[],
   untilDay: number,
 ): void {
@@ -49,10 +97,10 @@ export function replay(
     for (let entry = log[next]; entry !== undefined && entry.day <= state.day; entry = log[next]) {
       if (entry.day < state.day)
         throw new Error(`command for day ${String(entry.day)} is in the past`);
-      issueCommand(state, map, entry.command);
+      issueCommand(state, map, sim.context, entry.command);
       next++;
     }
     if (state.day >= untilDay) return;
-    tick(state, map, systems);
+    tick(state, map, sim.systems);
   }
 }

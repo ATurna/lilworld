@@ -24,6 +24,7 @@ import { TechBonus } from '../content';
 import type { MapData } from '../map';
 import { Job, NO_OWNER, type SimState } from '../state';
 import type { System } from '../tick';
+import { godHarvestFactor } from './harvest';
 import { fitContext, JOB_COUNT, type PopContext } from './context';
 import { polityBonus } from './tech';
 
@@ -92,9 +93,11 @@ export function computeEconomy(ctx: PopContext, state: SimState, map: MapData): 
     const farmBoost = 1 + irrigation * B.irrigationCapacity;
     const owner = state.provinces.ownerId[p] ?? NO_OWNER;
     const content = ctx.content;
+    // A god famine or bumper year hits after river shielding, so rivers don't soften it.
     const harvest =
       (1 +
         ((state.provinces.harvest[p] ?? 1) - 1) * (1 - params.harvestRiverDamping * riverShare)) *
+      godHarvestFactor(state, p) *
       (1 + polityBonus(content, state, owner, TechBonus.Food));
     const goodsPerArtisan =
       params.goodsPerArtisan * (1 + polityBonus(content, state, owner, TechBonus.Goods));

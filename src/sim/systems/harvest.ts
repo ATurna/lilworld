@@ -15,6 +15,13 @@ const LAT0 = -15;
 const LON1 = 100;
 const LAT1 = 75;
 
+/** The god famine / bumper factor on province `p` today (1 when none is active; M5). */
+export function godHarvestFactor(state: SimState, p: number): number {
+  return state.day < (state.provinces.godHarvestUntil[p] ?? 0)
+    ? (state.provinces.godHarvest[p] ?? 1)
+    : 1;
+}
+
 export function createHarvestSystem(ctx: PopContext): System {
   return {
     name: 'harvest',

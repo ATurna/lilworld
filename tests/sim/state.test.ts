@@ -133,7 +133,19 @@ describe('hashState', () => {
         removePop(s.pops, 1);
       },
       (s) => {
-        s.commandLog.push({ day: 0, command: { type: 'noop' } });
+        s.commandLog.push({ day: 0, command: { type: 'famine', province: 0 } });
+      },
+      (s) => {
+        s.provinces.godHarvest[0] = 0.3;
+      },
+      (s) => {
+        s.provinces.godHarvestUntil[0] = 5;
+      },
+      (s) => {
+        s.provinces.plagueUntil[0] = 5;
+      },
+      (s) => {
+        s.provinces.immuneUntil[0] = 5;
       },
     ];
     for (const mutate of mutations) {

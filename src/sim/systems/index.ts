@@ -17,6 +17,7 @@ import { createJobSystem } from './jobs';
 import { createMigrationSystem } from './migration';
 import { createRevoltSystem } from './revolt';
 import { createSlaverySystem } from './slavery';
+import { createPlagueSystem } from './plague';
 import { createTechSystem } from './tech';
 import { createTreasurySystem } from './treasury';
 import { createUnrestSystem } from './unrest';
@@ -30,6 +31,8 @@ export interface PopSystems {
   history: History;
   /** This month's economy per province (D29), for the region panel. Read only. */
   economy: Readonly<PopContext>;
+  /** The same context, writable, for player commands (D37). */
+  context: PopContext;
 }
 
 export function createSystems(content: Content): PopSystems {
@@ -57,6 +60,8 @@ export function createSystems(content: Content): PopSystems {
       createEconomySystem(ctx),
       // Spends the month's treasury (D30) before anything reads needs met.
       createTreasurySystem(ctx),
+      // Plague deaths (M5) before births and deaths, so growth sees who is left.
+      createPlagueSystem(ctx),
       createGrowthSystem(ctx),
       createJobSystem(ctx),
       createMigrationSystem(ctx),
@@ -79,5 +84,6 @@ export function createSystems(content: Content): PopSystems {
     ledger: ctx.ledger,
     history,
     economy: ctx,
+    context: ctx,
   };
 }

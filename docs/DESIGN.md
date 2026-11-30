@@ -132,7 +132,7 @@ Polities spend their treasury on what early states did, in a fixed monthly prior
 ### 10. God tools
 
 - Target province or region → famine, plague, bumper harvest, migration wave, incite revolt.
-- Each is a command (deterministic, replayable).
+- Each is a command (deterministic, replayable; D38): famine / bumper harvest scale a province's harvest for a year; plague kills monthly for months and spreads to neighbours, then leaves immunity; a migration wave sends 30% of free people to neighbours at once; incite revolt makes a province rise at once against its warriors.
 
 ### 11. Save/load
 

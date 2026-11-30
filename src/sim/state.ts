@@ -185,6 +185,12 @@ export interface SimState {
     /** Levels of monuments and irrigation works built by owners (D30); they outlast the owner. */
     monuments: Uint8Array;
     irrigation: Uint8Array;
+    /** God famine / bumper harvest (M5): harvest multiplier while day < godHarvestUntil. */
+    godHarvest: Float64Array;
+    godHarvestUntil: Int32Array;
+    /** Plague (M5): raging while day < plagueUntil; can't catch it again while day < immuneUntil. */
+    plagueUntil: Int32Array;
+    immuneUntil: Int32Array;
   };
   pops: PopStore;
   polities: PolityStore;
@@ -238,6 +244,10 @@ export function createState(map: MapData, seed: number): SimState {
       slaveImports: new Float64Array(map.provinces.length),
       monuments: new Uint8Array(map.provinces.length),
       irrigation: new Uint8Array(map.provinces.length),
+      godHarvest: new Float64Array(map.provinces.length).fill(1),
+      godHarvestUntil: new Int32Array(map.provinces.length),
+      plagueUntil: new Int32Array(map.provinces.length),
+      immuneUntil: new Int32Array(map.provinces.length),
     },
     pops: createPopStore(),
     polities: createPolityStore(),
@@ -412,6 +422,10 @@ export function hashState(state: SimState): number {
   for (const e of state.provinces.slaveImports) hashF64(hs, e);
   for (const m of state.provinces.monuments) hashU32(hs, m);
   for (const i of state.provinces.irrigation) hashU32(hs, i);
+  for (const g of state.provinces.godHarvest) hashF64(hs, g);
+  for (const d of state.provinces.godHarvestUntil) hashU32(hs, d);
+  for (const d of state.provinces.plagueUntil) hashU32(hs, d);
+  for (const d of state.provinces.immuneUntil) hashU32(hs, d);
   const p = state.pops;
   hashU32(hs, p.length);
   for (let i = 0; i < p.length; i++) {

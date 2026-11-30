@@ -30,6 +30,7 @@ import { populate } from './sim/setup';
 import { createSystems } from './sim/systems';
 import { createState, NO_OWNER } from './sim/state';
 import { UNREST_PARTS } from './sim/systems/context';
+import { godHarvestFactor } from './sim/systems/harvest';
 import { tick } from './sim/tick';
 import { createChronicleView } from './ui/chronicleView';
 import { createClock, runFrame } from './ui/clock';
@@ -133,7 +134,7 @@ async function start(root: HTMLElement): Promise<void> {
       history,
       id,
       {
-        harvest: state.provinces.harvest[id] ?? 1,
+        harvest: (state.provinces.harvest[id] ?? 1) * godHarvestFactor(state, id),
         food: economy.foodRatio[id] ?? 0,
         goods: economy.goodsRatio[id] ?? 0,
         tax: people > 0 ? (economy.tax[id] ?? 0) / people : 0,
