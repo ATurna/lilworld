@@ -58,3 +58,42 @@ body {
   font-size: 1.4rem;
   cursor: pointer;
 }
+
+.speed {
+  position: fixed;
+  left: 1rem;
+  bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.6rem;
+  background: rgb(20 26 34 / 92%);
+  border: 1px solid #3a4350;
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.speed button {
+  min-width: 2rem;
+  height: 1.8rem;
+  border: 1px solid #3a4350;
+  border-radius: 4px;
+  background: #222b36;
+  color: #e6e6e6;
+  cursor: pointer;
+}
+
+.speed-levels {
+  display: flex;
+  gap: 2px;
+}
+
+.speed-levels button[aria-pressed='true'] {
+  background: #4a6fa5;
+  border-color: #6d8fc4;
+}
+
+.speed-date {
+  min-width: 6rem;
+  color: #a9b3c1;
+}

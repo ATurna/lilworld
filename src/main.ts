@@ -10,12 +10,18 @@ import {
 } from './render/camera';
 import { buildMapView, loadMapAsset, TINT } from './render/map';
 import { buildPickIndex, pick } from './render/picking';
+import { parseMap } from './sim/map';
+import { createState } from './sim/state';
+import { tick } from './sim/tick';
+import { createClock, runFrame } from './ui/clock';
 import { createPanel } from './ui/panel';
+import { createSpeedControls } from './ui/speed';
 
 const SEA = 0x1d3557;
 const MAX_ZOOM = 40; // × the whole-map scale
 const PAN_MARGIN = 80; // px of map that must stay on screen
 const CLICK_SLOP = 5; // px a pointer may move and still count as a click, not a drag
+const SEED = 3500; // fixed until world setup lets the player choose (M3+)
 
 async function start(root: HTMLElement): Promise<void> {
   const app = new Application();
@@ -134,6 +140,23 @@ async function start(root: HTMLElement): Promise<void> {
     { passive: false },
   );
   window.addEventListener('resize', apply);
+
+  // Sim clock: ticks run from the frame loop but at a rate set by the clock, not the frame rate.
+  const simMap = parseMap(asset);
+  const state = createState(simMap, SEED);
+  const clock = createClock();
+  const controls = createSpeedControls(root, clock);
+  const showDate = (): void => {
+    controls.setDate(`Day ${String(state.day)}`); // real date display: next ROADMAP item
+  };
+  showDate();
+  const step = (): void => {
+    tick(state, simMap);
+  };
+  const now = (): number => performance.now();
+  app.ticker.add((t) => {
+    if (runFrame(clock, t.deltaMS, step, now) > 0) showDate();
+  });
 }
 
 const root = document.querySelector<HTMLDivElement>('#app');

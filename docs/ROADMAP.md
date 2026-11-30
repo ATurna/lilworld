@@ -24,7 +24,7 @@ Work top to bottom. Each item is one task/PR. A milestone is done when every acc
 ## M2 — Sim core
 
 - [x] State types, seeded RNG
-- [ ] Tick loop (daily/monthly/yearly cadence), pause + 1–5x, decoupled from render
+- [x] Tick loop (daily/monthly/yearly cadence), pause + 1–5x, decoupled from render
 - [ ] Date display (BCE/CE, D12)
 - [ ] Save/load JSON (state + seed + command log)
 
