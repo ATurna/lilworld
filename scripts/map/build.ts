@@ -6,6 +6,8 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import mapshaper from 'mapshaper';
+import { buildPickIndex, pick } from '../../src/render/picking.ts';
+import { findStraits, parseSeaRoutes, resolveRoutes } from './adjacency.ts';
 import { Cell, cellCosts, partition, type Grid } from './partition.ts';
 import { planMerges, polygonsAreaKm2, splitCount, type MergeRegion } from './rebalance.ts';
 
@@ -39,6 +41,7 @@ const NOISE_SEED = 3500;
 /** Target number of grid cells per split region (sets the grid resolution). */
 const GRID_CELLS = 20_000;
 const OUT_FILE = 'public/map/provinces.json';
+const SEA_ROUTES_FILE = 'src/data/sea-routes.json';
 /** Simplification tolerance in metres; shared borders are simplified together (no slivers). */
 const SIMPLIFY_METRES = 1500;
 /** Coordinates are rounded to 1/SCALE degrees (0.01° ≈ 1 km). */
@@ -231,6 +234,10 @@ interface ProvinceAsset {
   otherCountries?: string[];
   /** Area before simplification, km² (rounded). */
   areaKm2: number;
+  /** Province ids sharing a land border (D7). */
+  neighbours: number[];
+  /** Province ids reachable by sea: straits ≤ 50 km and named routes (D7). */
+  seaNeighbours: number[];
   /** Polygons → rings (first = outer) → flat [lon, lat, lon, lat, ...], ring not closed. */
   polygons: number[][][];
 }
@@ -727,6 +734,18 @@ async function main(): Promise<void> {
     await loadSource(SOURCES.rivers),
   );
   const scoped = source.features.filter((f) => inScope(f.properties));
+  // Land outside the map scope: a strait may not cross it (e.g. Tajikistan, Tibet).
+  const offMap = buildPickIndex(
+    source.features
+      .filter((f) => !inScope(f.properties))
+      .map((f, id) => ({
+        id,
+        name: '',
+        country: '',
+        areaKm2: 0,
+        polygons: geoPolygons(f.geometry).map((poly) => poly.map((ring) => ring.flat())),
+      })),
+  );
   scoped.sort((a, b) => (a.properties.adm1_code < b.properties.adm1_code ? -1 : 1));
   const regions: Region[] = scoped.map((f) => ({
     type: 'Feature',
@@ -752,6 +771,7 @@ async function main(): Promise<void> {
   );
 
   const provinces: ProvinceAsset[] = [];
+  const provinceOf: number[] = []; // simplified feature index → province id (-1 if dropped)
   for (const f of simplified) {
     // Largest part first (islands and small clip fragments after it).
     const polygons = toPolygons(f.geometry)
@@ -761,8 +781,10 @@ async function main(): Promise<void> {
     if (polygons.length === 0) {
       // Too small to survive simplification/rounding.
       console.log(`Dropped (too small): ${f.properties.name}, ${f.properties.country}`);
+      provinceOf.push(-1);
       continue;
     }
+    provinceOf.push(provinces.length);
     provinces.push({
       id: provinces.length,
       name: f.properties.name,
@@ -771,9 +793,59 @@ async function main(): Promise<void> {
         ? { otherCountries: f.properties.otherCountries.split('|') }
         : {}),
       areaKm2: f.properties.areaKm2,
+      neighbours: [],
+      seaNeighbours: [],
       polygons,
     });
   }
+
+  // Adjacency (D7): land from shared borders in the final geometry; sea from straits and routes.
+  const landByFeature = await findNeighbours(simplified);
+  const land = provinces.map(() => new Set<number>());
+  landByFeature.forEach((list, fi) => {
+    const a = provinceOf[fi] ?? -1;
+    for (const fj of list) {
+      const b = provinceOf[fj] ?? -1;
+      if (a >= 0 && b >= 0 && a !== b) land[a]?.add(b);
+    }
+  });
+  const index = buildPickIndex(provinces);
+  const pickAt = (lon: number, lat: number): number => pick(index, lon, lat);
+  const pickWithOffMap = (lon: number, lat: number): number => {
+    const id = pickAt(lon, lat);
+    return id === -1 && pick(offMap, lon, lat) >= 0 ? -2 : id;
+  };
+  const straits = findStraits(
+    provinces,
+    land.map((s) => [...s]),
+    pickWithOffMap,
+  );
+  for (const [a, b] of straits.land) {
+    land[a]?.add(b);
+    land[b]?.add(a);
+  }
+  const label = (id: number): string =>
+    `${provinces[id]?.name ?? '?'} (${provinces[id]?.country ?? '?'})`;
+  const routes = parseSeaRoutes(JSON.parse(readFileSync(SEA_ROUTES_FILE, 'utf8')));
+  const sea = provinces.map(() => new Set<number>());
+  const routePairs = resolveRoutes(routes, pickAt);
+  console.log('Sea routes:');
+  routes.forEach((r, i) => {
+    const [a = 0, b = 0] = routePairs[i] ?? [];
+    console.log(`  ${r.name}: ${label(a)} – ${label(b)}`);
+  });
+  for (const [a, b] of [...straits.sea, ...routePairs]) {
+    if (land[a]?.has(b)) continue;
+    sea[a]?.add(b);
+    sea[b]?.add(a);
+  }
+  provinces.forEach((p, id) => {
+    p.neighbours = [...(land[id] ?? [])].sort((x, y) => x - y);
+    p.seaNeighbours = [...(sea[id] ?? [])].sort((x, y) => x - y);
+  });
+  console.log(`Straits (≤ ${String(50)} km, ${String(straits.sea.length)}):`);
+  for (const [a, b] of straits.sea) console.log(`  ${label(a)} – ${label(b)}`);
+  console.log(`Land links added from near-touching borders: ${String(straits.land.length)}`);
   const asset: MapAsset = {
     source: `Natural Earth 10m admin-1, geography regions, rivers ${SOURCE_VERSION} (public domain)`,
     provinces,

@@ -1,0 +1,70 @@
+{
+  "$comment": "Named sea crossings beyond short straits (D7). Endpoints are [lon, lat] points that must fall inside two different provinces; they are resolved to province ids by the map build. Straits up to 50 km are detected automatically.",
+  "routes": [
+    {
+      "name": "Aegean: Attica – Cyclades",
+      "from": [23.75, 38.05],
+      "to": [25.45, 37.08]
+    },
+    {
+      "name": "Aegean: Chalkidiki – Lemnos",
+      "from": [24.01, 40.32],
+      "to": [25.27, 39.9]
+    },
+    {
+      "name": "Aegean: Euboea – Lesbos",
+      "from": [23.6, 38.6],
+      "to": [26.3, 39.15]
+    },
+    {
+      "name": "Crete – Peloponnese",
+      "from": [24.9, 35.2],
+      "to": [22.6, 36.9]
+    },
+    {
+      "name": "Crete – Cyclades",
+      "from": [25.2, 35.25],
+      "to": [25.45, 37.08]
+    },
+    {
+      "name": "Cyprus – Anatolia",
+      "from": [33.3, 35.25],
+      "to": [32.85, 36.25]
+    },
+    {
+      "name": "Cyprus – Levant",
+      "from": [33.65, 34.95],
+      "to": [35.95, 35.4]
+    },
+    {
+      "name": "Gulf: Mesopotamia – Dilmun",
+      "from": [47.8, 30.5],
+      "to": [50.55, 26.1]
+    },
+    {
+      "name": "Gulf: Dilmun – Magan",
+      "from": [50.55, 26.1],
+      "to": [58.4, 23.55]
+    },
+    {
+      "name": "Gulf–Indus: Magan – Indus delta",
+      "from": [59.4, 22.4],
+      "to": [67.6, 24.6]
+    },
+    {
+      "name": "English Channel",
+      "from": [1.1, 51.1],
+      "to": [1.8, 50.6]
+    },
+    {
+      "name": "Irish Sea",
+      "from": [-4.35, 53.25],
+      "to": [-6.3, 53.35]
+    },
+    {
+      "name": "Sicily – Tunisia",
+      "from": [12.55, 37.8],
+      "to": [10.9, 36.85]
+    }
+  ]
+}

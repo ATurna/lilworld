@@ -33,9 +33,9 @@ A living world in the browser: pops are born, work, starve, migrate, convert and
 
 - Provinces = Natural Earth admin-1 regions inside the map scope, modern coastlines, rebalanced in the map build toward ~20–40k km² (D7): small regions merge with same-country neighbours (tiny regions < 2,000 km² may also cross the sea, or country lines for microstates); large ones are split along natural barriers: mountain ranges first, then rivers (Natural Earth geography regions and rivers); the cradle river valleys (Nile, Tigris, Euphrates, Indus, Ganges) are split across the river, never along it; where there is no barrier (deserts, flat steppe) borders wobble with deterministic noise. Deserts (Natural Earth desert regions) may stay larger (split only above ~200k km²). Merged regions take their largest member's name; split pieces are numbered ("Karnataka 1"). Each province stores its area.
 - Names: the modern region name (and modern country) is the base and always shown. An era name (culture-given) is optional flavour shown alongside when the data has one.
-- Province: `id, name, terrain, neighbours[], ownerId | none, popIds[]`.
+- Province: `id, name, terrain, neighbours[], seaNeighbours[], ownerId | none, popIds[]`.
 - Terrain includes desert: sparsely populated and slow to cross, never impassable.
-- Adjacency = shared land borders + sea crossings. Sea crossings are limited to straits plus a few known routes: Aegean islands, Crete, Cyprus, Gulf–Indus coast, English Channel, Irish Sea, Sicily–Tunisia.
+- Adjacency = shared land borders (`neighbours`) + sea crossings (`seaNeighbours`, kept separate so sea travel can cost more). Sea crossings are straits (coasts ≤ 50 km apart across open sea, found by the map build) plus named routes in `src/data/sea-routes.json`: Aegean islands, Crete, Cyprus, Gulf–Indus coast (Mesopotamia–Dilmun–Magan–Indus delta), English Channel, Irish Sea, Sicily–Tunisia. Islands beyond both stay isolated on purpose (Balearics, Gotland, Socotra).
 - Map modes: political, population, culture, religion, unrest.
 
 ### 2. Time
