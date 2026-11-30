@@ -1,6 +1,7 @@
 /**
  * Static map data for the sim: read-only, loaded once from the map asset (D7, D13). Geometry stays
- * with the renderer; the sim needs only ids, names, areas and adjacency. Not part of SimState.
+ * with the renderer; the sim needs only ids, names, areas, terrain and adjacency. Not part of
+ * SimState.
  */
 import { createHasher, hashF64, hashString, hashU32 } from './hash';
 
@@ -9,6 +10,12 @@ export interface MapProvince {
   readonly name: string;
   readonly country: string;
   readonly areaKm2: number;
+  /** Share of the area that is desert, 0–1 (D20). */
+  readonly desert: number;
+  /** Share of the area that is mountains, 0–1 (D20). */
+  readonly mountain: number;
+  /** Km of major rivers inside the province (D20). */
+  readonly riverKm: number;
   /** Province ids sharing a land border. */
   readonly neighbours: readonly number[];
   /** Province ids reachable by sea (straits and named routes). */
@@ -32,11 +39,20 @@ export function parseMap(json: unknown): MapData {
     if (typeof p.name !== 'string' || p.name === '') throw new Error(`${where}: bad name`);
     if (typeof p.country !== 'string') throw new Error(`${where}: bad country`);
     if (typeof p.areaKm2 !== 'number' || !(p.areaKm2 > 0)) throw new Error(`${where}: bad area`);
+    const share = (v: unknown, field: string): number => {
+      if (typeof v !== 'number' || !(v >= 0 && v <= 1)) throw new Error(`${where}: bad ${field}`);
+      return v;
+    };
+    if (typeof p.riverKm !== 'number' || !(p.riverKm >= 0))
+      throw new Error(`${where}: bad riverKm`);
     provinces.push({
       id: i,
       name: p.name,
       country: p.country,
       areaKm2: p.areaKm2,
+      desert: share(p.desert, 'desert'),
+      mountain: share(p.mountain, 'mountain'),
+      riverKm: p.riverKm,
       neighbours: ids(p.neighbours, count, i, `${where} neighbours`),
       seaNeighbours: ids(p.seaNeighbours, count, i, `${where} seaNeighbours`),
     });
@@ -76,6 +92,9 @@ export function hashMap(map: MapData): number {
     hashString(hs, p.name);
     hashString(hs, p.country);
     hashF64(hs, p.areaKm2);
+    hashF64(hs, p.desert);
+    hashF64(hs, p.mountain);
+    hashF64(hs, p.riverKm);
     hashU32(hs, p.neighbours.length);
     for (const n of p.neighbours) hashU32(hs, n);
     hashU32(hs, p.seaNeighbours.length);
