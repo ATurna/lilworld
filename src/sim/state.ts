@@ -1,0 +1,181 @@
+/**
+ * Sim state (D3): only what changes. Static map data lives in MapData (map.ts). Pops are stored as
+ * struct-of-arrays indexed by pop id (CLAUDE.md performance rules); freed ids are reused.
+ */
+import { createHasher, hashF64, hashU32 } from './hash';
+import { hashMap, type MapData } from './map';
+import { createRng, type Rng } from './rng';
+
+/** Jobs (D9). Stored as a Uint8 code. */
+export const Job = {
+  Farmer: 0,
+  Herder: 1,
+  HunterGatherer: 2,
+  Artisan: 3,
+  Warrior: 4,
+  Priest: 5,
+  Chief: 6,
+  Slave: 7,
+} as const;
+export type Job = (typeof Job)[keyof typeof Job];
+
+/** No owner (unowned land, D10). */
+export const NO_OWNER = -1;
+
+/** Pops by id: one entry per field; `alive[id] === 0` marks a free slot. DESIGN §3. */
+export interface PopStore {
+  /** Slots in use or freed: ids are 0..length-1. */
+  length: number;
+  /** Freed ids, reused last-in first-out. */
+  free: number[];
+  alive: Uint8Array;
+  province: Int32Array;
+  culture: Uint16Array;
+  religion: Uint16Array;
+  job: Uint8Array;
+  size: Float64Array;
+  wealth: Float64Array;
+  /** 0–1. */
+  needsMet: Float64Array;
+  /** 0–1. */
+  unrest: Float64Array;
+}
+
+export interface SimState {
+  seed: number;
+  rng: Rng;
+  /** Days since the start date (day 0 = 1 Jan 3500 BCE, D5). */
+  day: number;
+  /** hashMap() of the map this state was created for. */
+  mapHash: number;
+  provinces: {
+    /** Owner polity id per province, or NO_OWNER. */
+    ownerId: Int32Array;
+  };
+  pops: PopStore;
+}
+
+export interface NewPop {
+  province: number;
+  culture: number;
+  religion: number;
+  job: Job;
+  size: number;
+  wealth: number;
+  needsMet: number;
+  unrest: number;
+}
+
+export function createPopStore(capacity = 256): PopStore {
+  return {
+    length: 0,
+    free: [],
+    alive: new Uint8Array(capacity),
+    province: new Int32Array(capacity),
+    culture: new Uint16Array(capacity),
+    religion: new Uint16Array(capacity),
+    job: new Uint8Array(capacity),
+    size: new Float64Array(capacity),
+    wealth: new Float64Array(capacity),
+    needsMet: new Float64Array(capacity),
+    unrest: new Float64Array(capacity),
+  };
+}
+
+export function createState(map: MapData, seed: number): SimState {
+  return {
+    seed,
+    rng: createRng(seed),
+    day: 0,
+    mapHash: hashMap(map),
+    provinces: { ownerId: new Int32Array(map.provinces.length).fill(NO_OWNER) },
+    pops: createPopStore(),
+  };
+}
+
+/** Adds a pop and returns its id (a freed id if any, else a new one; arrays grow ×2 when full). */
+export function addPop(pops: PopStore, pop: NewPop): number {
+  let id = pops.free.pop();
+  if (id === undefined) {
+    if (pops.length === pops.alive.length) grow(pops, Math.max(16, pops.length * 2));
+    id = pops.length++;
+  }
+  pops.alive[id] = 1;
+  pops.province[id] = pop.province;
+  pops.culture[id] = pop.culture;
+  pops.religion[id] = pop.religion;
+  pops.job[id] = pop.job;
+  pops.size[id] = pop.size;
+  pops.wealth[id] = pop.wealth;
+  pops.needsMet[id] = pop.needsMet;
+  pops.unrest[id] = pop.unrest;
+  return id;
+}
+
+/** Frees a pop's id; its fields are zeroed so dead slots never affect hashes or saves. */
+export function removePop(pops: PopStore, id: number): void {
+  if (id < 0 || id >= pops.length || pops.alive[id] !== 1) {
+    throw new Error(`removePop: no live pop ${String(id)}`);
+  }
+  pops.alive[id] = 0;
+  pops.province[id] = 0;
+  pops.culture[id] = 0;
+  pops.religion[id] = 0;
+  pops.job[id] = 0;
+  pops.size[id] = 0;
+  pops.wealth[id] = 0;
+  pops.needsMet[id] = 0;
+  pops.unrest[id] = 0;
+  pops.free.push(id);
+}
+
+function grow(pops: PopStore, capacity: number): void {
+  const copy = <T extends Uint8Array | Uint16Array | Int32Array | Float64Array>(
+    old: T,
+    make: (n: number) => T,
+  ): T => {
+    const next = make(capacity);
+    next.set(old);
+    return next;
+  };
+  pops.alive = copy(pops.alive, (n) => new Uint8Array(n));
+  pops.province = copy(pops.province, (n) => new Int32Array(n));
+  pops.culture = copy(pops.culture, (n) => new Uint16Array(n));
+  pops.religion = copy(pops.religion, (n) => new Uint16Array(n));
+  pops.job = copy(pops.job, (n) => new Uint8Array(n));
+  pops.size = copy(pops.size, (n) => new Float64Array(n));
+  pops.wealth = copy(pops.wealth, (n) => new Float64Array(n));
+  pops.needsMet = copy(pops.needsMet, (n) => new Float64Array(n));
+  pops.unrest = copy(pops.unrest, (n) => new Float64Array(n));
+}
+
+/**
+ * Hash of everything that affects future ticks: seed, RNG state, day, map, owners, pops (slots
+ * 0..length-1, so capacity never matters) and the free list (it decides the next pop id).
+ */
+export function hashState(state: SimState): number {
+  const hs = createHasher();
+  hashU32(hs, state.seed);
+  for (const w of state.rng.state) hashU32(hs, w);
+  hashU32(hs, state.day);
+  hashU32(hs, state.mapHash);
+  const owners = state.provinces.ownerId;
+  hashU32(hs, owners.length);
+  for (const o of owners) hashU32(hs, o);
+  const p = state.pops;
+  hashU32(hs, p.length);
+  for (let i = 0; i < p.length; i++) {
+    hashU32(hs, p.alive[i] ?? 0);
+    hashU32(hs, p.province[i] ?? 0);
+    hashU32(hs, p.culture[i] ?? 0);
+    hashU32(hs, p.religion[i] ?? 0);
+    hashU32(hs, p.job[i] ?? 0);
+    hashF64(hs, p.size[i] ?? 0);
+    hashF64(hs, p.wealth[i] ?? 0);
+    hashF64(hs, p.needsMet[i] ?? 0);
+    hashF64(hs, p.unrest[i] ?? 0);
+  }
+  hashU32(hs, p.free.length);
+  for (const id of p.free) hashU32(hs, id);
+  return hs.h;
+}

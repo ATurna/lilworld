@@ -1,0 +1,9 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`rng (D3) > known sequence for seed 3500 (guards against accidental algorithm changes) 1`] = `
+[
+  2260285198,
+  2362581530,
+  313655775,
+]
+`;
