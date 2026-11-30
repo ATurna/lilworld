@@ -87,6 +87,19 @@ A living world in the browser: pops are born, work, starve, migrate, convert and
 - Tax from pops. Simple AI: strong vs weaker neighbour → chance of war; resolved by warrior strength over time; provinces transfer.
 - High-unrest provinces can revolt and form new nations.
 
+#### Treasury spending (D30)
+
+Polities spend their treasury on what early states did, in a fixed monthly priority: upkeep → famine relief → calm unrest → building.
+
+- Warrior upkeep: warriors cost treasury each month. Unpaid warriors lose strength and drift back to farming.
+- Feeding dependants: treasury tops up the shares of priests, chiefs and artisans.
+- Granaries / famine relief: in bad harvests, treasury food goes to starving provinces (raises needsMet, lowers unrest).
+- Feasting / gifts: spend to lower unrest in a restless province.
+- Offerings: feed priests and help the polity's religion spread.
+- Monuments (needs monumental building, §8): a permanent small unrest reduction in the province; logged in the chronicle.
+- Irrigation works (needs irrigation, §8): raise a province's farmland capacity.
+- Long-distance trade and tribute are out of v1 scope (Later).
+
 ### 8. Technology
 
 - Automatic tech tree per polity, ~12 era-appropriate techs. No player choice. Finite: nothing beyond early bronze.
