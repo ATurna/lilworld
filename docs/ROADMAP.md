@@ -13,27 +13,27 @@ Work top to bottom. Each item is one task/PR. A milestone is done when every acc
 
 ## M1 — Map
 
-- [ ] Natural Earth admin-1 → simplified compact asset in `public/` (scripted, reproducible)
+- [ ] Natural Earth admin-1 within the map scope (D7) → simplified compact asset in `public/` (scripted, reproducible)
 - [ ] PixiJS render, pan/zoom
 - [ ] Hover highlight; click → province panel (name, country)
-- [ ] Adjacency computed at build time, stored with the asset
+- [ ] Adjacency (land borders + straits/sea routes, D7) computed at build time, stored with the asset
 
-**Accept:** whole Earth at 60 fps pan/zoom on a mid-range PC; asset < 5 MB gzipped.
+**Accept:** whole map scope at 60 fps pan/zoom on a mid-range PC; asset < 5 MB gzipped.
 
 ## M2 — Sim core
 
 - [ ] State types, seeded RNG
 - [ ] Tick loop (daily/monthly/yearly cadence), pause + 1–5x, decoupled from render
-- [ ] Date display
+- [ ] Date display (BCE/CE, D12)
 - [ ] Save/load JSON (state + seed + command log)
 
 **Accept:** determinism test (same seed + commands → identical state hash after 10 years); save→load round-trips exactly.
 
 ## M3 — Pops
 
-- [ ] Culture/religion/job data (real-world, simplified) with validation
+- [ ] Culture/religion/job data (historical where known, invented elsewhere; D4, D8) with validation
 - [ ] Starting pops per province
-- [ ] Systems: growth, job change, migration, assimilation (tested individually)
+- [ ] Systems: growth, job change, migration, assimilation, religion spread/mixing (tested individually)
 - [ ] Map modes: population, culture, religion; pop breakdown in panel
 - [ ] Benchmark → set pop cap per province
 
@@ -41,13 +41,16 @@ Work top to bottom. Each item is one task/PR. A milestone is done when every acc
 
 ## M4 — Nations, economy, history
 
-- [ ] Nations own provinces; political map mode
+- [ ] Polities (city-states, chiefdoms, tribes; D10) own provinces; unowned land; political map mode
 - [ ] Production/consumption → `needsMet`
 - [ ] Tax, unrest, revolts
 - [ ] War AI + border changes
 - [ ] Chronicle panel
+- [ ] Tech tree: automatic research, spread from neighbours, bonuses (D11)
+- [ ] Slavery and slave trade (D9)
+- [ ] 3000 BCE era summary; stop or continue (D5)
 
-**Accept:** 100-year run produces a readable chronicle; different seeds give different histories; no NaN/negative pops (invariant test).
+**Accept:** 100-year run produces a readable chronicle; different seeds give different histories; no NaN/negative pops (invariant test); techs spread outward from where they appear (test).
 
 ## M5 — God tools
 
