@@ -1,6 +1,7 @@
 /** Draws province shapes once; pan/zoom only move the container (CLAUDE.md performance rules). */
 import { Container, Graphics } from 'pixi.js';
 import { projectRing, type Bounds } from './camera';
+import { PLAIN_LAND } from './modes';
 
 export interface ProvinceAsset {
   id: number;
@@ -22,7 +23,7 @@ export interface MapAsset {
 
 /** Fills are drawn white once; colour comes from `tint`, so highlights never rebuild geometry. */
 export const TINT = {
-  land: 0xc8b98a,
+  land: PLAIN_LAND,
   hover: 0xe6d6a2,
   selected: 0xf0c060,
 } as const;

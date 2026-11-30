@@ -37,7 +37,7 @@ A living world in the browser: pops are born, work, starve, migrate, convert and
 - Terrain includes desert: sparsely populated and slow to cross, never impassable.
 - Terrain is stored as measurements from the map build (D20): desert, mountain and steppe shares (0–1) and km of major rivers. Systems derive what they need from these (e.g. density, crossing cost) instead of a single terrain label.
 - Adjacency = shared land borders (`neighbours`) + sea crossings (`seaNeighbours`, kept separate so sea travel can cost more). Sea crossings are straits (coasts ≤ 50 km apart across open sea, found by the map build) plus named routes in `src/data/sea-routes.json`: Aegean islands, Crete, Cyprus, Gulf–Indus coast (Mesopotamia–Dilmun–Magan–Indus delta), English Channel, Irish Sea, Sicily–Tunisia. Islands beyond both stay isolated on purpose (Balearics, Gotland, Socotra).
-- Map modes: political, population, culture, religion, unrest.
+- Map modes: political, population, culture, religion, unrest. Population, culture and religion exist since M3 (D23): toolbar buttons and keys M/P/C/R, a legend, and a hover readout naming the value behind each colour (e.g. "Basra: Sumerian 100%").
 
 ### 2. Time
 
