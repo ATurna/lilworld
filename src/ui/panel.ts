@@ -10,8 +10,14 @@ export function provinceSummary(p: ProvinceAsset): { title: string; subtitle: st
   return { title: p.name, subtitle: `${p.country} (modern${also})` };
 }
 
+export interface PanelHeading {
+  title: string;
+  subtitle: string;
+}
+
 export interface Panel {
-  show(province: ProvinceAsset, region: RegionSummary): void;
+  /** Opens the panel for a province (provinceSummary) or the world view. */
+  show(heading: PanelHeading, region: RegionSummary): void;
   /** Refreshes the numbers of the open province, keeping expanded rows open. */
   update(region: RegionSummary): void;
   hide(): void;
@@ -75,11 +81,22 @@ export function createPanel(root: HTMLElement, onClose: () => void): Panel {
     if (r.series && section !== 'total') details.append(chart(r.series));
     return details;
   };
-  const section = (heading: string, key: string, rows: RegionRow[]): HTMLElement => {
+  const section = (
+    heading: string,
+    key: string,
+    rows: RegionRow[],
+    others?: { count: number; people: number },
+  ): HTMLElement => {
     const sec = document.createElement('section');
     const h = document.createElement('h3');
     h.textContent = heading;
     sec.append(h, ...rows.map((r) => rowEl(key, r)));
+    if (others) {
+      const more = document.createElement('p');
+      more.className = 'region-why';
+      more.textContent = `+ ${String(others.count)} smaller, ${formatPeople(others.people)} people`;
+      sec.append(more);
+    }
     return sec;
   };
   const render = (region: RegionSummary): void => {
@@ -94,17 +111,16 @@ export function createPanel(root: HTMLElement, onClose: () => void): Panel {
     body.replaceChildren(
       rowEl('total', region.total),
       chart(region.total.series ?? []),
-      section('Cultures', 'culture', region.cultures),
+      section('Cultures', 'culture', region.cultures, region.otherCultures),
       section('Religions', 'religion', region.religions),
       section('Jobs', 'job', region.jobs),
     );
   };
 
   const panel: Panel = {
-    show(province, region) {
-      const s = provinceSummary(province);
-      title.textContent = s.title;
-      subtitle.textContent = s.subtitle;
+    show(heading, region) {
+      title.textContent = heading.title;
+      subtitle.textContent = heading.subtitle;
       open.clear();
       render(region);
       el.hidden = false;

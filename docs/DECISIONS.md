@@ -141,3 +141,8 @@ Trade-off: a few MB of sparse per-province maps; explanations are blank for the 
 Choice: a yearly `history` system samples people per province, per (province, culture), and per culture across the map. It is UI data like the ledger (D24): not read by sim logic, and not saved or hashed. Past 1,000 samples, every other sample is dropped and the interval doubles, so memory stays bounded however long a game runs (~1.5M numbers at most). Charts are hand-written SVG (no chart library, per D14): one series, 2px line, padded min–max y range shown as text, dates at both ends, hover crosshair with a date and value readout.
 Why: yearly is fine-grained enough for centuries-long trends and cheap (one pass over ~9k pops a year). A min–max range shows slow changes that a zero-based axis would flatten.
 Trade-off: history and ledger are lost on load until saves include them (filed as an idea). Charts are per province and culture only; world charts come with the demographics view.
+
+**D26 — World demographics view** · Accepted (2026-11-30)
+Choice: the world view has the same shape as a region summary and opens in the same side panel (World button, key W), replacing any selected province. It shows world population with its chart, the 10 biggest cultures (the rest as one "+N smaller" line), all religions and all jobs. Each row has its yearly change from the ledger summed over provinces (migration nets to zero), its causes, and a chart for the total and top cultures.
+Why: one panel and one rendering path for province and world; 10 cultures keeps the list readable out of 65.
+Trade-off: the world view and a province can't be open side by side.
