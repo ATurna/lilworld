@@ -154,6 +154,31 @@ export interface PopParams {
   readonly warriorStrength: number;
   readonly revoltCrushedDeaths: number;
   readonly revoltCrushedUnrest: number;
+  /** Wars (D32): see `war` in pops.json and systems/war.ts. */
+  readonly war: WarParams;
+}
+
+export interface WarParams {
+  /** Smallest strength ratio (attacker / defender) to declare; yearly chance at that ratio. */
+  readonly minRatio: number;
+  readonly yearlyChance: number;
+  /** Target weight against a polity of the same culture / same culture group (others 1). */
+  readonly sameCultureBias: number;
+  readonly sameGroupBias: number;
+  /** Share of the attacker's strength at the front; of the defender's strength outside the attacked province. */
+  readonly frontShare: number;
+  readonly defenderReserve: number;
+  /** Share of the fighting warriors killed per battle. */
+  readonly loserCasualties: number;
+  readonly winnerCasualties: number;
+  /** Captured province: share of people killed, share of foreign pops enslaved, unrest added. */
+  readonly sackDeaths: number;
+  readonly enslaved: number;
+  readonly conquestUnrest: number;
+  /** Peace after this many captures, when a side falls below this share of its warriors, or after this many years. */
+  readonly maxCaptures: number;
+  readonly exhaustion: number;
+  readonly maxYears: number;
 }
 
 /** A historically attested starting polity, placed by hand (D28). */
@@ -355,6 +380,7 @@ function parsePops(s: Record<string, unknown>, jobKeys: readonly string[]): PopP
   const harvest = section('harvest');
   const unrest = section('unrest');
   const revolt = section('revolt');
+  const war = section('war');
   return {
     foodJobs: jobKeys.map((k) => {
       if (!(k in foodJobs)) return undefined;
@@ -411,6 +437,22 @@ function parsePops(s: Record<string, unknown>, jobKeys: readonly string[]): PopP
     warriorStrength: rate(revolt, 'warriorStrength', 'revolt', 1000),
     revoltCrushedDeaths: rate(revolt, 'crushedDeaths', 'revolt'),
     revoltCrushedUnrest: rate(revolt, 'crushedUnrest', 'revolt'),
+    war: {
+      minRatio: rate(war, 'minRatio', 'war', 100),
+      yearlyChance: rate(war, 'yearlyChance', 'war'),
+      sameCultureBias: rate(war, 'sameCultureBias', 'war'),
+      sameGroupBias: rate(war, 'sameGroupBias', 'war'),
+      frontShare: rate(war, 'frontShare', 'war'),
+      defenderReserve: rate(war, 'defenderReserve', 'war'),
+      loserCasualties: rate(war, 'loserCasualties', 'war'),
+      winnerCasualties: rate(war, 'winnerCasualties', 'war'),
+      sackDeaths: rate(war, 'sackDeaths', 'war'),
+      enslaved: rate(war, 'enslaved', 'war'),
+      conquestUnrest: rate(war, 'conquestUnrest', 'war'),
+      maxCaptures: integer(war.maxCaptures, 'pops.json war.maxCaptures', 1, 1000),
+      exhaustion: rate(war, 'exhaustion', 'war'),
+      maxYears: rate(war, 'maxYears', 'war', 1000),
+    },
   };
 }
 

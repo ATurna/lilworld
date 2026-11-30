@@ -92,6 +92,14 @@ export function uniqueName(
   return taken.has(name) ? `${name} ${String(suffix)}` : name;
 }
 
+/** If `polity` lost its capital, its lowest-id remaining province becomes the capital. */
+export function moveCapital(state: SimState, polity: number): void {
+  const owners = state.provinces.ownerId;
+  if (owners[state.polities.capital[polity] ?? 0] === polity) return;
+  const next = owners.indexOf(polity);
+  if (next >= 0) state.polities.capital[polity] = next;
+}
+
 /** Creates the starting polities and assigns province owners. Call after `populate`. */
 export function foundPolities(state: SimState, map: MapData, content: Content): void {
   const n = map.provinces.length;

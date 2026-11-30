@@ -8,7 +8,7 @@
  */
 import type { Content } from '../content';
 import { Cause, recordPop } from '../ledger';
-import { kindForCulture, uniqueName } from '../polities';
+import { kindForCulture, moveCapital, uniqueName } from '../polities';
 import { next } from '../rng';
 import { addPolity, Job, NO_OWNER, PolityKind, removePop, type SimState } from '../state';
 import type { System } from '../tick';
@@ -60,7 +60,7 @@ export function createRevoltSystem(ctx: PopContext): System {
           type: 'revolt',
           province: p,
           polity: owner,
-          rebels: newPolity,
+          other: newPolity,
         });
       }
     },
@@ -112,14 +112,6 @@ function largestBy(
   }
   for (let i = 0; i < list.length; i++) weight[values[list[i] ?? 0] ?? 0] = 0;
   return Math.max(best, 0);
-}
-
-/** If `polity` lost its capital, its lowest-id remaining province becomes the capital. */
-function moveCapital(state: SimState, polity: number): void {
-  const owners = state.provinces.ownerId;
-  if (owners[state.polities.capital[polity] ?? 0] === polity) return;
-  const next = owners.indexOf(polity);
-  if (next >= 0) state.polities.capital[polity] = next;
 }
 
 /** Crushed revolt: rebels (non-warriors) die in proportion to their unrest; unrest falls. */

@@ -87,16 +87,37 @@ export interface PopStore {
   unrest: Float64Array;
 }
 
-/** A notable event, kept for the chronicle (DESIGN §9). */
+/**
+ * A notable event, kept for the chronicle (DESIGN §9). `province` is NO_OWNER (-1) when none.
+ * - revolt: `polity` lost `province` to new polity `other`, or kept it (`other` = NO_OWNER).
+ * - war: `polity` attacked `other`. peace: the war of attacker `polity` on `other` ended.
+ * - capture: `polity` took `province` from `other`. destroyed: `polity` lost its last province
+ *   (`province`) to `other`.
+ */
 export interface SimEvent {
   day: number;
-  /** 'revolt': `polity` lost (`rebels` = the new polity) or kept (`rebels` = NO_OWNER) `province`. */
-  type: 'revolt';
+  type: 'revolt' | 'war' | 'capture' | 'peace' | 'destroyed';
   province: number;
   polity: number;
-  rebels: number;
+  other: number;
 }
-export const EVENT_TYPES: readonly SimEvent['type'][] = ['revolt'];
+export const EVENT_TYPES: readonly SimEvent['type'][] = [
+  'revolt',
+  'war',
+  'capture',
+  'peace',
+  'destroyed',
+];
+
+/** An ongoing war (D32): warriors are counted at its start for the exhaustion check. */
+export interface War {
+  attacker: number;
+  defender: number;
+  startDay: number;
+  captures: number;
+  attackerWarriors: number;
+  defenderWarriors: number;
+}
 
 export interface SimState {
   seed: number;
@@ -115,6 +136,8 @@ export interface SimState {
   polities: PolityStore;
   /** Notable events so far, in order. */
   events: SimEvent[];
+  /** Ongoing wars, in the order they began. */
+  wars: War[];
   /** Commands applied so far, in order (D3); saved so a run can be replayed. */
   commandLog: LoggedCommand[];
 }
@@ -160,6 +183,7 @@ export function createState(map: MapData, seed: number): SimState {
     pops: createPopStore(),
     polities: createPolityStore(),
     events: [],
+    wars: [],
     commandLog: [],
   };
 }
@@ -312,7 +336,7 @@ function grow(pops: PopStore, capacity: number): void {
 /**
  * Hash of everything that affects future ticks: seed, RNG state, day, map, owners, pops (slots
  * 0..length-1, so capacity never matters), the free list (it decides the next pop id), polities and
- * events and the command log (so a save→load round trip is checked in full).
+ * events, wars and the command log (so a save→load round trip is checked in full).
  */
 export function hashState(state: SimState): number {
   const hs = createHasher();
@@ -355,7 +379,16 @@ export function hashState(state: SimState): number {
     hashString(hs, e.type);
     hashU32(hs, e.province);
     hashU32(hs, e.polity);
-    hashU32(hs, e.rebels);
+    hashU32(hs, e.other);
+  }
+  hashU32(hs, state.wars.length);
+  for (const w of state.wars) {
+    hashU32(hs, w.attacker);
+    hashU32(hs, w.defender);
+    hashU32(hs, w.startDay);
+    hashU32(hs, w.captures);
+    hashF64(hs, w.attackerWarriors);
+    hashF64(hs, w.defenderWarriors);
   }
   hashU32(hs, state.commandLog.length);
   for (const c of state.commandLog) {

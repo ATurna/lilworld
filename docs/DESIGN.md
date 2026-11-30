@@ -69,7 +69,7 @@ A living world in the browser: pops are born, work, starve, migrate, convert and
 ### 5. Slavery
 
 - Slavery and the slave trade are an economic and demographic mechanic that grows as states emerge.
-- Slaves are a pop job (§3). Detailed rules (sources, trade, unrest, freedom) are designed before M4.
+- Slaves are a pop job (§3). Conquest enslaves a share of a captured province's foreign pops in place (D32). Detailed rules (sources, trade, unrest, freedom) are designed before M4.
 
 ### 6. Economy
 
@@ -85,7 +85,7 @@ A living world in the browser: pops are born, work, starve, migrate, convert and
 - Starting polities (D28): ~25 attested sites placed by hand (Uruk, Ur, Kish, Susa, Nekhen, Pe, Nagar, Byblos, Harappa, Maykop, Talianki…), then generated from the starting pops: urban cultures found city-states (1 province), farming cultures chiefdoms (≤ 3 provinces), herding cultures tribes (≤ 6), grown over dense neighbouring provinces of the same culture; foragers and sparse land stay unowned. ~245 polities on ~80% of provinces. Names are generated from per-culture-group syllables (`names.json`). Political map mode (key L).
 - Everyone starts at peace.
 - Tax (D31): owners take 10% of a province's food and goods, but only surplus beyond everyone's full share, into the treasury (spent per Treasury spending below).
-- Simple AI: strong vs weaker neighbour → chance of war; resolved by warrior strength over time; provinces transfer.
+- War AI (D32): strong vs weaker neighbour (land or sea) → chance of war, likelier against foreign cultures than kin; one war at a time. Fought monthly over the defender's weakest border province by warrior strength; captures move borders (sack, some foreign pops enslaved, unrest spike; local warriors switch sides); peace after 3 captures, exhaustion or 5 years; a polity with no provinces is destroyed. The province readout shows "at war with X".
 - High-unrest provinces can revolt (D31): rebels (people × unrest) fight the province's warriors; winners found a new polity of their culture, losers die and calm down. Revolts are logged as events for the chronicle.
 
 #### Treasury spending (D30)

@@ -223,13 +223,19 @@ export function modeReadout(
   return `${p.name}: ${content.religions[s.religion]?.name ?? '?'} ${pct(s.religionShare)}`;
 }
 
-/** "Uruk (city-state, Sumerian)" or "unowned". */
+/** "Uruk (city-state, Sumerian)", plus ", at war with Kish" when at war; or "unowned". */
 export function ownerLabel(state: SimState, content: Content, province: number): string {
   const o = state.provinces.ownerId[province] ?? NO_OWNER;
   if (o === NO_OWNER) return 'unowned';
   const kind = POLITY_KIND_NAMES[state.polities.kind[o] ?? 0];
   const culture = content.cultures[state.polities.culture[o] ?? 0]?.name ?? '?';
-  return `${state.polities.name[o] ?? '?'} (${kind}, ${culture})`;
+  let enemy = NO_OWNER;
+  for (const w of state.wars) {
+    if (w.attacker === o) enemy = w.defender;
+    else if (w.defender === o) enemy = w.attacker;
+  }
+  const war = enemy === NO_OWNER ? '' : `, at war with ${state.polities.name[enemy] ?? '?'}`;
+  return `${state.polities.name[o] ?? '?'} (${kind}, ${culture})${war}`;
 }
 
 /** Mixes a colour toward black by `amount` (0–1). */

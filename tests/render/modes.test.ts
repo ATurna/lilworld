@@ -139,6 +139,22 @@ describe('political mode', () => {
     );
     expect(ownerLabel(s, realContent, 1)).toBe('unowned');
     expect(modeReadout('political', s, map, realContent, 1)).toBe('P1: unowned');
+    const b = addPolity(s.polities, {
+      name: 'Kish',
+      kind: PolityKind.Chiefdom,
+      culture: 2,
+      religion: 0,
+      capital: 1,
+    });
+    s.wars.push({
+      attacker: b,
+      defender: a,
+      startDay: 0,
+      captures: 0,
+      attackerWarriors: 1,
+      defenderWarriors: 1,
+    });
+    expect(ownerLabel(s, realContent, 0)).toMatch(/, at war with Kish$/);
   });
 
   test('polities of one culture get different shades', () => {

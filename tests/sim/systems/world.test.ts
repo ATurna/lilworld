@@ -42,6 +42,9 @@ describe('pop systems on the real map (D22, D29)', () => {
       expect(p.byProvince[p.province[id] ?? -1]).toContain(id);
     }
     for (const t of after.polities.treasury) expect(t).toBeGreaterThanOrEqual(0);
+    // Borders move: wars and revolts happen within 10 years (D31, D32).
+    expect(after.events.some((e) => e.type === 'capture')).toBe(true);
+    expect(after.events.some((e) => e.type === 'revolt')).toBe(true);
   });
 
   test('population changes slowly and stays fed', () => {
