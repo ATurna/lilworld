@@ -209,9 +209,8 @@
       "religion": "falcon_sun",
       "lifestyle": "urban",
       "anchors": [
-        [33.49, 25.17],
-        [30.24, 28.51],
-        [32.31, 24.42]
+        [32.31, 24.42],
+        [30.24, 28.51]
       ],
       "note": "Nile valley south of the delta; Naqada culture."
     },

@@ -97,6 +97,8 @@ export interface SimState {
   provinces: {
     /** Owner polity id per province, or NO_OWNER. */
     ownerId: Int32Array;
+    /** This year's harvest factor per province (1 = normal; D29). */
+    harvest: Float64Array;
   };
   pops: PopStore;
   polities: PolityStore;
@@ -138,7 +140,10 @@ export function createState(map: MapData, seed: number): SimState {
     rng: createRng(seed),
     day: 0,
     mapHash: hashMap(map),
-    provinces: { ownerId: new Int32Array(map.provinces.length).fill(NO_OWNER) },
+    provinces: {
+      ownerId: new Int32Array(map.provinces.length).fill(NO_OWNER),
+      harvest: new Float64Array(map.provinces.length).fill(1),
+    },
     pops: createPopStore(),
     polities: createPolityStore(),
     commandLog: [],
@@ -304,6 +309,7 @@ export function hashState(state: SimState): number {
   const owners = state.provinces.ownerId;
   hashU32(hs, owners.length);
   for (const o of owners) hashU32(hs, o);
+  for (const h of state.provinces.harvest) hashF64(hs, h);
   const p = state.pops;
   hashU32(hs, p.length);
   for (let i = 0; i < p.length; i++) {
