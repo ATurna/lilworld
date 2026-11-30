@@ -35,7 +35,7 @@ A living world in the browser: pops are born, work, starve, migrate, convert and
 - Names: the modern region name (and modern country) is the base and always shown. An era name (culture-given) is optional flavour shown alongside when the data has one.
 - Province: `id, name, terrain, neighbours[], seaNeighbours[], ownerId | none, popIds[]`.
 - Terrain includes desert: sparsely populated and slow to cross, never impassable.
-- Terrain is stored as measurements from the map build (D20): desert share, mountain share (0–1) and km of major rivers. Systems derive what they need from these (e.g. density, crossing cost) instead of a single terrain label.
+- Terrain is stored as measurements from the map build (D20): desert, mountain and steppe shares (0–1) and km of major rivers. Systems derive what they need from these (e.g. density, crossing cost) instead of a single terrain label.
 - Adjacency = shared land borders (`neighbours`) + sea crossings (`seaNeighbours`, kept separate so sea travel can cost more). Sea crossings are straits (coasts ≤ 50 km apart across open sea, found by the map build) plus named routes in `src/data/sea-routes.json`: Aegean islands, Crete, Cyprus, Gulf–Indus coast (Mesopotamia–Dilmun–Magan–Indus delta), English Channel, Irish Sea, Sicily–Tunisia. Islands beyond both stay isolated on purpose (Balearics, Gotland, Socotra).
 - Map modes: political, population, culture, religion, unrest.
 
@@ -51,7 +51,7 @@ A living world in the browser: pops are born, work, starve, migrate, convert and
 - Pop = unique (province, culture, religion, job).
 - Fields: `size, cultureId, religionId, job, wealth, needsMet (0–1), unrest (0–1)`.
 - Jobs: farmer, herder, hunter-gatherer, artisan, warrior, priest, chief, slave.
-- Monthly: growth/decline from `needsMet`; job change toward better income; migration to better neighbouring provinces; slow assimilation/conversion toward owner's culture/religion.
+- Monthly (D22): food → growth/decline from `needsMet`; job change toward better income; migration to better neighbouring provinces; slow assimilation/conversion toward owner's culture/religion (the local majority until polities exist in M4). Until the M4 economy, needsMet comes from a simple land-and-food model: food jobs farm land with diminishing returns that depend on terrain.
 - Unrest rises from unmet needs and culture/religion mismatch with owner.
 - **Starting world (D21):** each culture has homeland anchor points and a lifestyle (urban, farming, herding, foraging). Cultures spread from their anchors over the adjacency graph (distance, made dearer by desert, mountains and sea); each province takes the nearest culture, and the runner-up becomes a minority near borders. Province population = area × lifestyle density × open-land factor (desert and mountains thin it) + km of major river × river bonus, split into one pop per job by the lifestyle's job mix, with the culture's religion. ~8.5M people in ~6,900 pops. Numbers live in `src/data/start.json`. Isolated islands start empty.
 - **Priorities (D14):** assimilation, migration, job changes and seeing who lives where are the core of the pop system. When trading off M3 work, these come first.
@@ -122,7 +122,6 @@ Procedural world/history gen · global markets/trade/industry (except the slave 
 
 ## Open questions
 
-- Religion spread and conversion rates → with the M3 systems item (structure decided in D19).
 - Slavery rules (§5) → before M4.
 - Tech numbers (research cost, bonus sizes) and what counts as a "trade link" / tin region → before M4.
 - Max pops per province → set by benchmark in M3.

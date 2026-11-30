@@ -51,9 +51,7 @@
       "density": 0.03,
       "riverPerKm": 4,
       "jobs": {
-        "hunter_gatherer": 0.9,
-        "herder": 0.03,
-        "farmer": 0.02,
+        "hunter_gatherer": 0.95,
         "warrior": 0.03,
         "priest": 0.01,
         "chief": 0.01

@@ -5,8 +5,11 @@ import {
   addPop,
   createPopStore,
   createState,
+  findPop,
   hashState,
+  indexPops,
   Job,
+  movePeople,
   NO_OWNER,
   removePop,
   type NewPop,
@@ -22,6 +25,7 @@ const map = parseMap({
     lat: 0,
     desert: 0,
     mountain: 0,
+    steppe: 0,
     riverKm: 0,
     neighbours: [],
     seaNeighbours: [],
@@ -137,5 +141,54 @@ describe('hashState', () => {
       mutate(s);
       expect(hashState(s)).not.toBe(base);
     }
+  });
+});
+
+describe('province index and moves', () => {
+  test('byProvince lists live ids in ascending order, also after id reuse', () => {
+    const pops = createPopStore();
+    for (let i = 0; i < 4; i++) addPop(pops, pop({ province: i % 2, culture: i }));
+    removePop(pops, 0);
+    addPop(pops, pop({ province: 1, culture: 9 })); // reuses id 0
+    expect(pops.byProvince).toEqual([[2], [0, 1, 3]]);
+    const rebuilt = { ...pops, byProvince: [] as number[][] };
+    indexPops(rebuilt);
+    expect(rebuilt.byProvince).toEqual(pops.byProvince);
+  });
+
+  test('findPop matches the full key', () => {
+    const pops = createPopStore();
+    addPop(pops, pop({ province: 1, culture: 2, religion: 3, job: Job.Herder }));
+    expect(findPop(pops, 1, 2, 3, Job.Herder)).toBe(0);
+    expect(findPop(pops, 1, 2, 3, Job.Farmer)).toBe(-1);
+    expect(findPop(pops, 7, 2, 3, Job.Herder)).toBe(-1);
+  });
+
+  test('movePeople creates or merges the target and blends wealth and unrest', () => {
+    const pops = createPopStore();
+    const a = addPop(pops, pop({ size: 100, wealth: 10, unrest: 0.5 }));
+    const b = movePeople(pops, a, 40, 1, 1, 2, Job.Farmer);
+    expect([pops.size[a], pops.size[b], pops.wealth[b]]).toEqual([60, 40, 10]);
+    const c = addPop(pops, pop({ size: 60, culture: 5, wealth: 0, unrest: 0 }));
+    expect(movePeople(pops, c, 20, 1, 1, 2, Job.Farmer)).toBe(b);
+    expect(pops.size[b]).toBe(60);
+    expect(pops.wealth[b]).toBeCloseTo((40 * 10) / 60);
+    expect(pops.unrest[b]).toBeCloseTo((40 * 0.5) / 60);
+  });
+
+  test('the whole pop moves when under one person would stay behind', () => {
+    const pops = createPopStore();
+    const a = addPop(pops, pop({ size: 10.5 }));
+    const b = movePeople(pops, a, 10, 1, 0, 0, Job.Farmer);
+    expect(pops.alive[a]).toBe(0);
+    expect(pops.size[b]).toBe(10.5);
+    expect(pops.byProvince[0]).toEqual([]);
+  });
+
+  test('moving into its own key changes nothing', () => {
+    const pops = createPopStore();
+    const a = addPop(pops, pop({ size: 10 }));
+    expect(movePeople(pops, a, 5, 0, 1, 2, Job.Farmer)).toBe(a);
+    expect(pops.size[a]).toBe(10);
   });
 });

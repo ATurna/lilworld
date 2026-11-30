@@ -6,7 +6,7 @@
 import { COMMAND_TYPES, type Command, type LoggedCommand } from './commands';
 import { hashMap, type MapData } from './map';
 import { createRng, setRngState } from './rng';
-import { createPopStore, NO_OWNER, type PopStore, type SimState } from './state';
+import { createPopStore, indexPops, NO_OWNER, type PopStore, type SimState } from './state';
 
 export const SAVE_VERSION = 1;
 
@@ -127,6 +127,7 @@ function readPops(p: Record<string, unknown>, provinceCount: number): PopStore {
   store.wealth.set(floatArray(p.wealth, 'pops.wealth', length));
   store.needsMet.set(floatArray(p.needsMet, 'pops.needsMet', length));
   store.unrest.set(floatArray(p.unrest, 'pops.unrest', length));
+  indexPops(store);
   return store;
 }
 

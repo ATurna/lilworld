@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { loadContent, type Content, type Culture } from '../../src/sim/content';
-import { parseMap, type MapData } from '../../src/sim/map';
+import { parseMap } from '../../src/sim/map';
+import { chain, rowMap } from './helpers';
 import {
   nearestProvince,
   NO_CULTURE,
@@ -12,40 +13,6 @@ import {
 import { createState, hashState, Job } from '../../src/sim/state';
 
 const real = loadContent();
-
-/** Provinces in a row along the equator, 1° apart; `links` are land borders (both ways). */
-function rowMap(
-  count: number,
-  links: [number, number][],
-  sea: [number, number][] = [],
-  terrain: Record<number, { desert?: number; mountain?: number; riverKm?: number }> = {},
-): MapData {
-  const land = Array.from({ length: count }, () => [] as number[]);
-  const seaN = Array.from({ length: count }, () => [] as number[]);
-  for (const [a, b] of links) {
-    land[a]?.push(b);
-    land[b]?.push(a);
-  }
-  for (const [a, b] of sea) {
-    seaN[a]?.push(b);
-    seaN[b]?.push(a);
-  }
-  return parseMap({
-    provinces: land.map((neighbours, id) => ({
-      id,
-      name: `P${String(id)}`,
-      country: 'A',
-      areaKm2: 10_000,
-      lon: id,
-      lat: 0,
-      desert: terrain[id]?.desert ?? 0,
-      mountain: terrain[id]?.mountain ?? 0,
-      riverKm: terrain[id]?.riverKm ?? 0,
-      neighbours,
-      seaNeighbours: seaN[id] ?? [],
-    })),
-  });
-}
 
 /** Real lifestyles and parameters, with test cultures anchored at the given longitudes. */
 function withCultures(anchorLons: number[][], start: Partial<Content['start']> = {}): Content {
@@ -61,9 +28,6 @@ function withCultures(anchorLons: number[][], start: Partial<Content['start']> =
     start: { ...real.start, ...start },
   };
 }
-
-const chain = (n: number): [number, number][] =>
-  Array.from({ length: n - 1 }, (_, i) => [i, i + 1] as [number, number]);
 
 describe('placeCultures', () => {
   test('cultures spread from their anchors; the runner-up is a minority near the border', () => {

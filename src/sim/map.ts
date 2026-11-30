@@ -17,6 +17,8 @@ export interface MapProvince {
   readonly desert: number;
   /** Share of the area that is mountains, 0–1 (D20). */
   readonly mountain: number;
+  /** Share of the area that is dry steppe grassland, 0–1 (D20). */
+  readonly steppe: number;
   /** Km of major rivers inside the province (D20). */
   readonly riverKm: number;
   /** Province ids sharing a land border. */
@@ -61,6 +63,7 @@ export function parseMap(json: unknown): MapData {
       lat: p.lat,
       desert: share(p.desert, 'desert'),
       mountain: share(p.mountain, 'mountain'),
+      steppe: share(p.steppe, 'steppe'),
       riverKm: p.riverKm,
       neighbours: ids(p.neighbours, count, i, `${where} neighbours`),
       seaNeighbours: ids(p.seaNeighbours, count, i, `${where} seaNeighbours`),
@@ -105,6 +108,7 @@ export function hashMap(map: MapData): number {
     hashF64(hs, p.lat);
     hashF64(hs, p.desert);
     hashF64(hs, p.mountain);
+    hashF64(hs, p.steppe);
     hashF64(hs, p.riverKm);
     hashU32(hs, p.neighbours.length);
     for (const n of p.neighbours) hashU32(hs, n);

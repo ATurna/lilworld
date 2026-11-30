@@ -36,6 +36,17 @@ const RIVER_MAX_SCALERANK = 7;
 const CRADLE_RIVERS = new Set(['Nile', 'Tigris', 'Euphrates', 'Indus', 'Ganges']);
 /** Natural Earth classes this as a desert; it is not one. */
 const NOT_DESERTS = new Set(['PUNJAB']);
+/** Natural Earth plains/lowlands that are dry grassland: good for herding, poor for farming (D20). */
+const STEPPES = new Set([
+  'PONTIC STEPPE',
+  'KAZAKH STEPPE',
+  'CASPIAN DEPRESSION',
+  'Ustyurt Plateau',
+  'KAZAKH UPLAND',
+  'SAHEL',
+  'Masai Steppe',
+  'Iwembere Steppe',
+]);
 /** Seed for the deterministic wobble noise. */
 const NOISE_SEED = 3500;
 /** Terrain sampling grid (degrees) for desert/mountain shares (D20). */
@@ -249,6 +260,8 @@ interface ProvinceAsset {
   desert: number;
   /** Share of the province inside Natural Earth mountain ranges, 0–1 (D20). */
   mountain: number;
+  /** Share of the province inside Natural Earth steppe regions (STEPPES), 0–1 (D20). */
+  steppe: number;
   /** Length of major rivers (scalerank ≤ TERRAIN_RIVER_MAX_SCALERANK) inside, km (D20). */
   riverKm: number;
   /** Polygons → rings (first = outer) → flat [lon, lat, lon, lat, ...], ring not closed. */
@@ -487,6 +500,8 @@ async function mergeSmall(regions: Region[]): Promise<Region[]> {
 interface Barriers {
   mountains: GeoPolygons[];
   deserts: GeoPolygons[];
+  /** Used for terrain only, not as split barriers. */
+  steppes: GeoPolygons[];
   /** River polylines ([lon, lat] points), Natural Earth scalerank, and whether cradle rivers. */
   rivers: { line: number[][]; rank: number; cradle: boolean }[];
 }
@@ -495,7 +510,9 @@ function loadBarriers(geographyText: string, riversText: string): Barriers {
   const geo = JSON.parse(geographyText) as FeatureCollection<{ FEATURECLA: string; NAME: string }>;
   const mountains: GeoPolygons[] = [];
   const deserts: GeoPolygons[] = [];
+  const steppes: GeoPolygons[] = [];
   for (const f of geo.features) {
+    if (STEPPES.has(f.properties.NAME)) steppes.push(geoPolygons(f.geometry));
     if (f.properties.FEATURECLA === 'Range/mtn') mountains.push(geoPolygons(f.geometry));
     if (f.properties.FEATURECLA === 'Desert' && !NOT_DESERTS.has(f.properties.NAME)) {
       deserts.push(geoPolygons(f.geometry));
@@ -519,7 +536,7 @@ function loadBarriers(geographyText: string, riversText: string): Barriers {
           : [];
     for (const line of lines) rivers.push({ line, rank: p.scalerank, cradle });
   }
-  return { mountains, deserts, rivers };
+  return { mountains, deserts, steppes, rivers };
 }
 
 function pointInPolygons(x: number, y: number, polys: GeoPolygons): boolean {
@@ -763,7 +780,7 @@ function centroid(flat: number[]): { lon: number; lat: number } {
 }
 
 /**
- * Terrain (D20): desert and mountain shares from a global sample grid (cells weighted by cos(lat)),
+ * Terrain (D20): desert, mountain and steppe shares from a global sample grid (cells weighted by cos(lat)),
  * and km of major rivers from points sampled along each river line.
  */
 function measureTerrain(
@@ -778,11 +795,14 @@ function measureTerrain(
   const rows = Math.ceil((BBOX.maxLat - y0) / cell);
   const desert = new Uint8Array(cols * rows);
   const mountain = new Uint8Array(cols * rows);
+  const steppe = new Uint8Array(cols * rows);
   for (const d of barriers.deserts) rasterize(d, desert, cols, rows, x0, y0, cell);
   for (const m of barriers.mountains) rasterize(m, mountain, cols, rows, x0, y0, cell);
+  for (const g of barriers.steppes) rasterize(g, steppe, cols, rows, x0, y0, cell);
   const total = new Float64Array(provinces.length);
   const inDesert = new Float64Array(provinces.length);
   const inMountain = new Float64Array(provinces.length);
+  const inSteppe = new Float64Array(provinces.length);
   for (let r = 0; r < rows; r++) {
     const lat = y0 + (r + 0.5) * cell;
     const w = Math.cos((lat * Math.PI) / 180);
@@ -793,6 +813,7 @@ function measureTerrain(
       total[id] = (total[id] ?? 0) + w;
       if (desert[i] === 1) inDesert[id] = (inDesert[id] ?? 0) + w;
       if (mountain[i] === 1) inMountain[id] = (inMountain[id] ?? 0) + w;
+      if (steppe[i] === 1) inSteppe[id] = (inSteppe[id] ?? 0) + w;
     }
   }
   const riverKm = new Float64Array(provinces.length);
@@ -817,12 +838,14 @@ function measureTerrain(
   provinces.forEach((p, id) => {
     p.desert = share(inDesert[id] ?? 0, total[id] ?? 0);
     p.mountain = share(inMountain[id] ?? 0, total[id] ?? 0);
+    p.steppe = share(inSteppe[id] ?? 0, total[id] ?? 0);
     p.riverKm = Math.round(riverKm[id] ?? 0);
   });
   const count = (f: (p: ProvinceAsset) => boolean): number => provinces.filter(f).length;
   console.log(
     `Terrain: ${String(count((p) => p.desert >= 0.5))} mostly desert, ` +
       `${String(count((p) => p.mountain >= 0.5))} mostly mountain, ` +
+      `${String(count((p) => p.steppe >= 0.5))} mostly steppe, ` +
       `${String(count((p) => p.riverKm > 0))} with major rivers, ` +
       `${String(count((p) => total[p.id] === 0))} too small to sample`,
   );
@@ -899,6 +922,7 @@ async function main(): Promise<void> {
       seaNeighbours: [],
       desert: 0,
       mountain: 0,
+      steppe: 0,
       riverKm: 0,
       polygons,
     });

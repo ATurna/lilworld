@@ -29,6 +29,11 @@ export interface PopStore {
   length: number;
   /** Freed ids, reused last-in first-out. */
   free: number[];
+  /**
+   * Live pop ids per province, ascending. Derived from `province`/`alive` (rebuilt on load by
+   * indexPops; not saved or hashed). Kept sorted so iteration order is the same after a load.
+   */
+  byProvince: number[][];
   alive: Uint8Array;
   province: Int32Array;
   culture: Uint16Array;
@@ -73,6 +78,7 @@ export function createPopStore(capacity = 256): PopStore {
   return {
     length: 0,
     free: [],
+    byProvince: [],
     alive: new Uint8Array(capacity),
     province: new Int32Array(capacity),
     culture: new Uint16Array(capacity),
@@ -113,7 +119,91 @@ export function addPop(pops: PopStore, pop: NewPop): number {
   pops.wealth[id] = pop.wealth;
   pops.needsMet[id] = pop.needsMet;
   pops.unrest[id] = pop.unrest;
+  insertSorted(provinceList(pops, pop.province), id);
   return id;
+}
+
+/** Rebuilds `byProvince` from the pop arrays (after loading a save). */
+export function indexPops(pops: PopStore): void {
+  pops.byProvince = [];
+  for (let id = 0; id < pops.length; id++) {
+    if (pops.alive[id] === 1) provinceList(pops, pops.province[id] ?? 0).push(id);
+  }
+}
+
+/** Live pop with exactly this (province, culture, religion, job), or -1. */
+export function findPop(
+  pops: PopStore,
+  province: number,
+  culture: number,
+  religion: number,
+  job: Job,
+): number {
+  const list = pops.byProvince[province];
+  if (!list) return -1;
+  for (const id of list) {
+    if (pops.culture[id] === culture && pops.religion[id] === religion && pops.job[id] === job) {
+      return id;
+    }
+  }
+  return -1;
+}
+
+/**
+ * Moves `amount` people from pop `from` into the pop with the given key, creating it if needed;
+ * wealth and unrest blend by size. If fewer than one person would stay behind, the whole pop moves
+ * and is removed. Returns the target id (or `from` if the key is its own). May grow the pop arrays,
+ * so callers must not hold on to them across calls.
+ */
+export function movePeople(
+  pops: PopStore,
+  from: number,
+  amount: number,
+  province: number,
+  culture: number,
+  religion: number,
+  job: Job,
+): number {
+  const size = pops.size[from] ?? 0;
+  if (pops.alive[from] !== 1 || !(amount > 0)) return from;
+  const target = findPop(pops, province, culture, religion, job);
+  if (target === from) return from;
+  const moved = size - amount < 1 ? size : amount;
+  const wealth = pops.wealth[from] ?? 0;
+  const unrest = pops.unrest[from] ?? 0;
+  let to = target;
+  if (to < 0) {
+    to = addPop(pops, {
+      province,
+      culture,
+      religion,
+      job,
+      size: moved,
+      wealth,
+      needsMet: pops.needsMet[from] ?? 0,
+      unrest,
+    });
+  } else {
+    const old = pops.size[to] ?? 0;
+    const total = old + moved;
+    pops.wealth[to] = ((pops.wealth[to] ?? 0) * old + wealth * moved) / total;
+    pops.unrest[to] = ((pops.unrest[to] ?? 0) * old + unrest * moved) / total;
+    pops.size[to] = total;
+  }
+  if (moved === size) removePop(pops, from);
+  else pops.size[from] = size - moved;
+  return to;
+}
+
+function provinceList(pops: PopStore, province: number): number[] {
+  while (pops.byProvince.length <= province) pops.byProvince.push([]);
+  return pops.byProvince[province] ?? [];
+}
+
+function insertSorted(list: number[], id: number): void {
+  let i = list.length;
+  while (i > 0 && (list[i - 1] ?? 0) > id) i--;
+  list.splice(i, 0, id);
 }
 
 /** Frees a pop's id; its fields are zeroed so dead slots never affect hashes or saves. */
@@ -121,6 +211,8 @@ export function removePop(pops: PopStore, id: number): void {
   if (id < 0 || id >= pops.length || pops.alive[id] !== 1) {
     throw new Error(`removePop: no live pop ${String(id)}`);
   }
+  const list = pops.byProvince[pops.province[id] ?? 0];
+  list?.splice(list.indexOf(id), 1);
   pops.alive[id] = 0;
   pops.province[id] = 0;
   pops.culture[id] = 0;
