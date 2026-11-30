@@ -9,12 +9,14 @@
  * - Sharing: food and goods are pooled per province and split by job weight (`shares`), so
  *   chiefs eat first and slaves last. needsMet = foodNeedWeight × food + (1 − it) × goods, each
  *   capped at 1. Only food shortage kills (growth reads `jobFed`).
+ * - Tax (D31): an owned province gives `taxRate` of its food and goods to its owner's treasury
+ *   before sharing, but only from surplus beyond everyone's full share; unowned land pays none.
  * - Income (the job-change signal): what one more worker adds, valued by local scarcity: full
  *   value below need, `surplusValue` of it once supply passes ~1.1× need.
  * Runs first each month; the systems after it read the context.
  */
 import type { MapData } from '../map';
-import { Job, type SimState } from '../state';
+import { Job, NO_OWNER, type SimState } from '../state';
 import type { System } from '../tick';
 import { fitContext, JOB_COUNT, type PopContext } from './context';
 
@@ -94,7 +96,18 @@ export function computeEconomy(ctx: PopContext, state: SimState, map: MapData): 
       // Integral of the marginal yield from 0 to w.
       food += harvest * f.feeds * (cap * (x - ((1 - o) * x * x) / 2) + o * Math.max(0, w - cap));
     }
-    const goods = (workers[base + Job.Artisan] ?? 0) * params.goodsPerArtisan;
+    let goods = (workers[base + Job.Artisan] ?? 0) * params.goodsPerArtisan;
+    // Tax takes taxRate of output, but only from what's left once everyone has their full share.
+    const owner = state.provinces.ownerId[p] ?? NO_OWNER;
+    const taxRate = owner === NO_OWNER ? 0 : params.taxRate;
+    const foodTax = Math.min(taxRate * food, Math.max(0, food - weight));
+    const goodsTax = Math.min(taxRate * goods, Math.max(0, goods - weight));
+    ctx.tax[p] = foodTax + goodsTax;
+    if (owner !== NO_OWNER) {
+      state.polities.treasury[owner] = (state.polities.treasury[owner] ?? 0) + foodTax + goodsTax;
+    }
+    food -= foodTax;
+    goods -= goodsTax;
     const n = people[p] ?? 0;
     const foodRatio = n > 0 ? food / n : 0;
     const goodsRatio = n > 0 ? goods / n : 0;

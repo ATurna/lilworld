@@ -8,16 +8,18 @@ import { hashMap, type MapData } from './map';
 import { createRng, setRngState } from './rng';
 import {
   createPopStore,
+  EVENT_TYPES,
   indexPops,
   NO_OWNER,
   type PolityKind,
   type PolityStore,
   type PopStore,
+  type SimEvent,
   type SimState,
 } from './state';
 
-/** 2: polities (D28). 3: harvest (D29). */
-export const SAVE_VERSION = 3;
+/** 2: polities (D28). 3: harvest (D29). 4: events (D31). */
+export const SAVE_VERSION = 4;
 
 /** JSON can't write -0, so float arrays store it as this marker (saves must round-trip exactly). */
 const NEG_ZERO = '-0';
@@ -52,6 +54,7 @@ interface SaveData {
     capital: number[];
     treasury: SavedFloat[];
   };
+  events: SimEvent[];
   commandLog: LoggedCommand[];
 }
 
@@ -90,6 +93,7 @@ export function serializeState(state: SimState): string {
       capital: [...state.polities.capital],
       treasury: state.polities.treasury.map((x) => (Object.is(x, -0) ? NEG_ZERO : x)),
     },
+    events: state.events.map((e) => ({ ...e })),
     commandLog: state.commandLog.map((c) => ({ day: c.day, command: { ...c.command } })),
   };
   return JSON.stringify(data);
@@ -135,6 +139,7 @@ export function deserializeState(json: string, map: MapData): SimState {
     },
     pops: readPops(obj(d.pops, 'pops'), provinceCount),
     polities,
+    events: readEvents(d.events, day, provinceCount, polities.name.length),
     commandLog: readCommandLog(d.commandLog, day),
   };
 }
@@ -183,6 +188,31 @@ function readPolities(p: Record<string, unknown>, provinceCount: number): Polity
     capital: intArray(p.capital, 'polities.capital', 0, provinceCount - 1, n),
     treasury: floatArray(p.treasury, 'polities.treasury', n),
   };
+}
+
+function readEvents(
+  v: unknown,
+  day: number,
+  provinceCount: number,
+  polityCount: number,
+): SimEvent[] {
+  if (!Array.isArray(v)) throw new Error('events must be an array');
+  let lastDay = 0;
+  return v.map((x: unknown, i) => {
+    const where = `events[${String(i)}]`;
+    const e = obj(x, where);
+    if (!EVENT_TYPES.includes(e.type as SimEvent['type'])) {
+      throw new Error(`${where}: unknown type ${String(e.type)}`);
+    }
+    lastDay = int(e.day, `${where}.day`, lastDay, day);
+    return {
+      day: lastDay,
+      type: e.type as SimEvent['type'],
+      province: int(e.province, `${where}.province`, 0, provinceCount - 1),
+      polity: int(e.polity, `${where}.polity`, 0, polityCount - 1),
+      rebels: int(e.rebels, `${where}.rebels`, NO_OWNER, polityCount - 1),
+    };
+  });
 }
 
 function readCommandLog(v: unknown, day: number): LoggedCommand[] {

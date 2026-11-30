@@ -10,7 +10,7 @@ import {
 } from '../../src/sim/ledger';
 import { createHistory, recordYear } from '../../src/sim/history';
 import { createState, Job } from '../../src/sim/state';
-import { formatChange, formatPeople, regionSummary } from '../../src/ui/region';
+import { formatChange, formatPeople, formatUnrest, regionSummary } from '../../src/ui/region';
 import { add, realContent, rowMap } from '../sim/helpers';
 
 describe('region summary', () => {
@@ -73,5 +73,14 @@ describe('region summary', () => {
     expect(formatChange(120.4)).toBe('+120/yr');
     expect(formatChange(-1234)).toBe('−1,234/yr');
     expect(formatChange(0.3)).toBe('±0/yr');
+  });
+});
+
+describe('formatUnrest', () => {
+  test('level, target (sum of parts) and the visible parts with signs', () => {
+    expect(formatUnrest({ level: 0.12, parts: [0.08, 0, 0.001, 0.1, -0.03] })).toBe(
+      'Unrest 12%, heading to 15%: hunger +8% · tax +10% · warriors −3%',
+    );
+    expect(formatUnrest({ level: 0, parts: [0, 0, 0, 0, 0] })).toBe('Unrest 0%, heading to 0%');
   });
 });

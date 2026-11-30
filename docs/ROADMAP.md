@@ -47,7 +47,7 @@ Work top to bottom. Each item is one task/PR. A milestone is done when every acc
 
 - [x] Polities (city-states, chiefdoms, tribes; D10) own provinces; unowned land; political map mode
 - [x] Production/consumption → `needsMet`
-- [ ] Tax, unrest, revolts
+- [x] Tax, unrest, revolts (D31)
 - [ ] War AI + border changes
 - [ ] Treasury spending: warrior upkeep, feeding dependants, famine relief, feasting, offerings (D30)
 - [ ] Chronicle panel

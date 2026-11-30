@@ -30,9 +30,43 @@ export interface RegionRow {
   series?: readonly number[];
 }
 
+/** Province economy (D29): harvest factor, then food, goods and tax per person as shares of need. */
+export interface ProvinceEconomy {
+  harvest: number;
+  food: number;
+  goods: number;
+  tax: number;
+}
+
+/** Province unrest (D31): current average and the parts of the target it is moving toward. */
+export interface ProvinceUnrest {
+  level: number;
+  /** Signed, in UnrestPart order (hunger, culture, religion, tax, warriors). */
+  parts: readonly number[];
+}
+
+const UNREST_PART_NAMES = ['hunger', 'foreign culture', 'foreign religion', 'tax', 'warriors'];
+
+/** "Unrest 12%, heading to 15%: hunger +8% · tax +10% · warriors −3%" (parts under 0.5% left out). */
+export function formatUnrest(u: ProvinceUnrest): string {
+  const pct = (x: number): string => `${String(Math.round(x * 100))}%`;
+  let target = 0;
+  const parts: string[] = [];
+  u.parts.forEach((v, i) => {
+    target += v;
+    if (Math.abs(v) >= 0.005) {
+      parts.push(`${UNREST_PART_NAMES[i] ?? '?'} ${v < 0 ? '−' : '+'}${pct(Math.abs(v))}`);
+    }
+  });
+  const head = `Unrest ${pct(u.level)}, heading to ${pct(Math.max(0, target))}`;
+  return parts.length ? `${head}: ${parts.join(' · ')}` : head;
+}
+
 export interface RegionSummary {
   /** Province economy as shares of need (D29); absent for the world view. */
-  economy?: { harvest: number; food: number; goods: number };
+  economy?: ProvinceEconomy;
+  /** Province unrest (D31); absent for unowned land and the world view. */
+  unrest?: ProvinceUnrest;
   /** Sim day of each history sample. */
   days: readonly number[];
   total: RegionRow;
@@ -49,7 +83,8 @@ export function regionSummary(
   ledger: Ledger,
   history: History,
   province: number,
-  economy?: { harvest: number; food: number; goods: number },
+  economy?: ProvinceEconomy,
+  unrest?: ProvinceUnrest,
 ): RegionSummary {
   const pops = state.pops;
   const list = pops.byProvince[province] ?? [];
@@ -82,6 +117,7 @@ export function regionSummary(
     c.series = provinceCultureSeries(history, province, c.key - ledgerKey(Dim.Culture, 0));
   return {
     ...(economy ? { economy } : {}),
+    ...(unrest ? { unrest } : {}),
     days: history.days,
     total: {
       ...row(TOTAL_KEY, 'Population', '', total),

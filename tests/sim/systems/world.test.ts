@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { parseMap } from '../../../src/sim/map';
 import { deserializeState, serializeState } from '../../../src/sim/save';
+import { foundPolities } from '../../../src/sim/polities';
 import { populate } from '../../../src/sim/setup';
 import { createState, hashState, type SimState } from '../../../src/sim/state';
 import { createSystems } from '../../../src/sim/systems';
@@ -13,6 +14,7 @@ const map = parseMap(JSON.parse(readFileSync('public/map/provinces.json', 'utf8'
 function world(seed: number): SimState {
   const s = createState(map, seed);
   populate(s, map, realContent);
+  foundPolities(s, map, realContent);
   return s;
 }
 
@@ -35,8 +37,11 @@ describe('pop systems on the real map (D22, D29)', () => {
       expect(p.size[id]).toBeGreaterThanOrEqual(1);
       expect(p.needsMet[id]).toBeGreaterThanOrEqual(0);
       expect(p.needsMet[id]).toBeLessThanOrEqual(1);
+      expect(p.unrest[id]).toBeGreaterThanOrEqual(0);
+      expect(p.unrest[id]).toBeLessThanOrEqual(1);
       expect(p.byProvince[p.province[id] ?? -1]).toContain(id);
     }
+    for (const t of after.polities.treasury) expect(t).toBeGreaterThanOrEqual(0);
   });
 
   test('population changes slowly and stays fed', () => {

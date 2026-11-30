@@ -14,6 +14,8 @@ import { createGrowthSystem } from './growth';
 import { createHarvestSystem } from './harvest';
 import { createJobSystem } from './jobs';
 import { createMigrationSystem } from './migration';
+import { createRevoltSystem } from './revolt';
+import { createUnrestSystem } from './unrest';
 
 export interface PopSystems {
   systems: System[];
@@ -52,6 +54,9 @@ export function createSystems(content: Content): PopSystems {
       createMigrationSystem(ctx),
       createAssimilationSystem(ctx),
       createConversionSystem(ctx),
+      // Unrest reads the month's needsMet; revolts read the new unrest.
+      createUnrestSystem(ctx),
+      createRevoltSystem(ctx),
       ledger,
       historySystem,
     ],

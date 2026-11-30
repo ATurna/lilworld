@@ -87,6 +87,17 @@ export interface PopStore {
   unrest: Float64Array;
 }
 
+/** A notable event, kept for the chronicle (DESIGN §9). */
+export interface SimEvent {
+  day: number;
+  /** 'revolt': `polity` lost (`rebels` = the new polity) or kept (`rebels` = NO_OWNER) `province`. */
+  type: 'revolt';
+  province: number;
+  polity: number;
+  rebels: number;
+}
+export const EVENT_TYPES: readonly SimEvent['type'][] = ['revolt'];
+
 export interface SimState {
   seed: number;
   rng: Rng;
@@ -102,6 +113,8 @@ export interface SimState {
   };
   pops: PopStore;
   polities: PolityStore;
+  /** Notable events so far, in order. */
+  events: SimEvent[];
   /** Commands applied so far, in order (D3); saved so a run can be replayed. */
   commandLog: LoggedCommand[];
 }
@@ -146,6 +159,7 @@ export function createState(map: MapData, seed: number): SimState {
     },
     pops: createPopStore(),
     polities: createPolityStore(),
+    events: [],
     commandLog: [],
   };
 }
@@ -298,7 +312,7 @@ function grow(pops: PopStore, capacity: number): void {
 /**
  * Hash of everything that affects future ticks: seed, RNG state, day, map, owners, pops (slots
  * 0..length-1, so capacity never matters), the free list (it decides the next pop id), polities and
- * the command log (so a save→load round trip is checked in full).
+ * events and the command log (so a save→load round trip is checked in full).
  */
 export function hashState(state: SimState): number {
   const hs = createHasher();
@@ -334,6 +348,14 @@ export function hashState(state: SimState): number {
     hashU32(hs, pol.religion[i] ?? 0);
     hashU32(hs, pol.capital[i] ?? 0);
     hashF64(hs, pol.treasury[i] ?? 0);
+  }
+  hashU32(hs, state.events.length);
+  for (const e of state.events) {
+    hashU32(hs, e.day);
+    hashString(hs, e.type);
+    hashU32(hs, e.province);
+    hashU32(hs, e.polity);
+    hashU32(hs, e.rebels);
   }
   hashU32(hs, state.commandLog.length);
   for (const c of state.commandLog) {

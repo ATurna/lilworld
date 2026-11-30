@@ -67,6 +67,31 @@ export function generateName(rng: Rng, parts: NameParts): string {
   return name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();
 }
 
+/** Kind of polity a culture founds by its lifestyle (none for foragers). */
+export function kindForCulture(content: Content, culture: number): PolityKind | undefined {
+  const lifestyle = content.cultures[culture]?.lifestyle ?? -1;
+  return KIND_BY_LIFESTYLE[content.start.lifestyles[lifestyle]?.key ?? ''];
+}
+
+/**
+ * A polity name from the culture's group syllables, not in `taken`. At least 4 letters: shorter
+ * ones read as English words (Bad, Woe) or initials. Falls back to "<name> <suffix>".
+ */
+export function uniqueName(
+  rng: Rng,
+  content: Content,
+  culture: number,
+  taken: ReadonlySet<string>,
+  suffix: number,
+): string {
+  const group = content.cultures[culture]?.group ?? 0;
+  const parts = content.names[group] ?? { start: ['X'], middle: [''], end: [''] };
+  const ok = (x: string): boolean => x.length >= MIN_NAME_LENGTH && !taken.has(x);
+  let name = generateName(rng, parts);
+  for (let tries = 0; !ok(name) && tries < 50; tries++) name = generateName(rng, parts);
+  return taken.has(name) ? `${name} ${String(suffix)}` : name;
+}
+
 /** Creates the starting polities and assigns province owners. Call after `populate`. */
 export function foundPolities(state: SimState, map: MapData, content: Content): void {
   const n = map.provinces.length;
@@ -138,21 +163,13 @@ export function foundPolities(state: SimState, map: MapData, content: Content): 
   for (const p of order) {
     const c = culture[p] ?? -1;
     if (owner[p] !== NO_OWNER || c < 0) continue;
-    const cult = content.cultures[c];
-    const lifestyle = content.start.lifestyles[cult?.lifestyle ?? -1]?.key ?? '';
-    const kind = KIND_BY_LIFESTYLE[lifestyle];
+    const kind = kindForCulture(content, c);
     if (kind === undefined) continue;
     const minDensity =
       kind === PolityKind.Tribe ? params.tribeMinDensity : params.chiefdomMinDensity;
     if (kind !== PolityKind.CityState && density(p) < minDensity) continue;
     // Names come from the capital's id, so they don't depend on the seed or on other names.
-    const rng = createRng(0x9e37 + p);
-    const parts = content.names[cult?.group ?? 0] ?? { start: ['X'], middle: [''], end: [''] };
-    // At least 4 letters: shorter ones read as English words (Bad, Woe) or initials.
-    const ok = (x: string): boolean => x.length >= MIN_NAME_LENGTH && !taken.has(x);
-    let name = generateName(rng, parts);
-    for (let tries = 0; !ok(name) && tries < 50; tries++) name = generateName(rng, parts);
-    if (taken.has(name)) name = `${name} ${String(state.polities.name.length)}`;
+    const name = uniqueName(createRng(0x9e37 + p), content, c, taken, state.polities.name.length);
     growPolity(found(name, kind, p));
   }
 }
