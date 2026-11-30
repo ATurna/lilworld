@@ -2,11 +2,17 @@ import { describe, expect, test } from 'vitest';
 import culturesJson from '../../src/data/cultures.json';
 import jobsJson from '../../src/data/jobs.json';
 import religionsJson from '../../src/data/religions.json';
+import startJson from '../../src/data/start.json';
 import { loadContent, parseContent, type RawContent } from '../../src/sim/content';
 import { Job } from '../../src/sim/state';
 
 const raw = (): RawContent =>
-  structuredClone({ cultures: culturesJson, religions: religionsJson, jobs: jobsJson });
+  structuredClone({
+    cultures: culturesJson,
+    religions: religionsJson,
+    jobs: jobsJson,
+    start: startJson,
+  });
 
 describe('shipped content (D19)', () => {
   const content = loadContent();
@@ -48,6 +54,7 @@ describe('parseContent rejects bad data', () => {
     cultures: { groups: Record<string, unknown>[]; cultures: Record<string, unknown>[] };
     religions: { religions: Record<string, unknown>[] };
     jobs: { jobs: Record<string, unknown>[] };
+    start: { lifestyles: Record<string, unknown>[]; spread: Record<string, unknown> };
   };
   type Rec = Record<string, unknown>;
   const at = (records: Rec[], i: number): Rec => {
@@ -125,6 +132,55 @@ describe('parseContent rejects bad data', () => {
         d.jobs.jobs.reverse();
       },
       /jobs must be exactly/,
+    ],
+    [
+      'unknown religion',
+      (d) => {
+        at(d.cultures.cultures, 0).religion = 'none';
+      },
+      /unknown religion/,
+    ],
+    [
+      'unknown lifestyle',
+      (d) => {
+        at(d.cultures.cultures, 0).lifestyle = 'sailing';
+      },
+      /unknown lifestyle/,
+    ],
+    [
+      'no anchors',
+      (d) => {
+        at(d.cultures.cultures, 0).anchors = [];
+      },
+      /anchors/,
+    ],
+    [
+      'anchor out of range',
+      (d) => {
+        at(d.cultures.cultures, 0).anchors = [[200, 0]];
+      },
+      /anchor 0 lon/,
+    ],
+    [
+      'job shares not summing to 1',
+      (d) => {
+        at(d.start.lifestyles, 0).jobs = { farmer: 0.5 };
+      },
+      /sum to 1/,
+    ],
+    [
+      'unknown job in lifestyle',
+      (d) => {
+        at(d.start.lifestyles, 0).jobs = { fisher: 1 };
+      },
+      /unknown job/,
+    ],
+    [
+      'minority share too high',
+      (d) => {
+        d.start.spread.maxMinorityShare = 0.9;
+      },
+      /maxMinorityShare/,
     ],
     [
       'missing job',

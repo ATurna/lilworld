@@ -242,6 +242,9 @@ interface ProvinceAsset {
   neighbours: number[];
   /** Province ids reachable by sea: straits ≤ 50 km and named routes (D7). */
   seaNeighbours: number[];
+  /** Centre (area centroid of the largest polygon), degrees; used for distances (D21). */
+  lon: number;
+  lat: number;
   /** Share of the province inside Natural Earth desert regions, 0–1 (D20). */
   desert: number;
   /** Share of the province inside Natural Earth mountain ranges, 0–1 (D20). */
@@ -737,6 +740,28 @@ async function splitLarge(
   return out;
 }
 
+/** Area centroid of a flat [lon, lat, ...] ring (planar; fine at province scale), 2 decimals. */
+function centroid(flat: number[]): { lon: number; lat: number } {
+  let a = 0;
+  let cx = 0;
+  let cy = 0;
+  const n = flat.length / 2;
+  for (let i = 0, j = n - 1; i < n; j = i++) {
+    const xi = flat[2 * i] ?? 0;
+    const yi = flat[2 * i + 1] ?? 0;
+    const xj = flat[2 * j] ?? 0;
+    const yj = flat[2 * j + 1] ?? 0;
+    const cross = xj * yi - xi * yj;
+    a += cross;
+    cx += (xj + xi) * cross;
+    cy += (yj + yi) * cross;
+  }
+  const r2 = (v: number): number => Math.round(v * 100) / 100;
+  return a === 0
+    ? { lon: r2(flat[0] ?? 0), lat: r2(flat[1] ?? 0) }
+    : { lon: r2(cx / (3 * a)), lat: r2(cy / (3 * a)) };
+}
+
 /**
  * Terrain (D20): desert and mountain shares from a global sample grid (cells weighted by cos(lat)),
  * and km of major rivers from points sampled along each river line.
@@ -869,6 +894,7 @@ async function main(): Promise<void> {
         ? { otherCountries: f.properties.otherCountries.split('|') }
         : {}),
       areaKm2: f.properties.areaKm2,
+      ...centroid(polygons[0]?.[0] ?? []),
       neighbours: [],
       seaNeighbours: [],
       desert: 0,

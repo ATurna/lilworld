@@ -11,8 +11,10 @@ import {
 import { buildMapView, loadMapAsset, TINT } from './render/map';
 import { buildPickIndex, pick } from './render/picking';
 import { formatDate } from './sim/calendar';
+import { loadContent } from './sim/content';
 import { parseMap } from './sim/map';
 import { deserializeState, serializeState } from './sim/save';
+import { populate } from './sim/setup';
 import { createState } from './sim/state';
 import { tick } from './sim/tick';
 import { createClock, runFrame } from './ui/clock';
@@ -147,6 +149,7 @@ async function start(root: HTMLElement): Promise<void> {
   // Sim clock: ticks run from the frame loop but at a rate set by the clock, not the frame rate.
   const simMap = parseMap(asset);
   let state = createState(simMap, SEED);
+  populate(state, simMap, loadContent());
   const clock = createClock();
   const controls = createSpeedControls(root, clock);
   const showDate = (): void => {
