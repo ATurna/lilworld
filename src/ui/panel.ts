@@ -1,5 +1,7 @@
 /** Province side panel: plain DOM, reads only. Population rows expand to explain their change (D14). */
 import type { ProvinceAsset } from '../render/map';
+import { formatDate } from '../sim/calendar';
+import { lineChart } from './chart';
 import { formatChange, formatPeople, type RegionRow, type RegionSummary } from './region';
 
 /** Panel text for a province (pure, testable without a DOM). */
@@ -34,6 +36,9 @@ export function createPanel(root: HTMLElement, onClose: () => void): Panel {
 
   // Rows the user expanded, by section and ledger key, kept across monthly refreshes.
   const open = new Set<string>();
+  let days: readonly number[] = [];
+  const chart = (series: readonly number[]): HTMLElement =>
+    lineChart(series, (i) => formatDate(days[i] ?? 0), formatPeople);
   const rowEl = (section: string, r: RegionRow): HTMLElement => {
     const details = document.createElement('details');
     details.className = 'region-row';
@@ -66,6 +71,8 @@ export function createPanel(root: HTMLElement, onClose: () => void): Panel {
       ? r.causes.map((c) => `${c.name} ${formatChange(c.yearly).replace('/yr', '')}`).join(' · ')
       : 'No change recorded yet (updates monthly).';
     details.append(summary, why);
+    // The total's chart stays visible below it; a culture's chart shows when its row is open.
+    if (r.series && section !== 'total') details.append(chart(r.series));
     return details;
   };
   const section = (heading: string, key: string, rows: RegionRow[]): HTMLElement => {
@@ -76,6 +83,7 @@ export function createPanel(root: HTMLElement, onClose: () => void): Panel {
     return sec;
   };
   const render = (region: RegionSummary): void => {
+    days = region.days;
     if (region.total.people < 0.5) {
       const empty = document.createElement('p');
       empty.className = 'region-why';
@@ -85,6 +93,7 @@ export function createPanel(root: HTMLElement, onClose: () => void): Panel {
     }
     body.replaceChildren(
       rowEl('total', region.total),
+      chart(region.total.series ?? []),
       section('Cultures', 'culture', region.cultures),
       section('Religions', 'religion', region.religions),
       section('Jobs', 'job', region.jobs),
