@@ -7,8 +7,11 @@
 /** Target region size, km². Regions below MERGE_BELOW merge; above SPLIT_ABOVE split. */
 export const MERGE_BELOW_KM2 = 20_000;
 export const SPLIT_ABOVE_KM2 = 60_000;
-/** Only islands smaller than this join a same-country region across the sea; bigger ones (Crete) stay. */
-export const ISLAND_MERGE_BELOW_KM2 = 2_000;
+/**
+ * Tiny regions (below this) may also merge across the sea (islands) and, failing a same-country
+ * option, across country lines (microstates; D7). Bigger islands like Crete stay separate.
+ */
+export const TINY_BELOW_KM2 = 2_000;
 export const SPLIT_TARGET_KM2 = 30_000;
 /** Deserts may stay larger (DESIGN §1): sparse and slow to cross. */
 export const DESERT_SPLIT_ABOVE_KM2 = 200_000;
@@ -60,15 +63,23 @@ export interface MergeRegion {
   /** Stable sort key (e.g. Natural Earth adm1_code) for deterministic results. */
   code: string;
   neighbours: readonly number[];
-  /** Fallback when no touching same-country neighbour exists (islands): regions a short sea hop away. */
+  /** Regions a short sea hop away (any country); used only for tiny regions. */
   nearby: readonly number[];
 }
 
 /**
  * Greedy merge: repeatedly take the smallest group under MERGE_BELOW_KM2 and join it to its
- * smallest same-country neighbour group (or, failing that, a nearby one across the sea). Returns a
- * group index per region (0..groups-1, in order of first appearance). Regions with neither stay alone.
+ * smallest same-country neighbour group. Tiny groups (< TINY_BELOW_KM2) fall back to, in order:
+ * same-country across the sea, any country by land, any country across the sea. Returns a group
+ * index per region (0..groups-1, in order of first appearance). Regions with no option stay alone.
  */
+const MERGE_PASSES = [
+  { key: 'neighbours', sameCountry: true, tinyOnly: false },
+  { key: 'nearby', sameCountry: true, tinyOnly: true },
+  { key: 'neighbours', sameCountry: false, tinyOnly: true },
+  { key: 'nearby', sameCountry: false, tinyOnly: true },
+] as const;
+
 export function planMerges(regions: readonly MergeRegion[]): number[] {
   const parent = regions.map((_, i) => i);
   const area = regions.map((r) => r.areaKm2);
@@ -95,14 +106,16 @@ export function planMerges(regions: readonly MergeRegion[]): number[] {
     }
     if (best < 0) break;
 
-    // Smallest same-country neighbouring group; nearby (sea) groups only if none touch.
+    // Smallest neighbouring group, trying each pass in order until one finds a target.
     let target = -1;
-    for (const key of ['neighbours', 'nearby'] as const) {
-      if (key === 'nearby' && (area[best] ?? 0) >= ISLAND_MERGE_BELOW_KM2) break;
+    const tiny = (area[best] ?? 0) < TINY_BELOW_KM2;
+    for (const pass of MERGE_PASSES) {
+      if (pass.tinyOnly && !tiny) break;
       for (const m of members[best] ?? []) {
-        for (const n of regions[m]?.[key] ?? []) {
+        for (const n of regions[m]?.[pass.key] ?? []) {
           const root = find(n);
-          if (root === best || regions[n]?.country !== regions[best]?.country) continue;
+          if (root === best) continue;
+          if (pass.sameCountry && regions[n]?.country !== regions[best]?.country) continue;
           if (target < 0 || isSmaller(root, target)) target = root;
         }
       }

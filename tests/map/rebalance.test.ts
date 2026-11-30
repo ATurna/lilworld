@@ -61,7 +61,7 @@ describe('planMerges', () => {
     expect(new Set(groups).size).toBe(1);
   });
 
-  test('never merges across countries', () => {
+  test('non-tiny regions never merge across countries', () => {
     const groups = planMerges([region(5_000, 'A', 'a', [1]), region(5_000, 'B', 'b', [0])]);
     expect(groups[0]).not.toBe(groups[1]);
   });
@@ -80,6 +80,21 @@ describe('planMerges', () => {
       region(25_000, 'A', 'main', []),
     ]);
     expect(groups[0]).not.toBe(groups[1]);
+  });
+
+  test('tiny regions with no same-country option merge across countries', () => {
+    // Microstate (500 km², country B) touching a 25k region of country A.
+    const groups = planMerges([region(500, 'B', 'micro', [1]), region(25_000, 'A', 'big', [0])]);
+    expect(groups[0]).toBe(groups[1]);
+  });
+
+  test('a same-country option beats a cross-country one', () => {
+    const groups = planMerges([
+      region(500, 'A', 'tiny', [1], [2]), // touches B, near A across the sea
+      region(10_000, 'B', 'b', [0]),
+      region(30_000, 'A', 'a', []),
+    ]);
+    expect(groups[0]).toBe(groups[2]);
   });
 
   test('large regions are left alone', () => {

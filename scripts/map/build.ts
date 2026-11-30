@@ -227,6 +227,8 @@ interface ProvinceAsset {
   id: number;
   name: string;
   country: string;
+  /** Other modern countries merged into this province (only present when non-empty). */
+  otherCountries?: string[];
   /** Area before simplification, km² (rounded). */
   areaKm2: number;
   /** Polygons → rings (first = outer) → flat [lon, lat, lon, lat, ...], ring not closed. */
@@ -322,6 +324,8 @@ interface RegionProps {
   code: string;
   name: string;
   country: string;
+  /** Other modern countries absorbed by merging (e.g. Monaco into Alpes-Maritimes), joined by "|". */
+  otherCountries: string;
 }
 type Region = Feature<RegionProps>;
 type GeoPolygons = number[][][][];
@@ -391,15 +395,15 @@ async function findNeighbours(regions: Region[]): Promise<number[][]> {
   return neighbours.map((set) => [...set].sort((a, b) => a - b));
 }
 
-/** Same-country regions whose bounding boxes come within NEARBY_DEGREES (islands → mainland). */
-const NEARBY_DEGREES = 0.5;
+/** Regions whose bounding boxes come within NEARBY_DEGREES (sea hops for tiny islands). */
+const NEARBY_DEGREES = 0.75;
 function findNearby(regions: Region[]): number[][] {
   const boxes = regions.map((r) => geoBounds(geoPolygons(r.geometry)));
-  return regions.map((r, i) => {
+  return regions.map((_, i) => {
     const [ax0, ay0, ax1, ay1] = boxes[i] ?? [0, 0, 0, 0];
     const near: number[] = [];
-    regions.forEach((o, j) => {
-      if (j === i || o.properties.country !== r.properties.country) return;
+    boxes.forEach((_box, j) => {
+      if (j === i) return;
       const [bx0, by0, bx1, by1] = boxes[j] ?? [0, 0, 0, 0];
       const gap = NEARBY_DEGREES;
       if (bx0 <= ax1 + gap && bx1 >= ax0 - gap && by0 <= ay1 + gap && by1 >= ay0 - gap)
@@ -428,18 +432,35 @@ async function mergeSmall(regions: Region[]): Promise<Region[]> {
     const cur = largest.get(g);
     if (cur === undefined || (areas[i] ?? 0) > (areas[cur] ?? 0)) largest.set(g, i);
   });
+  const others = new Map<number, Set<string>>();
+  group.forEach((g, i) => {
+    const lead = regions[largest.get(g) ?? i];
+    const country = regions[i]?.properties.country ?? '';
+    if (lead && country !== lead.properties.country) {
+      const set = others.get(g) ?? new Set<string>();
+      set.add(country);
+      others.set(g, set);
+    }
+  });
   const tagged = regions.map((r, i) => {
-    const lead = regions[largest.get(group[i] ?? 0) ?? i] ?? r;
-    return { ...r, properties: { ...lead.properties, group: group[i] ?? 0 } };
+    const g = group[i] ?? 0;
+    const lead = regions[largest.get(g) ?? i] ?? r;
+    const otherCountries = [...(others.get(g) ?? [])].sort().join('|');
+    return { ...r, properties: { ...lead.properties, otherCountries, group: g } };
   });
   const merged = await runMapshaper<RegionProps & { group: number }>(
-    '-dissolve group copy-fields=code,name,country',
+    '-dissolve group copy-fields=code,name,country,otherCountries',
     { type: 'FeatureCollection', features: tagged },
   );
   merged.sort((a, b) => a.properties.group - b.properties.group);
   return merged.map((f) => ({
     ...f,
-    properties: { code: f.properties.code, name: f.properties.name, country: f.properties.country },
+    properties: {
+      code: f.properties.code,
+      name: f.properties.name,
+      country: f.properties.country,
+      otherCountries: f.properties.otherCountries,
+    },
   }));
 }
 
@@ -690,6 +711,7 @@ async function splitLarge(
               ? `${region.properties.name} ${String(i + 1)}`
               : region.properties.name,
           country: region.properties.country,
+          otherCountries: region.properties.otherCountries,
           areaKm2: Math.round(polygonsAreaKm2(geoPolygons(piece.geometry))),
         },
       });
@@ -713,6 +735,7 @@ async function main(): Promise<void> {
       code: f.properties.adm1_code,
       name: f.properties.name_en ?? f.properties.name ?? f.properties.adm1_code,
       country: f.properties.admin,
+      otherCountries: '',
     },
   }));
 
@@ -744,6 +767,9 @@ async function main(): Promise<void> {
       id: provinces.length,
       name: f.properties.name,
       country: f.properties.country,
+      ...(f.properties.otherCountries
+        ? { otherCountries: f.properties.otherCountries.split('|') }
+        : {}),
       areaKm2: f.properties.areaKm2,
       polygons,
     });
