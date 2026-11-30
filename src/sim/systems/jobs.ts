@@ -4,6 +4,7 @@
  * (artisans, priests, warriors, chiefs, slaves) change with the M4 economy and polities.
  */
 import type { SimState } from '../state';
+import { Cause } from '../ledger';
 import type { System } from '../tick';
 import { applyMoves, JOB_COUNT, planMove, wholePeople, type PopContext } from './context';
 
@@ -13,7 +14,7 @@ export function createJobSystem(ctx: PopContext): System {
     cadence: 'monthly',
     run: (state) => {
       planJobChanges(ctx, state);
-      applyMoves(ctx, state.pops);
+      applyMoves(ctx, state.pops, Cause.JobChange);
     },
   };
 }
