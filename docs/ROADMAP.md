@@ -60,7 +60,7 @@ Work top to bottom. Each item is one task/PR. A milestone is done when every acc
 
 ## M5 — God tools
 
-- [ ] Command pipeline for player actions
+- [x] Command pipeline for player actions (D37)
 - [ ] Famine, plague, bumper harvest, migration wave, incite revolt
 - [ ] Toolbar + targeting
 
