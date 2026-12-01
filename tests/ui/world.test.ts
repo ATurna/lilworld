@@ -27,9 +27,14 @@ describe('world demographics', () => {
     expect(w.jobs.map((j) => j.name)).toEqual(['Farmer']);
   });
 
-  test('lists the biggest cultures and sums the rest', () => {
+  test('lists the biggest cultures up front and keeps the rest, biggest first', () => {
     expect(w.cultures).toHaveLength(WORLD_TOP_CULTURES);
-    expect(w.otherCultures).toEqual({ count: 2, people: 300 });
+    expect(w.otherCultures?.map((c) => c.name)).toEqual([
+      realContent.cultures[1]?.name,
+      realContent.cultures[0]?.name,
+    ]);
+    expect(w.otherCultures?.map((c) => c.people)).toEqual([200, 100]);
+    expect(w.otherCultures?.[1]?.series).toEqual([100]);
   });
 
   test('yearly changes sum the provinces; migration nets out across the map', () => {

@@ -94,6 +94,7 @@ export function createModeControls(
       legend.replaceChildren(
         ...items.map((item) => {
           const li = document.createElement('li');
+          if (item.sub) li.className = 'modes-sub';
           const swatch = document.createElement('span');
           swatch.className = 'modes-swatch';
           swatch.style.background = `#${item.color.toString(16).padStart(6, '0')}`;

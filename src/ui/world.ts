@@ -9,7 +9,7 @@ import { CAUSE_COUNT, Dim, ledgerKey, TOTAL_KEY, type Ledger } from '../sim/ledg
 import type { SimState } from '../sim/state';
 import { makeRow, type RegionRow, type RegionSummary } from './region';
 
-/** Cultures listed by name; the rest are summed in one line. */
+/** Cultures listed up front; the rest sit behind one expandable line. */
 export const WORLD_TOP_CULTURES = 10;
 
 export function worldSummary(
@@ -55,8 +55,8 @@ export function worldSummary(
   };
 
   const cultures = rows(Dim.Culture, content.cultures);
+  for (const c of cultures) c.series = cultureSeries(history, c.key - ledgerKey(Dim.Culture, 0));
   const shown = cultures.slice(0, WORLD_TOP_CULTURES);
-  for (const c of shown) c.series = cultureSeries(history, c.key - ledgerKey(Dim.Culture, 0));
   const rest = cultures.slice(WORLD_TOP_CULTURES);
 
   const worldSeries = new Array<number>(history.days.length).fill(0);
@@ -72,9 +72,7 @@ export function worldSummary(
       series: worldSeries,
     },
     cultures: shown,
-    ...(rest.length
-      ? { otherCultures: { count: rest.length, people: rest.reduce((a, c) => a + c.people, 0) } }
-      : {}),
+    ...(rest.length ? { otherCultures: rest } : {}),
     religions: rows(Dim.Religion, content.religions),
     jobs: rows(Dim.Job, content.jobs),
   };

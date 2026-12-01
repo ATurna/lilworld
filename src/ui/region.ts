@@ -112,8 +112,8 @@ export interface RegionSummary {
   /** Sim day of each history sample. */
   days: readonly number[];
   total: RegionRow;
-  /** Cultures left out of `cultures` (the world view lists only the biggest). */
-  otherCultures?: { count: number; people: number };
+  /** Cultures left out of `cultures`, biggest first (the world view lists only the biggest up front). */
+  otherCultures?: RegionRow[];
   cultures: RegionRow[];
   religions: RegionRow[];
   jobs: RegionRow[];

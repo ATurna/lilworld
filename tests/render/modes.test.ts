@@ -73,9 +73,26 @@ describe('map modes', () => {
   test('legends: density classes, culture groups, religions; none for plain', () => {
     expect(modeLegend('population', realContent)).toHaveLength(DENSITY_COLORS.length);
     expect(modeLegend('population', realContent)[0]?.label).toBe('< 0.05 /km²');
-    expect(modeLegend('culture', realContent)).toHaveLength(realContent.cultureGroups.length);
+    expect(modeLegend('culture', realContent)).toHaveLength(
+      realContent.cultureGroups.length + realContent.cultures.length,
+    );
     expect(modeLegend('religion', realContent)).toHaveLength(realContent.religions.length);
     expect(modeLegend('plain', realContent)).toEqual([]);
+  });
+
+  test('culture legend lists every culture under its own group', () => {
+    let group = '';
+    const seen = new Set<string>();
+    for (const item of modeLegend('culture', realContent)) {
+      if (!item.sub) {
+        group = item.label;
+        continue;
+      }
+      const culture = realContent.cultures.find((c) => c.name === item.label);
+      expect(realContent.cultureGroups[culture?.group ?? -1]?.name).toBe(group);
+      seen.add(item.label);
+    }
+    expect(seen.size).toBe(realContent.cultures.length);
   });
 
   test('hover readout names the value behind the colour', () => {

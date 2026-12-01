@@ -101,16 +101,27 @@ export function createPanel(root: HTMLElement, onClose: () => void): Panel {
     heading: string,
     key: string,
     rows: RegionRow[],
-    others?: { count: number; people: number },
+    others?: RegionRow[],
   ): HTMLElement => {
     const sec = document.createElement('section');
     const h = document.createElement('h3');
     h.textContent = heading;
     sec.append(h, ...rows.map((r) => rowEl(key, r)));
-    if (others) {
-      const more = document.createElement('p');
-      more.className = 'region-why';
-      more.textContent = `+ ${String(others.count)} smaller, ${formatPeople(others.people)} people`;
+    if (others?.length) {
+      // The smaller rows sit behind one toggle; like a row, it stays open across refreshes.
+      const more = document.createElement('details');
+      more.className = 'region-more';
+      const id = `${key}:more`;
+      more.open = open.has(id);
+      more.addEventListener('toggle', () => {
+        if (more.open) open.add(id);
+        else open.delete(id);
+      });
+      let people = 0;
+      for (const r of others) people += r.people;
+      const label = document.createElement('summary');
+      label.textContent = `+ ${String(others.length)} smaller, ${formatPeople(people)} people`;
+      more.append(label, ...others.map((r) => rowEl(key, r)));
       sec.append(more);
     }
     return sec;

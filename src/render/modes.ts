@@ -155,6 +155,8 @@ export function modeColors(
 export interface LegendItem {
   color: number;
   label: string;
+  /** Listed under the item above it (a culture under its group). */
+  sub?: boolean;
 }
 
 /**
@@ -168,7 +170,7 @@ export function polityColor(state: SimState, content: Content, polity: number): 
   return variant === 0 ? base : variant === 1 ? lighten(base, 0.22) : shade(base, 0.22);
 }
 
-/** Legend for a mode: density classes, culture groups (cultures share their group's hue), or religions. */
+/** Legend for a mode: density classes, each culture group with its cultures under it, or religions. */
 export function modeLegend(mode: MapMode, content: Content): LegendItem[] {
   if (mode === 'political') return [{ color: PLAIN_LAND, label: 'Unowned land' }];
   if (mode === 'plague') {
@@ -208,8 +210,15 @@ export function modeLegend(mode: MapMode, content: Content): LegendItem[] {
       return { color, label: `${label} /km²` };
     });
   }
-  if (mode === 'culture')
-    return content.cultureGroups.map((g) => ({ color: hex(g.color), label: g.name }));
+  if (mode === 'culture') {
+    const out: LegendItem[] = [];
+    content.cultureGroups.forEach((g, id) => {
+      out.push({ color: hex(g.color), label: g.name });
+      for (const c of content.cultures)
+        if (c.group === id) out.push({ color: hex(c.color), label: c.name, sub: true });
+    });
+    return out;
+  }
   if (mode === 'religion')
     return content.religions.map((r) => ({ color: hex(r.color), label: r.name }));
   return [];
