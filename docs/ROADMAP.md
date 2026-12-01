@@ -70,7 +70,7 @@ Work top to bottom. Each item is one task/PR. A milestone is done when every acc
 
 - [x] Balance + bug + perf pass (D40)
 - [x] Help overlay (D41)
-- [ ] README with screenshots
+- [x] README with screenshots
 
 **Accept:** fresh visitor can start, understand and meddle without instructions beyond the overlay.
 
