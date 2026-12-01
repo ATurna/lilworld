@@ -23,6 +23,9 @@ function run(s: SimState, days: number, systems = createSystems(realContent).sys
   return s;
 }
 
+/** Multi-year real-map runs; CI runs them beside the benches, so the 5 s default is too tight. */
+const SLOW = { timeout: 30_000 };
+
 describe('pop systems on the real map (D22, D29)', () => {
   const start = people(world(1));
   const after = run(world(1), 10 * 365);
@@ -56,12 +59,12 @@ describe('pop systems on the real map (D22, D29)', () => {
     expect(hungry / now).toBeLessThan(0.02);
   });
 
-  test('same seed → same world; different seed → different world', () => {
+  test('same seed → same world; different seed → different world', SLOW, () => {
     expect(hashState(run(world(1), 10 * 365))).toBe(hashState(after));
     expect(hashState(run(world(2), 10 * 365))).not.toBe(hashState(after));
   });
 
-  test('a game saved and loaded mid-month continues exactly', () => {
+  test('a game saved and loaded mid-month continues exactly', SLOW, () => {
     const resumed = deserializeState(serializeState(run(world(1), 4 * 365 + 17)), map, realContent);
     expect(hashState(run(resumed, 6 * 365 - 17))).toBe(hashState(after));
   });
