@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { parseMap } from '../../src/sim/map';
 import { int } from '../../src/sim/rng';
+import { realContent as content } from './helpers';
 import { deserializeState, SAVE_VERSION, serializeState } from '../../src/sim/save';
 import {
   addPolity,
@@ -99,7 +100,7 @@ function build(seed = 42): SimState {
   return s;
 }
 
-const roundTrip = (s: SimState): SimState => deserializeState(serializeState(s), map);
+const roundTrip = (s: SimState): SimState => deserializeState(serializeState(s), map, content);
 
 describe('save/load', () => {
   test('round-trips exactly', () => {
@@ -149,10 +150,12 @@ describe('save/load', () => {
 
   test('rejects another map or version', () => {
     const json = serializeState(build());
-    expect(() => deserializeState(json, mapOf(['P0', 'P1', 'X']))).toThrow(/different map/);
+    expect(() => deserializeState(json, mapOf(['P0', 'P1', 'X']), content)).toThrow(
+      /different map/,
+    );
     const old = { ...JSON.parse(json), version: SAVE_VERSION + 1 } as unknown;
-    expect(() => deserializeState(JSON.stringify(old), map)).toThrow(/version/);
-    expect(() => deserializeState('{', map)).toThrow(/JSON/);
+    expect(() => deserializeState(JSON.stringify(old), map, content)).toThrow(/version/);
+    expect(() => deserializeState('{', map, content)).toThrow(/JSON/);
   });
 
   test('rejects malformed fields', () => {
@@ -175,6 +178,10 @@ describe('save/load', () => {
       [(d) => (d.polities.name = ['Uruk']), /polities\.kind/],
       [(d) => (d.polities.capital = [0, 9]), /polities\.capital/],
       [(d) => (d.day = 1.5), /day/],
+      [(d) => (d.polities.culture = [1, content.cultures.length]), /polities\.culture/],
+      [(d) => (d.polities.religion = [content.religions.length, 3]), /polities\.religion/],
+      [(d) => (d.pops.culture = [0, 0, content.cultures.length, 0]), /pops\.culture/],
+      [(d) => (d.pops.religion = [0, 0, content.religions.length, 0]), /pops\.religion/],
       [(d) => (d.pops.province = [0, 0, 9, 0]), /pops\.province/],
       [(d) => (d.pops.size = [1, 2, 3]), /pops\.size/],
       [(d) => (d.pops.wealth = [1, null, 0, 0]), /pops\.wealth/],
@@ -205,7 +212,7 @@ describe('save/load', () => {
     for (const [mutate, error] of cases) {
       const d = structuredClone(base);
       mutate(d);
-      expect(() => deserializeState(JSON.stringify(d), map)).toThrow(error);
+      expect(() => deserializeState(JSON.stringify(d), map, content)).toThrow(error);
     }
   });
 });

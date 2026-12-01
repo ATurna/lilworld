@@ -79,7 +79,7 @@ Work top to bottom. Each item is one task/PR. A milestone is done when every acc
 Items in work order. Diagnosis numbers are reviewed before M8 starts; if a pure data fix solves Europe, it lands in M7.
 
 - [x] Rename lilworld → Worldglass (repo, package, title, docs, Pages base path) (D42)
-- [ ] Security hardening: pin Actions to SHAs; validate culture/religion IDs in saves
+- [x] Security hardening: pin Actions to SHAs; validate culture/religion IDs in saves (D43)
 - [ ] Bug: culture tab doesn't list all cultures
 - [ ] FPS/tick-rate debug readout
 - [ ] Regional reference: historical-estimate population by region ~3000 BCE (source + licence in DECISIONS.md)

@@ -291,3 +291,8 @@ Trade-off: if localStorage is unavailable it shows on every visit. Considered: s
 Choice: the project is renamed lilworld → Worldglass: package name, page title, help overlay, README, doc headings, Pages base path (`/worldglass/`) and the GitHub repo (`ATurna/worldglass`). localStorage keys become `worldglass.helpSeen` / `worldglass.quicksave`; on startup an old `lilworld.*` value is copied over (an existing new value wins) and the old key removed, so quicksaves survive. Past decision entries keep the old name as history; the local working folder stays `lilworld`. The repo is renamed before the PR merges so the first deploy with the new base path lands at the new URL. All chosen by the user.
 Why: a name that fits the observe-and-meddle sandbox before wider sharing (M7).
 Trade-off: the old Pages URL (`aturna.github.io/lilworld/`) stops working; GitHub redirects the repo but not Pages. Considered: keeping old storage keys, dropping old saves.
+
+**D43 — Security hardening: pinned Actions, bounded save IDs** · Accepted (2026-11-30)
+Choice: every GitHub Action in CI is pinned to the full commit SHA of an exact release (version in a trailing comment), not a moving major tag. Loading a save takes the content (`deserializeState(json, map, content)`) and rejects pop and polity culture/religion IDs outside the loaded `cultures.json` / `religions.json`, instead of only checking they fit in 16 bits.
+Why: a moved or compromised tag can't change what runs in the deploy job; a hand-edited or foreign save can't put out-of-range IDs into sim and UI lookups.
+Trade-off: pinned Actions don't update themselves (bumped by hand until automated); a save whose content had more cultures or religions than today's no longer loads.

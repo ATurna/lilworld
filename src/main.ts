@@ -317,7 +317,7 @@ async function start(root: HTMLElement): Promise<void> {
   createSaveLoadControls(root, {
     save: () => serializeState(state),
     load: (json) => {
-      state = deserializeState(json, simMap);
+      state = deserializeState(json, simMap, content);
       // Ledger and history describe the old game; they refill from here (not saved yet).
       resetLedger(ledger);
       resetHistory(history);
