@@ -62,7 +62,7 @@ describe('pop systems on the real map (D22, D29)', () => {
   });
 
   test('a game saved and loaded mid-month continues exactly', () => {
-    const resumed = deserializeState(serializeState(run(world(1), 4 * 365 + 17)), map);
+    const resumed = deserializeState(serializeState(run(world(1), 4 * 365 + 17)), map, realContent);
     expect(hashState(run(resumed, 6 * 365 - 17))).toBe(hashState(after));
   });
 });

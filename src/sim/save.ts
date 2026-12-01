@@ -4,6 +4,7 @@
  * from another version or another map asset.
  */
 import { COMMAND_TYPES, type Command, type LoggedCommand } from './commands';
+import type { Content } from './content';
 import { hashMap, type MapData } from './map';
 import { createRng, setRngState } from './rng';
 import {
@@ -138,7 +139,7 @@ export function serializeState(state: SimState): string {
 }
 
 /** Parses and validates a save for `map`. Throws with a readable message on any problem. */
-export function deserializeState(json: string, map: MapData): SimState {
+export function deserializeState(json: string, map: MapData, content: Content): SimState {
   let raw: unknown;
   try {
     raw = JSON.parse(json);
@@ -159,7 +160,14 @@ export function deserializeState(json: string, map: MapData): SimState {
   const provinceCount = map.provinces.length;
   const ownerId = intArray(d.ownerId, 'ownerId', NO_OWNER, 0x7fffffff, provinceCount);
 
-  const polities = readPolities(obj(d.polities, 'polities'), provinceCount);
+  const maxCulture = content.cultures.length - 1;
+  const maxReligion = content.religions.length - 1;
+  const polities = readPolities(
+    obj(d.polities, 'polities'),
+    provinceCount,
+    maxCulture,
+    maxReligion,
+  );
   for (const o of ownerId) {
     if (o >= polities.name.length) throw new Error(`ownerId: no polity ${String(o)}`);
   }
@@ -190,7 +198,7 @@ export function deserializeState(json: string, map: MapData): SimState {
         intArray(d.immuneUntil, 'immuneUntil', 0, 0x7fffffff, provinceCount),
       ),
     },
-    pops: readPops(obj(d.pops, 'pops'), provinceCount),
+    pops: readPops(obj(d.pops, 'pops'), provinceCount, maxCulture, maxReligion),
     polities,
     events: readEvents(d.events, day, provinceCount, polities.name.length),
     wars: readWars(d.wars, day, polities.name.length),
@@ -198,7 +206,12 @@ export function deserializeState(json: string, map: MapData): SimState {
   };
 }
 
-function readPops(p: Record<string, unknown>, provinceCount: number): PopStore {
+function readPops(
+  p: Record<string, unknown>,
+  provinceCount: number,
+  maxCulture: number,
+  maxReligion: number,
+): PopStore {
   const length = int(p.length, 'pops.length', 0, 0x7fffffff);
   const alive = intArray(p.alive, 'pops.alive', 0, 1, length);
   const free = intArray(p.free, 'pops.free', 0, length - 1);
@@ -215,8 +228,8 @@ function readPops(p: Record<string, unknown>, provinceCount: number): PopStore {
   store.free = free;
   store.alive.set(alive);
   store.province.set(intArray(p.province, 'pops.province', 0, provinceCount - 1, length));
-  store.culture.set(intArray(p.culture, 'pops.culture', 0, 0xffff, length));
-  store.religion.set(intArray(p.religion, 'pops.religion', 0, 0xffff, length));
+  store.culture.set(intArray(p.culture, 'pops.culture', 0, maxCulture, length));
+  store.religion.set(intArray(p.religion, 'pops.religion', 0, maxReligion, length));
   store.job.set(intArray(p.job, 'pops.job', 0, 0xff, length));
   store.size.set(floatArray(p.size, 'pops.size', length));
   store.wealth.set(floatArray(p.wealth, 'pops.wealth', length));
@@ -226,7 +239,12 @@ function readPops(p: Record<string, unknown>, provinceCount: number): PopStore {
   return store;
 }
 
-function readPolities(p: Record<string, unknown>, provinceCount: number): PolityStore {
+function readPolities(
+  p: Record<string, unknown>,
+  provinceCount: number,
+  maxCulture: number,
+  maxReligion: number,
+): PolityStore {
   if (!Array.isArray(p.name)) throw new Error('polities.name must be an array');
   const n = p.name.length;
   const name = p.name.map((x: unknown, i) => {
@@ -237,8 +255,8 @@ function readPolities(p: Record<string, unknown>, provinceCount: number): Polity
   return {
     name,
     kind: intArray(p.kind, 'polities.kind', 0, 2, n) as PolityKind[],
-    culture: intArray(p.culture, 'polities.culture', 0, 0xffff, n),
-    religion: intArray(p.religion, 'polities.religion', 0, 0xffff, n),
+    culture: intArray(p.culture, 'polities.culture', 0, maxCulture, n),
+    religion: intArray(p.religion, 'polities.religion', 0, maxReligion, n),
     capital: intArray(p.capital, 'polities.capital', 0, provinceCount - 1, n),
     treasury: floatArray(p.treasury, 'polities.treasury', n),
     techs: intArray(p.techs, 'polities.techs', 0, 0x7fffffff, n),
