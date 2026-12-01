@@ -1,0 +1,25 @@
+{
+  "source": "HYDE 3.2.1 baseline, popc_3000BC (Klein Goldewijk, Beusen, Doelman and Stehfest 2017, ESSD 9, 927–953, doi:10.17026/dans-25g-gez3), summed over the map provinces by region",
+  "licence": "CC BY 3.0",
+  "year": -3000,
+  "people": {
+    "mesopotamia": 514954,
+    "levant": 922927,
+    "anatolia": 1657220,
+    "egypt": 1323543,
+    "north_africa": 1020016,
+    "east_africa": 276922,
+    "arabia": 477530,
+    "iran": 1252114,
+    "central_asia": 905167,
+    "indus": 622678,
+    "india": 10823777,
+    "europe_southeast": 788170,
+    "europe_southwest": 1212246,
+    "europe_central": 491652,
+    "europe_north": 81146,
+    "steppe": 498312
+  },
+  "inside": 22672908,
+  "snapped": 195466
+}
