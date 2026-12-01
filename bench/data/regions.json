@@ -1,0 +1,108 @@
+{
+  "$comment": "Historical regions for the balance report (D44). Each modern country on the map belongs to exactly one region.",
+  "regions": [
+    { "id": "mesopotamia", "name": "Mesopotamia", "countries": ["Iraq", "Kuwait"] },
+    {
+      "id": "levant",
+      "name": "Levant and Cyprus",
+      "countries": [
+        "Syria",
+        "Lebanon",
+        "Israel",
+        "West Bank",
+        "Jordan",
+        "Cyprus",
+        "Northern Cyprus"
+      ]
+    },
+    {
+      "id": "anatolia",
+      "name": "Anatolia and Caucasus",
+      "countries": ["Turkey", "Armenia", "Georgia", "Azerbaijan"]
+    },
+    { "id": "egypt", "name": "Egypt and Nubia", "countries": ["Egypt", "Sudan"] },
+    {
+      "id": "north_africa",
+      "name": "North Africa",
+      "countries": ["Libya", "Tunisia", "Algeria", "Morocco", "Western Sahara"]
+    },
+    {
+      "id": "east_africa",
+      "name": "Horn and East Africa",
+      "countries": [
+        "Ethiopia",
+        "Eritrea",
+        "Djibouti",
+        "Somalia",
+        "Somaliland",
+        "Kenya",
+        "United Republic of Tanzania"
+      ]
+    },
+    {
+      "id": "arabia",
+      "name": "Arabia",
+      "countries": ["Saudi Arabia", "Yemen", "Oman", "United Arab Emirates", "Qatar"]
+    },
+    { "id": "iran", "name": "Iran", "countries": ["Iran"] },
+    {
+      "id": "central_asia",
+      "name": "Central Asia",
+      "countries": ["Turkmenistan", "Uzbekistan", "Afghanistan"]
+    },
+    { "id": "indus", "name": "Indus", "countries": ["Pakistan"] },
+    { "id": "india", "name": "India and Bengal", "countries": ["India", "Bangladesh", "Nepal"] },
+    {
+      "id": "europe_southeast",
+      "name": "Balkans and Danube",
+      "countries": [
+        "Greece",
+        "Albania",
+        "Macedonia",
+        "Montenegro",
+        "Kosovo",
+        "Bosnia and Herzegovina",
+        "Croatia",
+        "Slovenia",
+        "Republic of Serbia",
+        "Bulgaria",
+        "Romania",
+        "Moldova",
+        "Hungary"
+      ]
+    },
+    {
+      "id": "europe_southwest",
+      "name": "Italy, Iberia and Gaul",
+      "countries": ["Italy", "Spain", "Portugal", "France"]
+    },
+    {
+      "id": "europe_central",
+      "name": "Central Europe and the Isles",
+      "countries": [
+        "Germany",
+        "Austria",
+        "Switzerland",
+        "Czech Republic",
+        "Slovakia",
+        "Poland",
+        "Belgium",
+        "Netherlands",
+        "Luxembourg",
+        "Denmark",
+        "United Kingdom",
+        "Ireland"
+      ]
+    },
+    {
+      "id": "europe_north",
+      "name": "Scandinavia and the Baltic",
+      "countries": ["Norway", "Sweden", "Estonia", "Latvia", "Lithuania", "Belarus"]
+    },
+    {
+      "id": "steppe",
+      "name": "Pontic–Caspian steppe",
+      "countries": ["Ukraine", "Russia", "Kazakhstan"]
+    }
+  ]
+}

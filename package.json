@@ -16,7 +16,8 @@
     "test": "vitest run --passWithNoTests",
     "bench": "vitest run bench",
     "check": "npm run lint && npm run typecheck && npm test && npm run build",
-    "map:build": "node scripts/map/build.ts"
+    "map:build": "node scripts/map/build.ts",
+    "reference:build": "node scripts/reference/build.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
