@@ -1,8 +1,8 @@
-# lilworld
+# Worldglass
 
 A living world in the browser. Invented peoples on the real map of Europe, North and East Africa, the Near East and India grow, starve, migrate, convert and revolt from 1 Jan 3500 BCE; city-states rise and fall, and the game writes the history. You don't rule anyone: you watch, and now and then you meddle.
 
-**Play:** <https://aturna.github.io/lilworld/>
+**Play:** <https://aturna.github.io/worldglass/>
 
 ![Political map after a century](docs/screenshots/political.png)
 

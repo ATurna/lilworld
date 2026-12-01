@@ -1,4 +1,4 @@
-# Kickoff — lilworld in Claude Code
+# Kickoff — Worldglass in Claude Code
 
 Everything runs inside WSL. Repo: `~/Desktop/projects/lilworld`.
 

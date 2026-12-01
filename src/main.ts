@@ -36,13 +36,14 @@ import { tick } from './sim/tick';
 import { createChronicleView } from './ui/chronicleView';
 import { createClock, runFrame } from './ui/clock';
 import { createGodTools } from './ui/godtools';
-import { createHelp } from './ui/help';
+import { createHelp, SEEN_KEY } from './ui/help';
 import { eraIntro, topNations } from './ui/era';
 import { createModeControls } from './ui/modes';
 import { createPanel, provinceSummary } from './ui/panel';
 import { regionSummary } from './ui/region';
 import { worldSummary } from './ui/world';
-import { createSaveLoadControls } from './ui/saveload';
+import { createSaveLoadControls, QUICK_SAVE_KEY } from './ui/saveload';
+import { migrateKey } from './ui/storage';
 import { createSpeedControls } from './ui/speed';
 
 const SEA = 0x1d3557;
@@ -64,6 +65,12 @@ async function start(root: HTMLElement): Promise<void> {
     resolution: window.devicePixelRatio,
   });
   root.appendChild(app.canvas);
+  try {
+    migrateKey(localStorage, 'lilworld.helpSeen', SEEN_KEY);
+    migrateKey(localStorage, 'lilworld.quicksave', QUICK_SAVE_KEY);
+  } catch {
+    // Storage unavailable: nothing to migrate.
+  }
   createHelp(root); // first, so its key listener runs before every other control's (D41)
 
   const asset = await loadMapAsset(`${import.meta.env.BASE_URL}map/provinces.json`);
@@ -320,7 +327,7 @@ async function start(root: HTMLElement): Promise<void> {
       shownMonth = -1;
       showDate();
     },
-    fileName: () => `lilworld ${formatDate(state.day)}`.replaceAll(' ', '-'),
+    fileName: () => `worldglass ${formatDate(state.day)}`.replaceAll(' ', '-'),
   });
   // God tools (D39): while one is armed, a map click issues its command on that province.
   const godTools = createGodTools(root, (tool) => {
