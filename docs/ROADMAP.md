@@ -82,7 +82,7 @@ Items in work order. Diagnosis numbers are reviewed before M8 starts; if a pure 
 - [x] Security hardening: pin Actions to SHAs; validate culture/religion IDs in saves (D43)
 - [x] Bug: culture tab doesn't list all cultures (D23, D26)
 - [x] FPS/tick-rate debug readout
-- [ ] Regional reference: historical-estimate population by region ~3000 BCE (source + licence in DECISIONS.md)
+- [x] Regional reference: historical-estimate population by region ~3000 BCE (source + licence in DECISIONS.md) (D44)
 - [ ] Regional balance report: population share, births, deaths, net migration, harvest/pop by region over 150 years, several seeds; compares sim vs reference; checks seed variety (bench/)
 - [ ] Europe overpopulation diagnosis: identify cause from the report (D__)
 - [ ] Mobile: touch pan/pinch-zoom, tap select/target, narrow-screen layout, touch-sized toolbar/panels; fix overlay icon misalignment (DPR/resolution scaling) (D__)
