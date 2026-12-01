@@ -74,6 +74,48 @@ Work top to bottom. Each item is one task/PR. A milestone is done when every acc
 
 **Accept:** fresh visitor can start, understand and meddle without instructions beyond the overlay.
 
+## M7 — Worldglass
+
+Items in work order. Diagnosis numbers are reviewed before M8 starts; if a pure data fix solves Europe, it lands in M7.
+
+- [ ] Rename lilworld → Worldglass (repo, package, title, docs, Pages base path) (D__)
+- [ ] Security hardening: pin Actions to SHAs; validate culture/religion IDs in saves
+- [ ] Bug: culture tab doesn't list all cultures
+- [ ] FPS/tick-rate debug readout
+- [ ] Regional reference: historical-estimate population by region ~3000 BCE (source + licence in DECISIONS.md)
+- [ ] Regional balance report: population share, births, deaths, net migration, harvest/pop by region over 150 years, several seeds; compares sim vs reference; checks seed variety (bench/)
+- [ ] Europe overpopulation diagnosis: identify cause from the report (D__)
+- [ ] Mobile: touch pan/pinch-zoom, tap select/target, narrow-screen layout, touch-sized toolbar/panels; fix overlay icon misalignment (DPR/resolution scaling) (D__)
+- [ ] Nation readability: on-map polity labels, distinct neighbouring colours, hover tooltip, highlight whole polity on select; default to political map
+- [ ] Era summary: quick restart (same/new seed) + highlights
+
+**Accept:** site deploys as Worldglass; usable on a phone with no keyboard or mouse; regional report runs in `npm run bench`.
+
+## M8 — Land and climate
+
+Oversized at start of M8: Europe, the Baltics, east/south India, North Africa, East Africa.
+
+- [ ] Terrain: per-province terrain type (river floodplain, temperate forest, steppe, desert, highland, etc.) from map data; affects farm yield, carrying capacity, movement; movement costs curb war snowballing/beelining (D__)
+- [ ] Tech-gated land use: forest/clay soils yield little until bronze/iron tools and ploughs (ties into tech tree, D34)
+- [ ] Weather: yearly regional harvest variation; marginal climates swing harder than irrigated cores (D__)
+- [ ] Climate: slow multi-decade/century shifts (e.g. aridification episodes) shifting regional yields (D__)
+- [ ] Storage buffering: polities/temples smooth bad years; famine hits periphery harder than cores (D__)
+- [ ] Disease pressure: density-linked mortality so dense cores act as population sinks (D__)
+- [ ] God tools: drought, cold snap, good-year blessing using the weather system (extends D38)
+- [ ] Map mode: terrain and current weather/climate overlays
+
+**Accept:** Europe's share of world population ≤ 20% at year 100 across 5 seeds (test); every report region's population share within 0.5×–2× of the historical reference at year 100 across 5 seeds, band fixed in the diagnosis decision (test); river-valley cores are the densest regions at start and year 100 (test); a drought measurably raises famine, migration and unrest in affected provinces (test); determinism holds.
+
+## M9 — Legibility and meddling
+
+- [ ] Census tab: per-polity demographics by culture/religion/job/province, groupable/sortable (original UI/text only)
+- [ ] Event visibility: map pings/icons, revolt hatching, unrest/tech/monument map modes, clickable event toasts with filters
+- [ ] Chronicle flavour: named people/places, causes, grouped events
+- [ ] Meddling feedback: before/after impact panel for god-tool targets; "divine" causes tagged in chronicle
+- [ ] Bigger god tools: flood, plus larger-area/longer/stronger versions of the M8 weather tools
+
+**Accept:** after a 100-year run a new player can answer from the UI alone: which polity is biggest and what it is made of (census); where and why the last revolt happened (map + chronicle); what their last god tool changed (impact panel). Divine causes are tagged in the chronicle (test).
+
 ## Later
 
-Procedural world gen · sim in Web Worker · markets/trade (incl. long-distance trade as treasury spending, D30) · tribute · politics · playable nation
+Sim in Web Worker · procedural world gen · markets/trade (incl. long-distance trade as treasury spending, D30) · tribute · politics · playable nation
