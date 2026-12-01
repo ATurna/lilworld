@@ -1,5 +1,5 @@
 /**
- * Builds bench/data/reference-3000bce.json from HYDE 3.3 (CC BY 4.0, D44).
+ * Builds bench/data/reference-3000bce.json from HYDE 3.2.1 (CC BY 3.0, D44).
  * Run: npm run reference:build -- <path to popc_3000BC.asc>. The grid itself is never committed.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -27,8 +27,8 @@ regions.forEach((r, i) => {
 });
 const reference = {
   source:
-    'HYDE 3.3 baseline, popc_3000BC (Klein Goldewijk, Beusen et al., Utrecht University / PBL), summed over the map provinces by region',
-  licence: 'CC BY 4.0',
+    'HYDE 3.2.1 baseline, popc_3000BC (Klein Goldewijk, Beusen, Doelman and Stehfest 2017, ESSD 9, 927–953, doi:10.17026/dans-25g-gez3), summed over the map provinces by region',
+  licence: 'CC BY 3.0',
   year: -3000,
   people,
   inside: Math.round(totals.inside),
