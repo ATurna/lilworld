@@ -4,7 +4,7 @@
  */
 import { MAP_MODES, type LegendItem, type MapMode } from '../render/modes';
 
-const LABELS: Record<MapMode, { label: string; key: string }> = {
+export const LABELS: Record<MapMode, { label: string; key: string }> = {
   plain: { label: 'Map', key: 'm' },
   political: { label: 'Political', key: 'l' },
   population: { label: 'Population', key: 'p' },
@@ -13,6 +13,10 @@ const LABELS: Record<MapMode, { label: string; key: string }> = {
   unrest: { label: 'Unrest', key: 'u' },
   plague: { label: 'Plague', key: 'x' },
 };
+
+/** Keys for the World view and the Chronicle. */
+export const WORLD_KEY = 'w';
+export const CHRONICLE_KEY = 'h';
 
 export interface ModeControls {
   setLegend(items: readonly LegendItem[]): void;
@@ -72,11 +76,11 @@ export function createModeControls(
   buttons.append(worldButton, chronicleButton);
   window.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key.toLowerCase() === 'w') {
+    if (e.key.toLowerCase() === WORLD_KEY) {
       onWorld();
       return;
     }
-    if (e.key.toLowerCase() === 'h') {
+    if (e.key.toLowerCase() === CHRONICLE_KEY) {
       onChronicle();
       return;
     }

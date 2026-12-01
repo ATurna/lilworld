@@ -6,7 +6,7 @@ import type { Command } from '../sim/commands';
 
 type Tool = Command['type'];
 
-const TOOLS: readonly { type: Tool; label: string; key: string; help: string }[] = [
+export const TOOLS: readonly { type: Tool; label: string; key: string; help: string }[] = [
   { type: 'famine', label: 'Famine', key: 'f', help: 'the harvest fails for a year' },
   { type: 'bumper', label: 'Bumper harvest', key: 'b', help: 'the harvest swells for a year' },
   { type: 'plague', label: 'Plague', key: 'd', help: 'kills for months and spreads to neighbours' },

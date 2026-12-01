@@ -25,6 +25,7 @@ A living world in the browser: pops are born, work, starve, migrate, convert and
 
 - **Observe:** pan/zoom, map modes, inspect province/pop/nation, world demographics, population charts, read chronicle, time control (pause, 1–5x), era summary.
 - **Meddle:** god tools (see §10).
+- **Help (D41):** an overlay explaining the world and every control; opens on a first visit, then from the "?" button or key.
 - Not v1: playing as a nation or character.
 
 ## Systems (v1)
