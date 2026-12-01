@@ -165,10 +165,17 @@ body {
 }
 
 .modes-legend {
+  max-height: 40vh;
   margin: 0.5rem 0 0;
   padding: 0;
+  overflow-y: auto;
   list-style: none;
   color: #c9d1dc;
+}
+
+.modes-legend .modes-sub {
+  padding-left: 1.2rem;
+  font-size: 0.85em;
 }
 
 .modes-legend li {
@@ -244,6 +251,17 @@ body {
 .region-change {
   min-width: 4.5rem;
   color: #a9b3c1;
+}
+
+.region-more > summary {
+  margin: 0.1rem 0 0.3rem 1.1rem;
+  font-size: 0.8rem;
+  color: #a9b3c1;
+  cursor: pointer;
+}
+
+.region-more > summary:hover {
+  color: #c9d1dc;
 }
 
 .region-why {

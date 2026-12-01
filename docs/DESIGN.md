@@ -38,7 +38,7 @@ A living world in the browser: pops are born, work, starve, migrate, convert and
 - Terrain includes desert: sparsely populated and slow to cross, never impassable.
 - Terrain is stored as measurements from the map build (D20): desert, mountain and steppe shares (0–1) and km of major rivers. Systems derive what they need from these (e.g. density, crossing cost) instead of a single terrain label.
 - Adjacency = shared land borders (`neighbours`) + sea crossings (`seaNeighbours`, kept separate so sea travel can cost more). Sea crossings are straits (coasts ≤ 50 km apart across open sea, found by the map build) plus named routes in `src/data/sea-routes.json`: Aegean islands, Crete, Cyprus, Gulf–Indus coast (Mesopotamia–Dilmun–Magan–Indus delta), English Channel, Irish Sea, Sicily–Tunisia. Islands beyond both stay isolated on purpose (Balearics, Gotland, Socotra).
-- Map modes: political, population, culture, religion, unrest, plague (D39). Population, culture and religion exist since M3 (D23): toolbar buttons and keys M/P/C/R, a legend, and a hover readout naming the value behind each colour (e.g. "Basra: Sumerian 100%").
+- Map modes: political, population, culture, religion, unrest, plague (D39). Population, culture and religion exist since M3 (D23): toolbar buttons and keys M/P/C/R, a legend (culture: each group with its cultures), and a hover readout naming the value behind each colour (e.g. "Basra: Sumerian 100%").
 
 ### 2. Time
 
@@ -58,7 +58,7 @@ A living world in the browser: pops are born, work, starve, migrate, convert and
 - **Priorities (D14):** assimilation, migration, job changes and seeing who lives where are the core of the pop system. When trading off M3 work, these come first.
 - **Region panel:** population broken down by culture, religion and job. Every number is clickable and explains why it is changing (e.g. "+120/yr: births +300, migration −150, assimilation −30"). Changes are a smoothed yearly trend (≈ last 12 months) from a change ledger the systems write (D24); causes are births, deaths, migration, assimilation, conversion, job change.
 - **Population charts:** small population-over-time charts per region and per culture. History is sampled yearly (D25), not every tick; the region panel shows the province total and, in an expanded culture row, that culture in the province. World totals per culture are kept for the world demographics view.
-- **World demographics view:** biggest cultures, religions and jobs across the map. The era summary (Setting) reuses it. Opened with the World button or key W, in the side panel (D26): world population with chart, the 10 biggest cultures (the rest summed), all religions and jobs, each with its yearly change, causes and chart.
+- **World demographics view:** biggest cultures, religions and jobs across the map. The era summary (Setting) reuses it. Opened with the World button or key W, in the side panel (D26): world population with chart, the 10 biggest cultures (the rest behind an expandable line), all religions and jobs, each with its yearly change, causes and chart.
 
 ### 4. Cultures and religions
 
