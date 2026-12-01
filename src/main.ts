@@ -36,6 +36,7 @@ import { tick } from './sim/tick';
 import { createChronicleView } from './ui/chronicleView';
 import { createClock, runFrame } from './ui/clock';
 import { createGodTools } from './ui/godtools';
+import { createHelp } from './ui/help';
 import { eraIntro, topNations } from './ui/era';
 import { createModeControls } from './ui/modes';
 import { createPanel, provinceSummary } from './ui/panel';
@@ -63,6 +64,7 @@ async function start(root: HTMLElement): Promise<void> {
     resolution: window.devicePixelRatio,
   });
   root.appendChild(app.canvas);
+  createHelp(root); // first, so its key listener runs before every other control's (D41)
 
   const asset = await loadMapAsset(`${import.meta.env.BASE_URL}map/provinces.json`);
   const map = buildMapView(asset);
