@@ -1,5 +1,5 @@
 /** Save/load controls (DESIGN §11, D18): download/upload a JSON file, plus one quick-save slot. */
-const QUICK_SAVE_KEY = 'lilworld.quicksave';
+export const QUICK_SAVE_KEY = 'worldglass.quicksave';
 const STATUS_MS = 3000;
 
 export interface SaveLoadHooks {

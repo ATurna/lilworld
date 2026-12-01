@@ -1,4 +1,4 @@
-# CLAUDE.md — lilworld
+# CLAUDE.md — Worldglass
 
 Browser world/society simulator: Victoria 2-style pops + emergent history + god sandbox on the real Earth map (v1). Player observes and meddles; does not play a nation.
 Docs: `docs/DESIGN.md` (what), `docs/ROADMAP.md` (order + acceptance criteria), `docs/DECISIONS.md` (why). Read only the sections relevant to the current task.

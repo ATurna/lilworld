@@ -1,4 +1,4 @@
-# Design — lilworld
+# Design — Worldglass
 
 Source of truth for _what_ the game is. Change here first, then code.
 

@@ -1,5 +1,5 @@
 /**
- * Help overlay (D41): what lilworld is and every control. Opens by itself on a first visit, then
+ * Help overlay (D41): what Worldglass is and every control. Opens by itself on a first visit, then
  * from the "?" button or key. While open it swallows other keys so nothing acts behind it. Plain DOM.
  */
 import { MAP_MODES } from '../render/modes';
@@ -7,7 +7,7 @@ import { formatDate } from '../sim/calendar';
 import { TOOLS } from './godtools';
 import { CHRONICLE_KEY, LABELS, WORLD_KEY } from './modes';
 
-const SEEN_KEY = 'lilworld.helpSeen';
+export const SEEN_KEY = 'worldglass.helpSeen';
 export const HELP_KEY = '?';
 
 export interface HelpLine {
@@ -112,7 +112,7 @@ export function createHelp(root: HTMLElement): void {
   dialog.setAttribute('aria-labelledby', 'help-title');
   const title = document.createElement('h2');
   title.id = 'help-title';
-  title.textContent = 'lilworld';
+  title.textContent = 'Worldglass';
   const close = document.createElement('button');
   close.type = 'button';
   close.className = 'panel-close';
