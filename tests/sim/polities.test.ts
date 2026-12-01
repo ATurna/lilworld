@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { parseMap } from '../../src/sim/map';
-import { foundPolities, generateName } from '../../src/sim/polities';
+import { foundPolities, generateName, moveCapital } from '../../src/sim/polities';
 import { createRng } from '../../src/sim/rng';
 import { nearestProvince, populate } from '../../src/sim/setup';
-import { createState, hashState, NO_OWNER, PolityKind } from '../../src/sim/state';
-import { realContent } from './helpers';
+import { addPolity, createState, hashState, NO_OWNER, PolityKind } from '../../src/sim/state';
+import { realContent, rowMap } from './helpers';
 
 const map = parseMap(JSON.parse(readFileSync('public/map/provinces.json', 'utf8')));
 
@@ -87,5 +87,34 @@ describe('generated names', () => {
     const rng = createRng(1);
     for (let i = 0; i < 50; i++) names.add(generateName(rng, parts));
     expect([...names].sort()).toEqual(['Lagash', 'Lash']);
+  });
+});
+
+describe('moveCapital', () => {
+  const small = rowMap(3, []);
+  function two(): ReturnType<typeof createState> {
+    const s = createState(small, 1);
+    const p = { kind: PolityKind.Tribe, culture: 0, religion: 0, techs: 0 };
+    addPolity(s.polities, { ...p, name: 'A', capital: 0 });
+    s.provinces.ownerId[0] = 0;
+    s.provinces.ownerId[2] = 0;
+    s.polities.treasury[0] = 50;
+    return s;
+  }
+
+  test('a polity that lost its capital moves it to its lowest-id province', () => {
+    const s = two();
+    s.provinces.ownerId[0] = NO_OWNER;
+    moveCapital(s, 0);
+    expect(s.polities.capital[0]).toBe(2);
+    expect(s.polities.treasury[0]).toBe(50);
+  });
+
+  test('a polity with no provinces left loses its treasury (D40)', () => {
+    const s = two();
+    s.provinces.ownerId[0] = NO_OWNER;
+    s.provinces.ownerId[2] = NO_OWNER;
+    moveCapital(s, 0);
+    expect(s.polities.treasury[0]).toBe(0);
   });
 });

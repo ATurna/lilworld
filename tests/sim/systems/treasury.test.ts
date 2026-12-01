@@ -201,11 +201,23 @@ describe('treasury building (D30)', () => {
     );
   });
 
-  test('a monument in the most populous province when no farmland is crowded enough; logged', () => {
+  test('a monument in the most populous province when no farmland is crowded enough', () => {
     const s = towns(1e9, IRRIGATION | MONUMENTS);
     spend(s, build({ irrigateAbove: 10 }));
     expect(Array.from(s.provinces.monuments)).toEqual([0, 1, 0]);
-    expect(s.events).toEqual([{ day: 0, type: 'monument', province: 1, polity: 0, other: 1 }]);
+  });
+
+  test('monuments are logged only from monumentMinLevel (D40)', () => {
+    const s = towns(1e9, IRRIGATION | MONUMENTS);
+    const content = { ...build({ irrigateAbove: 10 }) };
+    const at = (level: number) =>
+      ({ ...content, pops: { ...content.pops, monumentMinLevel: level } }) as Content;
+    spend(s, at(3));
+    spend(s, at(3));
+    expect(Array.from(s.provinces.monuments)).toEqual([0, 2, 0]);
+    expect(s.events).toEqual([]);
+    spend(s, at(3));
+    expect(s.events).toEqual([{ day: 0, type: 'monument', province: 1, polity: 0, other: 3 }]);
   });
 
   test('works stop at maxLevel', () => {

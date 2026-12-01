@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { loadContent } from '../src/sim/content';
 import { parseMap } from '../src/sim/map';
+import { foundPolities } from '../src/sim/polities';
 import { next } from '../src/sim/rng';
 import { populate } from '../src/sim/setup';
 import { addPop, createState, findPop, Job, type SimState } from '../src/sim/state';
@@ -19,6 +20,8 @@ const content = loadContent();
 function startingWorld(): SimState {
   const s = createState(map, 1);
   populate(s, map, content);
+  // As the app does, so wars, treasury, tech and slavery are timed too (D40).
+  foundPolities(s, map, content);
   return s;
 }
 
