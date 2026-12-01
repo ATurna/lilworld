@@ -44,6 +44,7 @@ import { regionSummary } from './ui/region';
 import { worldSummary } from './ui/world';
 import { createSaveLoadControls, QUICK_SAVE_KEY } from './ui/saveload';
 import { migrateKey } from './ui/storage';
+import { createPerfReadout } from './ui/perf';
 import { createSpeedControls } from './ui/speed';
 
 const SEA = 0x1d3557;
@@ -350,8 +351,12 @@ async function start(root: HTMLElement): Promise<void> {
     recolor();
   };
   let eraReached = false;
+  const perf = createPerfReadout(root, new URLSearchParams(location.search).has('debug'));
+  let tickMs = 0;
   const step = (): void => {
+    const t0 = performance.now();
     tick(state, simMap, systems);
+    tickMs += performance.now() - t0;
     if (state.day === ERA_END_DAY) {
       clock.paused = true; // ends this frame's ticks (runFrame)
       eraReached = true;
@@ -359,7 +364,10 @@ async function start(root: HTMLElement): Promise<void> {
   };
   const now = (): number => performance.now();
   app.ticker.add((t) => {
-    if (runFrame(clock, t.deltaMS, step, now) > 0) showDate();
+    tickMs = 0;
+    const ticks = runFrame(clock, t.deltaMS, step, now);
+    perf.frame(t.deltaMS, ticks, tickMs);
+    if (ticks > 0) showDate();
     if (eraReached) {
       eraReached = false;
       controls.refresh();
