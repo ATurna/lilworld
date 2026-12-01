@@ -6,6 +6,7 @@ import { MAP_MODES } from '../render/modes';
 import { formatDate } from '../sim/calendar';
 import { TOOLS } from './godtools';
 import { CHRONICLE_KEY, LABELS, WORLD_KEY } from './modes';
+import { PERF_KEY_LABEL } from './perf';
 
 export const SEEN_KEY = 'worldglass.helpSeen';
 export const HELP_KEY = '?';
@@ -79,6 +80,7 @@ export function helpSections(): HelpSection[] {
           text: 'Save / Load use a file; Quick save / Quick load keep one save in this browser.',
         },
         { keys: [HELP_KEY], text: 'show this help again' },
+        { keys: [PERF_KEY_LABEL], text: 'debug readout: frame rate and sim speed' },
       ],
     },
   ];
